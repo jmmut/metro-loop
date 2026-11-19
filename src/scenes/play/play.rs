@@ -147,7 +147,12 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
     }
 }
 
-async fn handle_panel_ui<'a>(theme: &mut Theme, mut state: State<'a>, panel: &mut Panel, refresh_render: &mut bool) -> State<'a> {
+async fn handle_panel_ui<'a>(
+    theme: &mut Theme,
+    mut state: State<'a>,
+    panel: &mut Panel,
+    refresh_render: &mut bool,
+) -> State<'a> {
     panel.interact(theme);
     if is_key_pressed(KeyCode::N) || panel.next_game.interaction().is_clicked() {
         state.game_track.next(theme).await;
@@ -170,7 +175,11 @@ async fn handle_panel_ui<'a>(theme: &mut Theme, mut state: State<'a>, panel: &mu
     state
 }
 
-fn render_interactive_user_constraints(theme: &Theme, right_click_pressed: Option<Coord>, hovered_cell: Option<Coord>) {
+fn render_interactive_user_constraints(
+    theme: &Theme,
+    right_click_pressed: Option<Coord>,
+    hovered_cell: Option<Coord>,
+) {
     if let Some(coord) = right_click_pressed {
         draw_diamond(coord, &theme);
     }
@@ -244,7 +253,7 @@ fn update_panel_if_solved(theme: &Theme, state: &mut State, panel: &mut Panel) {
             theme.resources.sounds.play_correct();
         }
     }
-    panel.add_satisfaction(&satisfaction, &theme, &mut state.show_solution);
+    panel.add_satisfaction(&satisfaction, &theme, state.show_solution);
     state.cached_satisfaction = Some(satisfaction);
 }
 

@@ -4,7 +4,7 @@ use crate::render::{
     Animation, draw_blockade, draw_line_thickness, draw_rail, draw_station, get_success_color,
     render_cross, render_tick,
 };
-use crate::scenes::level_selector::new_rendered_tooltip_at;
+use crate::scenes::level_selector::new_tooltip;
 use crate::scenes::play::State;
 use crate::theme::{
     Theme, labels_from_theme, new_button, new_text, new_text_group_generic, render_button,
@@ -27,7 +27,7 @@ use macroquad::math::{Rect, Vec2, vec2};
 pub struct Panel {
     pub rect: Rect,
     pub level_title: TextRect,
-    pub level_subtitle: String,
+    level_subtitle: Tooltip,
     pub help: Button,
     pub restart_game: Button,
     pub next_game: Button,
@@ -51,10 +51,10 @@ impl Panel {
         let level_name = game_track.current.to_string();
         let anchor_name = Anchor::from_top(panel_rect, Horizontal::Center, button_margin_v);
         let level_title = new_text(&level_name, anchor_name, 1.0, theme);
-        let level_subtitle = game_track.get_current().subtitle.to_string();
+        let level_subtitle = Tooltip::Hidden(game_track.get_current().subtitle.to_string());
 
         // let anchor = Anchor::leftwards(level_title.rect(), Vertical::Center, _half_pad.x);
-        let anchor = Anchor::leftwards(level_title.rect(), Vertical::Center, button_margin_v.x);
+        let anchor = Anchor::leftwards(level_title.rect(), Vertical::Center, theme.cell_pad());
         let help = new_button("?", anchor, theme);
 
         let anchor_below_title =
@@ -68,14 +68,21 @@ impl Panel {
         );
         let restart_game = new_button("RESTART", anchor, &theme);
 
-        let anchor = Anchor::from_bottom(panel_rect, Horizontal::Right, button_margin_v);
+        let anchor = Anchor::rightwards(level_title.rect(), Vertical::Center, theme.cell_pad());
         let next_game = new_button("NEXT", anchor, &theme);
 
-        let anchor = Anchor::from_bottom(panel_rect, Horizontal::Left, button_margin_v);
+        let anchor = Anchor::from_bottom(panel_rect, Horizontal::Center, button_margin_v);
         let main_menu = new_button("CAMPAIGN", anchor, theme);
 
+        // let fit_rect = help
+        //     .rect()
+        //     .combine_with(next_game.rect())
+        //     .combine_with(main_menu.rect())
+        //     .combine_with(create_show_solution(restart_game.rect(), false, true, theme).rect());
+        // let fit_padded_rect = add_contour(fit_rect, Vec2::splat(theme.button_margin()));
+        let fit_padded_rect = panel_rect; // TODO: fit the panel, but move the grid to the center or to the right
         let mut s = Self {
-            rect: panel_rect,
+            rect: fit_padded_rect,
             level_title,
             level_subtitle,
             help,
@@ -86,7 +93,7 @@ impl Panel {
             satisfaction: satisfaction_panel,
             next_allowed,
         };
-        s.add_satisfaction(&satisfaction, theme, &mut false);
+        s.add_satisfaction(&satisfaction, theme, false);
         s
     }
     pub fn new_from(other: &Panel, theme: &Theme, state: &State, game_track: &GameTrack) -> Self {
@@ -110,7 +117,7 @@ impl Panel {
         &mut self,
         satisfaction: &Satisfaction,
         theme: &Theme,
-        show_solution: &mut bool,
+        show_solution: bool,
     ) {
         let anchor = Anchor::below(
             self.level_title.rect(),
@@ -120,24 +127,18 @@ impl Panel {
         let satisfaction_panel = SatisfactionPanel::new(*satisfaction, anchor, theme);
         self.satisfaction = satisfaction_panel;
         self.show_solution = if satisfaction.success() || SEE_SOLUTION_DURING_GAME {
-            let small_margin = Vec2::splat(theme.cell_pad());
-
-            let anchor =
-                Anchor::below_v(self.restart_game.rect(), Horizontal::Center, small_margin);
-            let show_text = if *show_solution {
-                "HIDE SOLUTION"
-            } else if satisfaction.success() {
-                "SHOW POSSIBLE SOLUTION"
-            } else {
-                "GIVE UP"
-            };
-            let show = new_button(show_text, anchor, &theme);
-
+            let show = create_show_solution(
+                self.restart_game.rect(),
+                show_solution,
+                satisfaction.success(),
+                &theme,
+            );
             Some(show)
         } else {
             None
         };
     }
+
     pub fn filled_rect(&self) -> Rect {
         let mut rect = self.rect;
         rect.h = self.level_title.rect().bottom() - rect.y;
@@ -150,12 +151,13 @@ impl Panel {
         }
 
         let mouse_pos = Vec2::from(mouse_position());
-        new_rendered_tooltip_at(
-            &self.level_subtitle,
-            self.level_title.rect(),
-            mouse_pos,
-            theme,
-        );
+
+        if self.level_title.rect().contains(mouse_pos) {
+            let text_rect = new_tooltip(self.level_subtitle.text(), mouse_pos, theme);
+            self.level_subtitle = Tooltip::Shown(text_rect);
+        } else {
+            self.level_subtitle.hide();
+        }
         self.satisfaction.interact(theme);
     }
     pub fn render_static(&self, theme: &Theme) {
@@ -168,6 +170,9 @@ impl Panel {
             render_button(b);
         }
         self.satisfaction.render_interactive();
+        if let Tooltip::Shown(text_rect) = &self.level_subtitle {
+            render_tooltip(text_rect, &TEXT_STYLE);
+        }
     }
     pub fn buttons(&self) -> Vec<&Button> {
         let mut buttons = vec![&self.main_menu, &self.restart_game, &self.help];
@@ -190,6 +195,27 @@ impl Panel {
         buttons
     }
 }
+
+fn create_show_solution(
+    restart_game_rect: Rect,
+    show_solution: bool,
+    satisfied: bool,
+    theme: &Theme,
+) -> Button {
+    let small_margin = Vec2::splat(theme.cell_pad());
+
+    let anchor = Anchor::below_v(restart_game_rect, Horizontal::Center, small_margin);
+    let show_text = if show_solution {
+        "HIDE SOLUTION"
+    } else if satisfied {
+        "SHOW POSSIBLE SOLUTION"
+    } else {
+        "GIVE UP"
+    };
+    let show = new_button(show_text, anchor, &theme);
+    show
+}
+
 pub fn split_tuple_cp<const N: usize, T: Copy, U: Copy>(array: [(T, U); N]) -> ([T; N], [U; N]) {
     let mut ts: [T; N] = [array[0].0; N];
     let mut us: [U; N] = [array[0].1; N];
@@ -228,6 +254,7 @@ enum SatisfactionPanel {
     },
 }
 
+const DUMMY_STRING: String = String::new();
 enum Tooltip {
     Hidden(String),
     Shown(TextRect),
@@ -237,6 +264,24 @@ impl Tooltip {
         match self {
             Tooltip::Hidden(t) => t,
             Tooltip::Shown(t) => &t.text,
+        }
+    }
+    pub fn take_text(self) -> String {
+        match self {
+            Tooltip::Hidden(t) => t,
+            Tooltip::Shown(t) => t.text,
+        }
+    }
+    pub fn hide(&mut self) {
+        match self {
+            Tooltip::Hidden(_) => {}
+            Tooltip::Shown(_) => {
+                // I couldn't figure out avoiding a string clone without a dummy tmp variable.
+                // maybe the swap is more expensive than the clone.
+                let mut tmp = Tooltip::Hidden(DUMMY_STRING);
+                std::mem::swap(&mut tmp, self);
+                *self = Tooltip::Hidden(tmp.take_text());
+            }
         }
     }
 }

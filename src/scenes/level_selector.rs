@@ -10,7 +10,7 @@ use crate::{
 };
 use juquad::draw::draw_rect;
 use juquad::widgets::Widget;
-use juquad::widgets::anchor::{Anchor, Horizontal};
+use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::text::TextRect;
 use macroquad::input::{
     KeyCode, MouseButton, is_key_pressed, is_mouse_button_pressed, mouse_position,
@@ -80,7 +80,7 @@ pub async fn level_selector(
                 } else {
                     "Level is unsolved"
                 };
-                let anchor = Anchor::below(title.rect(), Horizontal::Center, theme.button_margin());
+                let anchor = Anchor::rightwards(title.rect(), Vertical::Center, theme.cell_pad());
                 if new_imm_button("PLAY", anchor, theme).1.is_clicked() {
                     return Ok(NextStage::Campaign);
                 }

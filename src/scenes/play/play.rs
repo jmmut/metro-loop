@@ -94,22 +94,7 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
             &mut debug_mouse,
             &mut right_click_pressed,
         );
-        panel.interact(theme);
-        if is_key_pressed(KeyCode::N) || panel.next_game.interaction().is_clicked() {
-            state.game_track.next(theme).await;
-            (state, panel) = reset(theme, state).await;
-            refresh_render = true;
-        }
-        if let Some(show) = panel.show_solution.as_mut() {
-            if show.interaction().is_clicked() {
-                state.show_solution = !state.show_solution;
-                refresh_render = true;
-            }
-        }
-        if panel.restart_game.interaction().is_clicked() {
-            refresh_render = true;
-            (state, panel) = reset(theme, state).await;
-        }
+        state = handle_panel_ui(theme, state, &mut panel, &mut refresh_render).await;
         state.ui.update(now);
         animation.update_render(now, &state.cached_satisfaction, &mut refresh_render);
 
@@ -136,14 +121,7 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
         if let Some(render_target) = &render_target {
             draw_texture(&render_target.texture, 0., 0., WHITE);
         }
-        if let Some(coord) = right_click_pressed {
-            draw_diamond(coord, &theme);
-        }
-        if is_mouse_button_down(MouseButton::Right) {
-            if let Some(coord) = hovered_cell {
-                draw_diamond(coord, &theme)
-            }
-        }
+        render_interactive_user_constraints(&theme, right_click_pressed, hovered_cell);
         panel.render_interactive();
         state.ui.render(pos, &theme);
 
@@ -166,6 +144,40 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
             return Ok(NextStage::LevelSelector);
         }
         next_frame().await
+    }
+}
+
+async fn handle_panel_ui<'a>(theme: &mut Theme, mut state: State<'a>, panel: &mut Panel, refresh_render: &mut bool) -> State<'a> {
+    panel.interact(theme);
+    if is_key_pressed(KeyCode::N) || panel.next_game.interaction().is_clicked() {
+        state.game_track.next(theme).await;
+        (state, *panel) = reset(theme, state).await;
+        *refresh_render = true;
+    }
+    if let Some(show) = panel.show_solution.as_mut() {
+        if show.interaction().is_clicked() {
+            state.show_solution = !state.show_solution;
+            *refresh_render = true;
+        }
+    }
+    if panel.restart_game.interaction().is_clicked() {
+        *refresh_render = true;
+        (state, *panel) = reset(theme, state).await;
+    }
+    if panel.help.interaction().is_clicked() {
+        // TODO
+    }
+    state
+}
+
+fn render_interactive_user_constraints(theme: &Theme, right_click_pressed: Option<Coord>, hovered_cell: Option<Coord>) {
+    if let Some(coord) = right_click_pressed {
+        draw_diamond(coord, &theme);
+    }
+    if is_mouse_button_down(MouseButton::Right) {
+        if let Some(coord) = hovered_cell {
+            draw_diamond(coord, &theme)
+        }
     }
 }
 

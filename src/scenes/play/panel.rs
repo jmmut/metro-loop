@@ -28,6 +28,7 @@ pub struct Panel {
     pub rect: Rect,
     pub level_title: TextRect,
     pub level_subtitle: String,
+    pub help: Button,
     pub restart_game: Button,
     pub next_game: Button,
     pub main_menu: Button,
@@ -52,6 +53,10 @@ impl Panel {
         let level_title = new_text(&level_name, anchor_name, 1.0, theme);
         let level_subtitle = game_track.get_current().subtitle.to_string();
 
+        // let anchor = Anchor::leftwards(level_title.rect(), Vertical::Center, _half_pad.x);
+        let anchor = Anchor::leftwards(level_title.rect(), Vertical::Center, button_margin_v.x);
+        let help = new_button("?", anchor, theme);
+
         let anchor_below_title =
             Anchor::below(level_title.rect(), Horizontal::Center, theme.cell_pad());
         let satisfaction_panel = SatisfactionPanel::new(satisfaction, anchor_below_title, theme);
@@ -73,6 +78,7 @@ impl Panel {
             rect: panel_rect,
             level_title,
             level_subtitle,
+            help,
             restart_game,
             next_game,
             main_menu,
@@ -164,7 +170,7 @@ impl Panel {
         self.satisfaction.render_interactive();
     }
     pub fn buttons(&self) -> Vec<&Button> {
-        let mut buttons = vec![&self.main_menu, &self.restart_game];
+        let mut buttons = vec![&self.main_menu, &self.restart_game, &self.help];
         if self.next_allowed {
             buttons.push(&self.next_game);
         }
@@ -174,7 +180,7 @@ impl Panel {
         buttons
     }
     pub fn buttons_mut(&mut self) -> Vec<&mut Button> {
-        let mut buttons = vec![&mut self.main_menu, &mut self.restart_game];
+        let mut buttons = vec![&mut self.main_menu, &mut self.restart_game, &mut self.help];
         if self.next_allowed {
             buttons.push(&mut self.next_game);
         }
@@ -223,14 +229,14 @@ enum SatisfactionPanel {
 }
 
 enum Tooltip {
-    Text(String),
-    Renderable(TextRect),
+    Hidden(String),
+    Shown(TextRect),
 }
 impl Tooltip {
     pub fn text(&self) -> &str {
         match self {
-            Tooltip::Text(t) => t,
-            Tooltip::Renderable(t) => &t.text,
+            Tooltip::Hidden(t) => t,
+            Tooltip::Shown(t) => &t.text,
         }
     }
 }
@@ -255,7 +261,7 @@ impl SatisfactionPanel {
             let texts_and_tooltips = goals.map(|(goal, wording, name)| {
                 let text = goal.format(wording);
                 let success = goal.success();
-                let tooltip = Tooltip::Text(goal.format_tooltip(wording, name));
+                let tooltip = Tooltip::Hidden(goal.format_tooltip(wording, name));
                 (text, (success, tooltip))
             });
             let (texts, successes_tooltips) = split_tuple(texts_and_tooltips);
@@ -304,12 +310,12 @@ impl SatisfactionPanel {
                     {
                         let anchor = Anchor::bottom_right_v(mouse_pos);
                         let tooltip = new_text(tooltips[i].text(), anchor, 1.0, theme);
-                        tooltips[i] = Tooltip::Renderable(tooltip);
+                        tooltips[i] = Tooltip::Shown(tooltip);
                     } else {
                         match &tooltips[i] {
-                            Tooltip::Text(_) => {}
-                            Tooltip::Renderable(text_rect) => {
-                                tooltips[i] = Tooltip::Text(text_rect.text.to_string());
+                            Tooltip::Hidden(_) => {}
+                            Tooltip::Shown(text_rect) => {
+                                tooltips[i] = Tooltip::Hidden(text_rect.text.to_string());
                             }
                         }
                     }
@@ -408,8 +414,8 @@ impl SatisfactionPanel {
             Self::Unsolved { tooltips, .. } => {
                 for tooltip in tooltips {
                     match tooltip {
-                        Tooltip::Text(_) => {}
-                        Tooltip::Renderable(tooltip) => {
+                        Tooltip::Hidden(_) => {}
+                        Tooltip::Shown(tooltip) => {
                             render_tooltip(&tooltip, &TEXT_STYLE);
                         }
                     }

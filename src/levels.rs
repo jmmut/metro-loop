@@ -30,16 +30,12 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
                     "Don't overthink it",
                     r#". . . . .
          
-. x x x .
-         
 . x . x .
     >    
 . x % x .
          
 . x * x .
     <    
-. x x x .
-         
 . . . . .
 "#,
                 ),
@@ -47,13 +43,9 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
                     "Your first diagonal",
                     r#". . . . .
          
-. x x x .
-         
 . *^. x .
   > >    
 . x^% x .
-         
-. x x x . 
          
 . x x x .
          
@@ -64,16 +56,12 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
                     "Three little blocks",
                     r#". . . . .
          
-. x x x .
-         
 . x . x .
     >    
 . x % x .
          
 . x * *. 
       <  
-. x x x .
-         
 . . . . .
 "#,
                 ),
@@ -81,16 +69,12 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
                     "Notice the reversal",
                     r#". . . . .
          
-. x x x .
-         
 . x . x .
     >    
 . x % x .
          
 . x ? O. 
       >  
-. x x x .
-         
 . . . . .
 "#,
                 ),
@@ -102,15 +86,11 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
                     "Your first fence",
                     r#".-.-.-.-.
 ---------
-.-x-x-x-.
----------
 .-x-.-x-.
 ---->----
 .-x-%-x-.
 ----"----
 .-x-*-x-.
----------
-.-x-x-x-.
 ---------
 .-.-.-.-.
 "#,
@@ -119,15 +99,24 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
                     "Fences are fine inside or outside, but not in the white path",
                     r#".-.-.-.-.
 ---------
-.-*=*-x-.
---"------
-.-*-.-x-.
+.-*-.=x-.
 --"->-"--
-.-O=%-x-.
+.-*=%-x-.
+--"------
+.-*-x=x=.
 ---------
-.-x-x-x-.
+.-.-.-.-.
+"#,
+                ),
+                (
+                    "Fences in the periphery are always between two disabled cells",
+                    r#".-.-.-.-.
+----"----
+.=x-.-x=.
+---->----
+.=x-%-x=.
 ---------
-.-x-x-x-.
+.=x-*-x=.
 ---------
 .-.-.-.-.
 "#,
@@ -138,53 +127,72 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
             levels: &[
                 (
                     "You can use right click to mark your chained deductions",
-                    r#".-.-.-.-.
----------
-.-*vx=x-.
---"---"--
-.-*-.-x-.
---"->-"--
-.-*-%-x-.
---"---"--
-.-*-x-x-.
---"---"--
-.-*-x-x-.
-------"--
-.-.-.-.-.
+                    r#".-.-.-.-.-.-.
+.-----------.
+.-*=*vx=x-x-.
+.-"-----"---.
+.-*-x-.-x-x-.
+.-"--->-"---.
+.-*-x-%-x-x-.
+.-"-----"---.
+.-*=*=*-x=x-.
+.-<-------"-.
+.-x=x-x-x-x-.
+.---------"-.
+.-.-.-.-.-.-.
 "#,
                 ),
                 (
-                    "Keep chaining deductions",
-                    r#".-.-.-.-.
----------
-.-x-*vx-.
-------<--
-.=x-.-*-.
----->->--
-.-x-%vx-.
-----<----
-.-*-x-x=.
----->----
-.-x-*-x-.
-----<----
-.-.-.-.-.
+                    "Keep chaining deductions and mark them with right click",
+                    r#".-.-.-.-.-.-.
+.----->-----.
+.-x-x-*-x-x-.
+.-----<-<---.
+.=x=x-.-*-x-.
+.----->->---.
+.-x-x-%vx-x-.
+.-----<-----.
+.-x-*-x-x=x=.
+.----->-----.
+.-x-x-*-x-x-.
+.-----<-----.
+.-.-.-.-.-.-.
 "#,
                 ),
                 (
-                    "It's a counter-clockwise spiral! Kind of...",
-                    r#".-.-.-.-.
-------<--
-.-*-*-*-.
-----<----
-.v*-.-*-.
----->----
-.=x-%-*-.
----------
-.=x-x"x-.
-----"----
-.-x=x=x-.
-------"--
-.-.-.-.-.
+                    "Use diagonal crossings",
+                    r#".-.-.-.-.-.-.
+.-----------.
+.-x-x-*-*-*v.
+.-----------.
+.-*-*-.-xv*v.
+.----->-----.
+.-*-x-%-xv*v.
+.-----------.
+.-*-x-x-xv*v.
+.---<-<-<---.
+.-*-*-*-*-*v.
+.-<-<-<-<-<-.
+.-.-.-.-.-.-.
+"#,
+                ),
+                (
+                    "Some patterns yield extra information",
+                    r#".-.-.-.-.-.-.
+.-------"---.
+.-*-*-x-x-x-.
+.->---<--->-.
+.=x-*-*-x-*-.
+.---------"-.
+.=x-x=.-*=*-.
+.----->---"-.
+.-*=*-%^x-*-.
+.-"---------.
+.-*^x-x=x-*-.
+.-<-<---<---.
+.-x^*=*-*vx-.
+.-"-------"-.
+.-.-.-.-.-.-.
 "#,
                 ),
             ],
@@ -243,12 +251,31 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
 .-.-.-.-.-.-.
 "#,
                 ),
+                (
+                    "Inside out",
+                    r#"@-@-@-@-@-@-@
+----"--------
+@-x-*=*-*-*-@
+--<----------
+@-*vx-*=*=*=@
+-------------
+@-x-x-.-x=x-@
+----"->------
+@-Ov?-%-x^*-@
+-->----------
+@^x-*-x-*^x-@
+------"->----
+@-x-*-x-x-x-@
+-------------
+@-@-@-@-@-@-@
+"#,
+                ),
             ],
         },
         RawSection {
             levels: &[
                 (
-                    "Some puzzles have several solutions",
+                    "This is getting serious",
                     r#".-.-.-.-.-.-.-.-.
 --"------->------
 .-x-x-x-x-*-*-*-.
@@ -267,7 +294,7 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
 "#,
                 ),
                 (
-                    "This is getting serious",
+                    "Some puzzles have several solutions",
                     r#".-.-.-.-.-.-.-.-.
 -----------------
 .-x-x-x-*-*-x-x=.
@@ -286,7 +313,7 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
 "#,
                 ),
                 (
-                    "Think of what paths are possible",
+                    "Mark the blocks you are sure about. You might need to backtrack.",
                     r#".-.-.-.-.-.-.-.-.
 --------"--------
 .v*=*-*-xv*=*-*^.
@@ -328,9 +355,9 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
                     "Such a big map yet tight on space for active blocks",
                     r#".-.-.-.-.-.-.-.-.-.-.
 ----"->----->----->--
-.-x-x-*-*-*-*vx^*-*v.
+.-*-x-*-*-*-*vx^*-*v.
 ------"---------"-<--
-.-x-x-*-*-*-x-*=*-x-.
+.-*-*-*-*-*-x-*=*-x-.
 --------<-"-<---"----
 .=x-x-*-x^*-*-x^*-x=.
 --"-<--------->------
@@ -340,7 +367,7 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
 ------<-------"---<--
 .-x-*^x=x-x-*-*-xv*-.
 --------------<------
-.-*-x-x-x-*-x=x-*-*-.
+.-*-x-x-*-*-x=x-*-*-.
 ------------>----->--
 .-*-*vx=x=x^*=*-x=x=.
 ----------------"----
@@ -351,21 +378,21 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
                     "You can deduce more than you think",
                     r#".-.-.-.-.-.-.-.-.-.-.
 ----"-------------<--
-.-*-x-*=*-*-*^x-*=*-.
+.-*-x-*=*-*=*^x-*=*-.
 ------"---<----------
-.-*-*-*-*vx^*-*-*-*-.
+.-*-*=*-*vx^*-*-*-x-.
 --"---------------"--
-.-*^xv*-*-*-x-*-x-*-.
-------<--->----------
+.-*^xv*-*-*-x-x-*^x-.
+------<--->---"------
 .-*-*vx-*^.-x=x-*-*^.
 --"--->--->----------
-.-*=*-*-x^%-*-x=x=x-.
+.-*=*-*-x^%-x-*=*=*-.
 -->-----<-<----------
-.-x-*vx-*^x=x-x=x-x-.
+.-x-*vx-*^x=x-*=*-*-.
 ----"->-------"---"--
-.-x-*=*^x-x=x-x=x=x-.
+.-*-*=*^x-x=x-*=*=*-.
 ------------"--------
-.-x-*-x-x-x=x=x-x=x-.
+.-*-*-*-*-x=x=x-*=*-.
 ------------"-"------
 .-.-.-.-.-.-.-.-.-.-.
 "#,

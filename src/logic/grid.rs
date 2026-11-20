@@ -176,7 +176,7 @@ impl Grid {
                 let horizontal = *horizontal;
                 let next_crossing = match horizontal {
                     Horizontal::Left => rail_coord,
-                    Horizontal::Center => panic!(),
+                    Horizontal::Center => panic!("Inconsistent Envelope! {} ", self),
                     Horizontal::Right => ivec2(column + 1, row),
                 };
                 let crossing = self.intersections.get_mut(next_crossing.y, next_crossing.x);
@@ -248,7 +248,7 @@ impl Grid {
                 let vertical = *vertical;
                 let next_crossing = match vertical {
                     Vertical::Top => rail_coord,
-                    Vertical::Center => panic!(),
+                    Vertical::Center => panic!("Inconsistent Envelope! {} ", self),
                     Vertical::Bottom => ivec2(column, row + 1),
                 };
                 let crossing = self.intersections.get_mut(next_crossing.y, next_crossing.x);

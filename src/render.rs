@@ -4,13 +4,12 @@ use crate::logic::intersection::{Crossing, Intersection};
 use crate::logic::pixel_grid::{Coord, option_equals_cell};
 use crate::theme::Theme;
 use crate::*;
+use juquad::PositionInPixels2d;
 use juquad::draw::{draw_rect, draw_rect_lines};
 use juquad::lazy::add_contour;
 use juquad::widgets::anchor::{Direction, Horizontal, Spot};
 use macroquad::prelude::*;
 use std::f64::consts::PI;
-use juquad::PositionInPixels2d;
-use juquad::widgets::text::Pixels;
 
 const RAIL_VARIATION: f32 = 2.0;
 const CONSTRAINT_VARIATION: f32 = 1.0;
@@ -91,7 +90,12 @@ pub fn is_horizontal_center(horizontal: Horizontal) -> bool {
 pub fn render_cells(grid: &Grid, hovered_cell: &Option<Coord>, theme: &Theme) {
     render_cells_pos(grid, hovered_cell, theme, PositionInPixels2d::new(0.0, 0.0))
 }
-pub fn render_cells_pos(grid: &Grid, hovered_cell: &Option<Coord>, theme: &Theme, top_left: PositionInPixels2d) {
+pub fn render_cells_pos(
+    grid: &Grid,
+    hovered_cell: &Option<Coord>,
+    theme: &Theme,
+    top_left: PositionInPixels2d,
+) {
     for i_row in 0..grid.rows() {
         for i_column in 0..grid.columns() {
             let color = if option_equals_cell(hovered_cell, Coord::new_i(i_row, i_column))
@@ -118,6 +122,14 @@ pub fn render_cells_pos(grid: &Grid, hovered_cell: &Option<Coord>, theme: &Theme
     }
 }
 pub fn render_grid(grid: &Grid, theme: &Theme, animation: &Animation) {
+    render_grid_pos(grid, theme, animation, PositionInPixels2d::new(0.0, 0.0))
+}
+pub fn render_grid_pos(
+    grid: &Grid,
+    theme: &Theme,
+    animation: &Animation,
+    top_left: PositionInPixels2d,
+) {
     // fix markers
     for i_row in 0..grid.rows() {
         for i_column in 0..grid.columns() {
@@ -128,8 +140,8 @@ pub fn render_grid(grid: &Grid, theme: &Theme, animation: &Animation) {
                 let mut intersection = top_left_rail_intersection(i_row, i_column, theme);
                 intersection += vec2(theme.cell_width(), theme.cell_height()) * 0.5;
                 let rect = Rect::new(
-                    intersection.x,
-                    intersection.y,
+                    top_left.x + intersection.x,
+                    top_left.y + intersection.y,
                     theme.cell_pad(),
                     theme.cell_pad(),
                 );
@@ -164,7 +176,7 @@ pub fn render_grid(grid: &Grid, theme: &Theme, animation: &Animation) {
                     coord: ivec2(i_column, i_row),
                 }
             };
-            render_rail(rail, theme, animation);
+            render_rail_pos(rail, theme, animation, top_left);
         }
     }
 
@@ -188,7 +200,7 @@ pub fn render_grid(grid: &Grid, theme: &Theme, animation: &Animation) {
                     coord: ivec2(i_column, i_row),
                 }
             };
-            render_rail(rail, theme, animation);
+            render_rail_pos(rail, theme, animation, top_left);
         }
     }
     // intersections
@@ -210,7 +222,7 @@ pub fn render_grid(grid: &Grid, theme: &Theme, animation: &Animation) {
             } else {
                 UNREACHABLE_RAIL
             };
-            let bottom_right = cell_top_left(i_row, i_column, theme);
+            let bottom_right = cell_top_left(i_row, i_column, theme) + top_left;
             let top_left = bottom_right - theme.cell_pad();
             let top_right = top_left + vec2(theme.cell_pad(), 0.0);
             let bottom_left = top_left + vec2(0.0, theme.cell_pad());
@@ -257,6 +269,19 @@ pub fn render_grid(grid: &Grid, theme: &Theme, animation: &Animation) {
 }
 
 pub fn render_rail(render_rail: RenderRail, theme: &Theme, animation: &Animation) {
+    render_rail_pos(
+        render_rail,
+        theme,
+        animation,
+        PositionInPixels2d::new(0.0, 0.0),
+    )
+}
+pub fn render_rail_pos(
+    render_rail: RenderRail,
+    theme: &Theme,
+    animation: &Animation,
+    top_left: PositionInPixels2d,
+) {
     match render_rail {
         RenderRail::None => {}
         RenderRail::Some {
@@ -267,8 +292,8 @@ pub fn render_rail(render_rail: RenderRail, theme: &Theme, animation: &Animation
         } => {
             let start = coord + start;
             let end = coord + end;
-            let start = top_left_rail_intersection(start.y, start.x, theme);
-            let end = top_left_rail_intersection(end.y, end.x, theme);
+            let start = top_left_rail_intersection(start.y, start.x, theme) + top_left;
+            let end = top_left_rail_intersection(end.y, end.x, theme) + top_left;
             draw_rail(start, end, theme, reachable, animation);
         }
     }

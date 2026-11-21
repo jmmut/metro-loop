@@ -1,6 +1,6 @@
 use crate::levels::{Level, Levels};
 use crate::logic::grid::Grid;
-use crate::render::{Animation, render_cells_pos, render_grid, render_grid_pos};
+use crate::render::{render_cells_pos, render_constraints, render_grid, render_grid_pos, Animation, render_constraints_pos};
 use crate::scenes::loading_screen::Resources;
 use crate::sound::Sounds;
 use crate::theme::{
@@ -131,9 +131,9 @@ fn page_0(panel: Rect, theme: &Theme) {
     let level = Level::from_str(
         r#"x-x-x-x-x
 ---------
-x-x-x-O-x
+x-O-x-O-x
 ---------
-x-O-%-O-x
+x-x-%-O-x
 ---------
 x-x-x-x-x
 "#,
@@ -145,7 +145,7 @@ x-x-x-x-x
     {
         let left_anchor =
             Anchor::leftwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
-        let lines = &["In this game you activate", "and deactivate blocks"];
+        let lines = &["In this game you activate", "and deactivate blocks."];
         let left_rect = render_lines(lines, left_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, left_rect);
         render_cells_pos(&grid, &None, theme, top_left);
@@ -154,7 +154,7 @@ x-x-x-x-x
     {
         let right_anchor =
             Anchor::rightwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
-        let lines = &["The active blocks define", "a white path in the border"];
+        let lines = &["The active blocks define", "a white path in the border.", "Diagonals flip the clockwise direction."];
         let right_rect = render_lines(lines, right_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, right_rect);
         render_cells_pos(&grid, &None, theme, top_left);
@@ -180,8 +180,60 @@ fn get_top_left(theme: &Theme, small_grid_pad: f32, min_size: SizeInPixels2d, li
 fn page_1(panel: Rect, theme: &Theme) {
     let button_margin = Vec2::splat(theme.button_margin());
     let anchor = Anchor::from_top(panel, Horizontal::Center, button_margin);
-    let title = new_text("This is the second page", anchor, 1.0, theme);
-    render_text(&title, &TEXT_STYLE);
+
+    {
+    let level = Level::from_str(
+        r#"x-x-x-x-x
+---------
+xvO-x-Ovx
+-->->----
+x-x-%-O-x
+---------
+x-x-x-x-x
+"#,
+    );
+    let level = level.unwrap();
+    let grid = level.initial_grid;
+    let small_grid_pad = theme.cell_pad() * 1.0;
+    let min_size = grid_render_size(&grid, theme, theme.button_margin(), small_grid_pad);
+
+        let left_anchor =
+            Anchor::leftwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
+        let lines = &["The goal is to choose which", "blocks satisfy the arrow constraints.", "The puzzle below is solved."];
+        let left_rect = render_lines(lines, left_anchor, vec2(min_size.x, 0.0), theme);
+        let top_left = get_top_left(theme, small_grid_pad, min_size, left_rect);
+        render_cells_pos(&grid, &None, theme, top_left);
+        let animation = Animation::new_disabled();
+        render_grid_pos(&grid, theme, &animation, top_left);
+        render_constraints_pos(&level.constraints, &grid, theme, &animation, top_left);
+    }
+
+    {
+    let level = Level::from_str(
+        r#"x-x-x-x-x
+---------
+xvO-x-xvx
+-->->----
+x-O-%-O-x
+---------
+x-x-x-x-x
+"#,
+    );
+    let level = level.unwrap();
+    let grid = level.initial_grid;
+    let small_grid_pad = theme.cell_pad() * 1.0;
+    let min_size = grid_render_size(&grid, theme, theme.button_margin(), small_grid_pad);
+
+        let right_anchor =
+            Anchor::rightwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
+        let lines = &["The orange arrows mean that", "some blocks are incorrect because they", "don't define the right border."];
+        let right_rect = render_lines(lines, right_anchor, vec2(min_size.x, 0.0), theme);
+        let top_left = get_top_left(theme, small_grid_pad, min_size, right_rect);
+        render_cells_pos(&grid, &None, theme, top_left);
+        let animation = Animation::new_disabled();
+        render_grid_pos(&grid, theme, &animation, top_left);
+        render_constraints_pos(&level.constraints, &grid, theme, &animation, top_left);
+    }
 }
 
 fn page_2(panel: Rect, theme: &Theme) {

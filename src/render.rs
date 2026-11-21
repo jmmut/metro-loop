@@ -372,6 +372,15 @@ pub fn render_constraints(
     theme: &Theme,
     animation: &Animation,
 ) {
+    render_constraints_pos(constraints, grid, theme, animation, PositionInPixels2d::new(0.0, 0.0))
+}
+pub fn render_constraints_pos(
+    constraints: &Constraints,
+    grid: &Grid,
+    theme: &Theme,
+    animation: &Animation,
+    top_left: PositionInPixels2d,
+) {
     for constraint in &constraints.rails {
         let (success, reversed_rail, reachable) =
             matches_constraint_and_reachable(grid, constraint);
@@ -386,7 +395,7 @@ pub fn render_constraints(
         let direction = constraint.vec2();
         let constraint_render = constraint.type_();
 
-        let corner = top_left_rail_intersection(row, column, theme);
+        let corner = top_left_rail_intersection(row, column, theme) + top_left;
         let reverse = direction.x + direction.y < 0.0;
         let length = direction * (theme.cell_width() + theme.cell_pad());
         let start = corner - reverse as i32 as f32 * length;

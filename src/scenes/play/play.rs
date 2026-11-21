@@ -83,7 +83,7 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
         let new_screen = vec2(screen_width(), screen_height());
         if new_screen != screen || resize {
             theme.layout = new_layout_v(screen);
-            return Ok(NextStage::Campaign);
+            return Ok(NextStage::Play);
         }
 
         let (pos, hovered_cell) = handle_events(
@@ -143,6 +143,9 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
         if panel.main_menu.interaction().is_clicked() || is_key_pressed(KeyCode::Escape) {
             return Ok(NextStage::LevelSelector);
         }
+        if panel.help.interaction().is_clicked() {
+            return Ok(NextStage::Help)
+        }
         next_frame().await
     }
 }
@@ -168,9 +171,6 @@ async fn handle_panel_ui<'a>(
     if panel.restart_game.interaction().is_clicked() {
         *refresh_render = true;
         (state, *panel) = reset(theme, state).await;
-    }
-    if panel.help.interaction().is_clicked() {
-        // TODO
     }
     state
 }

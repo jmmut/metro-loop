@@ -82,7 +82,7 @@ pub async fn level_selector(
                 };
                 let anchor = Anchor::rightwards(title.rect(), Vertical::Center, theme.cell_pad());
                 if new_imm_button("PLAY", anchor, theme).1.is_clicked() {
-                    return Ok(NextStage::Campaign);
+                    return Ok(NextStage::Play);
                 }
                 render_rails_on_selected_level(coord, solved, theme);
 

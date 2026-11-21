@@ -13,6 +13,8 @@ pub mod sound;
 pub mod theme;
 
 pub mod scenes {
+    pub mod help;
+    pub use help::help;
     pub mod main_menu;
     pub use main_menu::main_menu;
     pub mod options;
@@ -104,6 +106,7 @@ pub const STYLE: Style = Style {
         text_color: TRIANGLE_BORDER,
         border_color: TRIANGLE,
     },
+    // TODO disabled
 };
 
 pub const TEXT_STYLE: StateStyle = StateStyle {
@@ -158,7 +161,8 @@ pub fn new_layout(screen_width: f32, screen_height: f32) -> Layout {
 pub enum NextStage {
     MainMenu,
     LevelSelector,
-    Campaign,
+    Play,
+    Help,
     Options,
     Quit,
 }

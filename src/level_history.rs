@@ -22,7 +22,7 @@ pub struct GameTrack {
     cached_level: Level,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub enum CurrentGame {
     Campaign { section: i32, level: i32 },
     Procedural,
@@ -127,9 +127,12 @@ impl GameTrack {
         theme: &Theme,
     ) -> bool {
         if let Some(level_copy) = levels.maybe_get_level(section, level).cloned() {
-            self.current = CurrentGame::Campaign { section, level };
-            self.cached_level = level_copy;
-            self.in_progress = self.cached_level.initial_grid.clone();
+            let new_current = CurrentGame::Campaign { section, level };
+            if new_current != self.current {
+                self.current = new_current;
+                self.cached_level = level_copy;
+                self.in_progress = self.cached_level.initial_grid.clone();
+            }
             true
         } else if self.is_random_index(section, level) {
             if let CurrentGame::Procedural = self.current {

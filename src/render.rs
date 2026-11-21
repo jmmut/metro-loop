@@ -9,6 +9,8 @@ use juquad::lazy::add_contour;
 use juquad::widgets::anchor::{Direction, Horizontal, Spot};
 use macroquad::prelude::*;
 use std::f64::consts::PI;
+use juquad::PositionInPixels2d;
+use juquad::widgets::text::Pixels;
 
 const RAIL_VARIATION: f32 = 2.0;
 const CONSTRAINT_VARIATION: f32 = 1.0;
@@ -87,6 +89,9 @@ pub fn is_horizontal_center(horizontal: Horizontal) -> bool {
 }
 
 pub fn render_cells(grid: &Grid, hovered_cell: &Option<Coord>, theme: &Theme) {
+    render_cells_pos(grid, hovered_cell, theme, PositionInPixels2d::new(0.0, 0.0))
+}
+pub fn render_cells_pos(grid: &Grid, hovered_cell: &Option<Coord>, theme: &Theme, top_left: PositionInPixels2d) {
     for i_row in 0..grid.rows() {
         for i_column in 0..grid.columns() {
             let color = if option_equals_cell(hovered_cell, Coord::new_i(i_row, i_column))
@@ -103,8 +108,8 @@ pub fn render_cells(grid: &Grid, hovered_cell: &Option<Coord>, theme: &Theme) {
             };
             let cell_pos = cell_top_left(i_row, i_column, theme);
             draw_rectangle(
-                cell_pos.x,
-                cell_pos.y,
+                top_left.x + cell_pos.x,
+                top_left.y + cell_pos.y,
                 theme.cell_width(),
                 theme.cell_height(),
                 color,

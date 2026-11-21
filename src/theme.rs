@@ -18,6 +18,7 @@ pub struct Theme {
     pub preferences: Preferences,
 }
 
+#[derive(Copy, Clone)]
 pub struct Preferences {
     pub rows: i32,
     pub columns: i32,

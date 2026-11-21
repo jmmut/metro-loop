@@ -139,6 +139,10 @@ const DEFAULT_ASPECT_RATIO: f32 = 16.0 / 9.0;
 pub const DEFAULT_WINDOW_WIDTH: i32 = 990;
 pub const DEFAULT_WINDOW_HEIGHT: i32 = width_to_height_default(DEFAULT_WINDOW_WIDTH as f32) as i32;
 pub const DEFAULT_WINDOW_TITLE: &str = "Metro Loop";
+pub const CELL_WIDTH: f32 = 50.0;
+pub const CELL_HEIGHT: f32 = 50.0;
+pub const CELL_PAD: f32 = 5.0;
+pub const GRID_PAD: f32 = 30.0;
 
 pub type AnyError = Box<dyn std::error::Error>;
 
@@ -147,10 +151,6 @@ pub fn new_layout_v(screen: Vec2) -> Layout {
 }
 pub fn new_layout(screen_width: f32, screen_height: f32) -> Layout {
     const FONT_SIZE: f32 = 16.0;
-    const CELL_WIDTH: f32 = 50.0;
-    const CELL_HEIGHT: f32 = 50.0;
-    const GRID_PAD: f32 = 30.0;
-    const CELL_PAD: f32 = 5.0;
 
     let update_scale = |value: f32| choose_scale(screen_width, screen_height, value);
     let font_size = update_scale(FONT_SIZE);

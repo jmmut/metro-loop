@@ -1,17 +1,31 @@
-use crate::theme::{
-    Theme, labels_from_theme, new_button, new_button_group_generic, new_text, render_button,
-    render_disablable_button, render_text,
-};
-use crate::{AnyError, BACKGROUND, NextStage, PANEL_BACKGROUND, TEXT_STYLE, new_layout};
+use crate::theme::{labels_from_theme, new_button, new_button_group_generic, new_text, render_button, render_disablable_button, render_text, Layout, Theme, Preferences};
+use crate::{new_layout, AnyError, NextStage, BACKGROUND, DISABLED_CELL, PANEL_BACKGROUND, TEXT_STYLE, new_layout_v};
 use juquad::draw::draw_rect;
+use juquad::lazy::add_contour;
+use juquad::SizeInPixels2d;
 use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button::Button;
 use juquad::widgets::button_group::LabelGroup;
 use juquad::widgets::text::TextRect;
 use macroquad::input::{KeyCode, is_key_pressed};
-use macroquad::math::{Rect, Vec2};
+use macroquad::math::{ivec2, IVec2, Rect, Vec2};
 use macroquad::prelude::{clear_background, next_frame, screen_height, screen_width, vec2};
+use crate::levels::{Level, Levels};
+use crate::logic::grid::Grid;
+use crate::render::{render_cells_pos, render_grid};
+use crate::scenes::loading_screen::Resources;
+use crate::sound::Sounds;
+
+// const SIZE_COEF: f32 = 0.6;
+// const CELL_HEIGHT: f32 = crate::CELL_HEIGHT * SIZE_COEF;
+// const CELL_WIDTH: f32 = crate::CELL_WIDTH * SIZE_COEF;
+// const CELL_PAD: f32 = crate::CELL_PAD * SIZE_COEF;
+// const GRID_PAD: f32 = crate::GRID_PAD * SIZE_COEF;
+
+const PAGES: &[fn(panel: Rect, theme: &Theme)] = &[page_0, page_1, page_2];
+const HELP_ROWS: i32 = 18;
+const HELP_COLUMNS: i32 = 15;
 
 pub struct Ui {
     title: TextRect,
@@ -20,15 +34,26 @@ pub struct Ui {
     next: Button,
 }
 
-pub async fn help(theme: &mut Theme) -> Result<NextStage, AnyError> {
+pub async fn help(global_theme: &mut Theme) -> Result<NextStage, AnyError> {
+    let theme = &mut Theme {
+        resources: Resources {
+            sounds: Sounds::new(Vec::new()),
+            font: global_theme.resources.font.clone(),
+            levels: Levels {
+                sections: Vec::new(),
+            },
+        },
+        layout: global_theme.layout.clone(),
+        preferences: global_theme.preferences,
+    };
     let mut screen = vec2(screen_width(), screen_height());
+    theme.layout = new_layout_v(screen).resize_grid(HELP_ROWS, HELP_COLUMNS);
     let mut page = 0;
-    let pages: Vec<()> = Vec::new(); // TODO
     loop {
         let new_screen = vec2(screen_width(), screen_height());
         if new_screen != screen {
             screen = new_screen;
-            theme.layout = new_layout(screen.x, screen.y);
+            theme.layout = new_layout_v(screen).resize_grid(HELP_ROWS, HELP_COLUMNS);
         }
         let panel = Rect::new(
             theme.grid_pad(),
@@ -39,28 +64,10 @@ pub async fn help(theme: &mut Theme) -> Result<NextStage, AnyError> {
         clear_background(BACKGROUND);
         draw_rect(panel, PANEL_BACKGROUND);
 
-        let button_margin = Vec2::splat(theme.button_margin());
-        let anchor = Anchor::from_bottom(panel, Horizontal::Center, button_margin);
-        let resume = new_button("RESUME", anchor, theme);
-
-        let anchor = Anchor::from_top(panel, Horizontal::Center, button_margin);
-        let title = new_text("HELP", anchor, 1.0, theme);
-
-        let anchor = Anchor::leftwards(title.rect(), Vertical::Center, theme.button_margin());
-        let previous = new_button("PREVIOUS", anchor, theme);
-        let mut previous_disabled = page == 0;
-
-        let anchor = Anchor::rightwards(title.rect(), Vertical::Center, theme.button_margin());
-        let next = new_button("NEXT", anchor, theme);
-        let mut next_disabled = page >= pages.len();
-
-        let mut ui = Ui {
-            title,
-            resume,
-            previous,
-            next,
-        };
-
+        let mut ui = create_buttons(panel, theme);
+        let next_disabled = page +1 >= PAGES.len();
+        let previous_disabled = page == 0;
+        
         if !previous_disabled && ui.previous.interact().is_clicked() {
             page -= 1;
         }
@@ -77,7 +84,144 @@ pub async fn help(theme: &mut Theme) -> Result<NextStage, AnyError> {
         render_disablable_button(&ui.next, next_disabled);
         render_disablable_button(&ui.previous, previous_disabled);
         render_button(&ui.resume);
+        
+        let y =  ui.title.rect().bottom();
+        let h = ui.resume.rect().y - y; 
+        let remaining = Rect::new(panel.x, y, panel.w, h);
+        render_page(page, remaining, theme);
 
         next_frame().await;
     }
 }
+
+fn create_buttons(panel: Rect, theme: &Theme) -> Ui {
+    let button_margin = Vec2::splat(theme.button_margin());
+    
+    let anchor = Anchor::from_bottom(panel, Horizontal::Center, button_margin);
+    let resume = new_button("RESUME", anchor, theme);
+
+    let anchor = Anchor::from_top(panel, Horizontal::Center, button_margin);
+    let title = new_text("HELP", anchor, 1.0, theme);
+
+    let anchor = Anchor::leftwards(title.rect(), Vertical::Center, theme.button_margin());
+    let previous = new_button("PREVIOUS", anchor, theme);
+
+    let anchor = Anchor::rightwards(title.rect(), Vertical::Center, theme.button_margin());
+    let next = new_button("NEXT", anchor, theme);
+
+    let ui = Ui {
+        title,
+        resume,
+        previous,
+        next,
+    };
+    ui
+}
+
+pub fn render_page(page: usize, panel: Rect, theme: &Theme) {
+    PAGES[page](panel, theme)
+}
+
+fn page_0(panel: Rect, theme: &Theme) {
+    let button_margin = Vec2::splat(theme.button_margin());
+    let anchor = Anchor::from_top(panel, Horizontal::Center, button_margin);
+    
+    {
+        let rows = 4;
+        let columns = 5;
+        let grid = Level::from_str(r#"x-x-x-x-x
+---------
+x-x-x-O-x
+---------
+x-O-%-O-x
+---------
+x-x-x-x-x
+"#).unwrap().initial_grid;
+        
+        let left_anchor = Anchor::leftwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
+        let min_size = grid_render_size(&grid, theme);
+        let left_rect = render_lines(&[
+            "In this game you activate",
+            "and deactivate blocks",
+        ], left_anchor, vec2(min_size.x, 0.0), theme);
+        let mut left_rect_full = left_rect;
+        left_rect_full.y = left_rect.bottom();
+        left_rect_full.h = min_size.y;
+        draw_rect(left_rect_full, BACKGROUND);
+
+        let grid_rect = add_contour(left_rect_full, Vec2::splat(theme.grid_pad()));
+        let grid_rect = add_contour(left_rect_full, Vec2::splat(0.0));
+        render_cells_pos(&grid, &None, theme, grid_rect.point());
+        // let anchor = Anchor::below(left_rect, Horizontal::Center, theme.button_margin());
+        // let grid_rect = anchor.get_rect(SizeInPixels2d::new(CELL_WIDTH, CELL_HEIGHT) * 6.0), draw_rectDISABLED_CELL);
+        // let anchor = Anchor::RIGHTWARDS(left_rect, Horizontal::Center, theme.button_margin());
+        // draw_rect(anchor.get_rect(SizeInPixels2d::new(CELL_WIDTH, CELL_HEIGHT)), DISABLED_CELL);
+    }
+    
+    // let right_anchor = Anchor::rightwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
+    // let right_rect = render_lines(&[
+    //     "The active blocks define",
+    //     "a white path in the border asdf asdf asdf sd a",
+    // ], right_anchor, theme);
+//     
+    
+}
+
+fn page_1(panel: Rect, theme: &Theme) {
+    let button_margin = Vec2::splat(theme.button_margin());
+    let anchor = Anchor::from_top(panel, Horizontal::Center, button_margin);
+    let title = new_text("This is the second page", anchor, 1.0, theme);
+    render_text(&title, &TEXT_STYLE);
+}
+
+fn page_2(panel: Rect, theme: &Theme) {
+    let button_margin = Vec2::splat(theme.button_margin());
+    let anchor = Anchor::from_top(panel, Horizontal::Center, button_margin);
+    let title = new_text("This is the third page", anchor, 1.0, theme);
+    render_text(&title, &TEXT_STYLE);
+}
+
+pub fn grid_render_size(grid: &Grid, theme: &Theme) -> SizeInPixels2d {
+    let gap = theme.cell_pad();
+    let margin = theme.grid_pad();
+    SizeInPixels2d::new(
+        theme.cell_width() * grid.columns() as f32 + gap * (grid.columns() as f32 - 1.0) + margin *2.0,
+        theme.cell_height() * grid.rows() as f32 + gap * (grid.rows() as f32 - 1.0) + margin *2.0,
+    )
+}
+pub fn virtual_rect(anchor: Anchor) -> Rect {
+    anchor.get_rect(SizeInPixels2d::new(0.0, 0.0))
+}
+pub fn render_lines(lines: &[&str], mut anchor: Anchor, min_size: SizeInPixels2d, theme: &Theme) -> Rect {
+    let initial_anchor = anchor;
+    let overlap = theme.font_size() * 0.8;
+    let mut panel_opt:Option<Rect> = None;
+    let mut text_rects = Vec::new();
+    for line in lines {
+        let text_rect = new_text(line, anchor, 1.0, theme);
+        anchor = Anchor::below(text_rect.rect(), Horizontal::Center, -overlap);
+        if let Some(panel) = panel_opt {
+            panel_opt = Some(panel.combine_with(text_rect.rect()));
+        } else {
+            panel_opt = Some(text_rect.rect());
+        }
+        text_rects.push(text_rect);
+    }
+    
+    assert_ne!(lines.len(), 0);
+    let panel_to_adjust = panel_opt.unwrap();
+    let panel = initial_anchor.get_rect(panel_to_adjust.size().max(min_size));
+    let offset = panel.point() - panel_to_adjust.point();
+    anchor = Anchor::from_top(panel, Horizontal::Center, vec2(0.0, 0.0));
+    for text_rect in &mut text_rects {
+        text_rect.rect = anchor.get_rect(text_rect.rect().size());
+        anchor = Anchor::below(text_rect.rect(), Horizontal::Center, -overlap);
+    }
+    
+    draw_rect(panel, TEXT_STYLE.bg_color);
+    for text_rect in text_rects {
+        text_rect.render_default(&TEXT_STYLE);
+    }
+    panel
+}
+        

@@ -16,7 +16,7 @@ If that fails, you might need some system packages. If you're on linux, see how 
 
 ### Major
 
-- [ ] question mark icon for explanations/tutorial
+- [/] question mark icon for explanations/tutorial
 - [ ] animation
   - [ ] lightness = sin(t) or circling movement for unsatisfied constraints when hovering on the right panel
     - [ ] stations and bridges
@@ -27,7 +27,7 @@ If that fails, you might need some system packages. If you're on linux, see how 
   - [x] should add a slider for the volume?
   - [-] a checkbox for enabling disabling sound?
   - [ ] choose language
-- [ ] another row of levels showing strategies (>-<, ^>)
+- [x] another row of levels showing strategies (>-<, ^>)
 - [x] campaign visualization screen.
   - [-] button for previous level? redundant?
 - [x] add button for resetting level
@@ -48,7 +48,7 @@ If that fails, you might need some system packages. If you're on linux, see how 
   - [x] make constraint icons scale smoothly
   - [-] triangles should not have direction when inside constraints on unconnected rails. (decided to keep same icon for incorrect rails)
   - [ ] textures for + and -
-- [ ] move NEXT below SOLVED and above RESTART, move CAMPAIGN to bottom center
+- [-] move NEXT below SOLVED and above RESTART, move CAMPAIGN to bottom center. (moved NEXT rightwards of level name)
 - [ ] contrasting font for the title?
 
 - [x] fix hover

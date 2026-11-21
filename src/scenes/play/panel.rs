@@ -55,7 +55,7 @@ impl Panel {
 
         // let anchor = Anchor::leftwards(level_title.rect(), Vertical::Center, _half_pad.x);
         let anchor = Anchor::leftwards(level_title.rect(), Vertical::Center, theme.cell_pad());
-        let help = new_button("?", anchor, theme);
+        let help = new_button("HELP", anchor, theme);
 
         let anchor_below_title =
             Anchor::below(level_title.rect(), Horizontal::Center, theme.cell_pad());
@@ -405,6 +405,7 @@ impl SatisfactionPanel {
                     color_border,
                     start,
                     width,
+                    false,
                     false,
                 );
 

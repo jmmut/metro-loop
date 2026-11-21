@@ -360,6 +360,13 @@ pub fn render_constraints(
         let reverse = direction.x + direction.y < 0.0;
         let length = direction * (theme.cell_width() + theme.cell_pad());
         let start = corner - reverse as i32 as f32 * length;
+        let is_root = if let RailCoord::Horizontal { .. } = constraint
+            && grid.root == Coord::new_i(row, column).into()
+        {
+            true
+        } else {
+            false
+        };
 
         match constraint_render {
             Constraint::Station(_) => {
@@ -371,6 +378,7 @@ pub fn render_constraints(
                     start,
                     length,
                     reachable,
+                    is_root,
                 );
             }
             Constraint::Blockade => {
@@ -472,6 +480,7 @@ fn draw_user_stations(
             start,
             length,
             false,
+            false,
         );
     }
     if user_constraint.station_backwards {
@@ -482,6 +491,7 @@ fn draw_user_stations(
             TRIANGLE_BORDER,
             start + length,
             -length,
+            false,
             false,
         );
     }
@@ -495,6 +505,7 @@ pub fn draw_station(
     start: Vec2,
     length: Vec2,
     reachable: bool,
+    is_root: bool,
 ) {
     let small_triangle_half_width: f32 = length.length() * theme.small_triangle_half_width();
     let triangle_half_width: f32 = length.length() * theme.triangle_half_width();
@@ -511,15 +522,20 @@ pub fn draw_station(
 
     // let daltonic_distinction = if success { color } else { color_border };
 
-    draw_triangles(
-        &[outer_left, left, outer_tip, tip, outer_right, right],
-        color,
-    );
+    let points_for_triangles = [outer_left, left, outer_tip, tip, outer_right, right];
+    let points_for_lines = [tip, left, outer_left, outer_tip, outer_right, right, tip];
 
-    draw_lines(
-        &[tip, left, outer_left, outer_tip, outer_right, right, tip],
-        color_border,
-    );
+    let offset_point = |point: Vec2| -> Vec2 { point + diff * small_triangle_half_width * 0.75 };
+    if is_root {
+        let offset_points_triangles = points_for_triangles.clone().map(offset_point);
+        draw_triangles(&offset_points_triangles, color);
+        let offset_points_lines = points_for_lines.clone().map(offset_point);
+        draw_lines(&offset_points_lines, color_border);
+    }
+
+    draw_triangles(&points_for_triangles, color);
+    draw_lines(&points_for_lines, color_border);
+
     if !success && reachable {
         diff *= -1.0;
         calculate_and_draw_triangle(theme, color, color_border, start, length, diff, to_left);

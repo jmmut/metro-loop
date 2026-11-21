@@ -106,8 +106,21 @@ pub const STYLE: Style = Style {
         text_color: TRIANGLE_BORDER,
         border_color: TRIANGLE,
     },
-    // TODO disabled
 };
+pub const DISABLED_STYLE: Style = create_disabled_style();
+
+pub const fn create_disabled_style() -> Style {
+    let state_style = StateStyle {
+        bg_color: color_average_weight(LIGTHDARKDARKGRAY, GRAY, 0.1),
+        text_color: GRAY,
+        border_color: GRAY,
+    };
+    Style {
+        at_rest: state_style,
+        hovered: state_style,
+        pressed: state_style,
+    }
+}
 
 pub const TEXT_STYLE: StateStyle = StateStyle {
     bg_color: DARKDARKGRAY,

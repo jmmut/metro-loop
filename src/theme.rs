@@ -1,6 +1,6 @@
 use crate::logic::grid::Grid;
 use crate::scenes::loading_screen::Resources;
-use crate::{NUM_COLUMNS, NUM_ROWS, STYLE};
+use crate::{DISABLED_STYLE, NUM_COLUMNS, NUM_ROWS, STYLE};
 use juquad::draw::{draw_rect, draw_rect_lines};
 use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::Widget;
@@ -267,6 +267,13 @@ pub fn new_button_group_generic(theme: &Theme, labels: LabelGroup) -> ButtonGrou
 
 pub fn render_button(button: &Button) {
     button.render_default(&STYLE);
+}
+pub fn render_disablable_button(button: &Button, disabled: bool) {
+    if disabled {
+        button.render(&DISABLED_STYLE, juquad::widgets::button::render_button);
+    } else {
+        button.render_default(&STYLE);
+    }
 }
 
 pub fn new_text(text: &str, anchor: Anchor, size_coef: f32, theme: &Theme) -> TextRect {

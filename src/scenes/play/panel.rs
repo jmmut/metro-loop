@@ -8,7 +8,7 @@ use crate::scenes::level_selector::new_tooltip;
 use crate::scenes::play::State;
 use crate::theme::{
     Theme, labels_from_theme, new_button, new_text, new_text_group_generic, render_button,
-    render_text, render_tooltip,
+    render_disablable_button, render_text, render_tooltip,
 };
 use crate::{
     BACKGROUND, ENABLED_CELL, PANEL_BACKGROUND, SEE_SOLUTION_DURING_GAME, TEXT_STYLE, TRIANGLE,
@@ -169,6 +169,12 @@ impl Panel {
         for b in self.buttons() {
             render_button(b);
         }
+
+        if self.next_allowed {
+            render_button(&self.next_game);
+        } else {
+            render_disablable_button(&self.next_game, true);
+        }
         self.satisfaction.render_interactive();
         if let Tooltip::Shown(text_rect) = &self.level_subtitle {
             render_tooltip(text_rect, &TEXT_STYLE);
@@ -176,9 +182,6 @@ impl Panel {
     }
     pub fn buttons(&self) -> Vec<&Button> {
         let mut buttons = vec![&self.main_menu, &self.restart_game, &self.help];
-        if self.next_allowed {
-            buttons.push(&self.next_game);
-        }
         if let Some(button) = self.show_solution.as_ref() {
             buttons.push(button)
         }

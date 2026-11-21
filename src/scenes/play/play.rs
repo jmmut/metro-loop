@@ -144,7 +144,7 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
             return Ok(NextStage::LevelSelector);
         }
         if panel.help.interaction().is_clicked() {
-            return Ok(NextStage::Help)
+            return Ok(NextStage::Help);
         }
         next_frame().await
     }

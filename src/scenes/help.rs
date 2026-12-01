@@ -239,9 +239,62 @@ x-x-x-x-x
 fn page_2(panel: Rect, theme: &Theme) {
     let button_margin = Vec2::splat(theme.button_margin());
     let anchor = Anchor::from_top(panel, Horizontal::Center, button_margin);
-    let title = new_text("This is the third page", anchor, 1.0, theme);
-    render_text(&title, &TEXT_STYLE);
+
+    {
+    let level = Level::from_str(
+        r#"x-x-x-x-x
+---------
+x-O-x-O-x
+------"--
+x=x-%-O-x
+---------
+x-x-x-x-x
+"#,
+    );
+    let level = level.unwrap();
+    let grid = level.initial_grid;
+    let small_grid_pad = theme.cell_pad() * 1.0;
+    let min_size = grid_render_size(&grid, theme, theme.button_margin(), small_grid_pad);
+
+        let left_anchor =
+            Anchor::leftwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
+        let lines = &["The other type of constraint", "are these pairs of dots."];
+        let left_rect = render_lines(lines, left_anchor, vec2(min_size.x, 0.0), theme);
+        let top_left = get_top_left(theme, small_grid_pad, min_size, left_rect);
+        render_cells_pos(&grid, &None, theme, top_left);
+        let animation = Animation::new_disabled();
+        render_grid_pos(&grid, theme, &animation, top_left);
+        render_constraints_pos(&level.constraints, &grid, theme, &animation, top_left);
+    }
+
+    {
+    let level = Level::from_str(
+        r#"x-x-x-x-x
+---------
+x-O-x-x-x
+------"--
+x=O-%-O-x
+---------
+x-x-x-x-x
+"#,
+    );
+    let level = level.unwrap();
+    let grid = level.initial_grid;
+    let small_grid_pad = theme.cell_pad() * 1.0;
+    let min_size = grid_render_size(&grid, theme, theme.button_margin(), small_grid_pad);
+
+        let right_anchor =
+            Anchor::rightwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
+        let lines = &["Likewise, when they are orange", "the blocks are incorrect."];
+        let right_rect = render_lines(lines, right_anchor, vec2(min_size.x, 0.0), theme);
+        let top_left = get_top_left(theme, small_grid_pad, min_size, right_rect);
+        render_cells_pos(&grid, &None, theme, top_left);
+        let animation = Animation::new_disabled();
+        render_grid_pos(&grid, theme, &animation, top_left);
+        render_constraints_pos(&level.constraints, &grid, theme, &animation, top_left);
+    }
 }
+
 
 pub fn grid_render_size(grid: &Grid, theme: &Theme, margin_x: f32, margin_y: f32) -> SizeInPixels2d {
     let gap = theme.cell_pad();

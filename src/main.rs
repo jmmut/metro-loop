@@ -15,7 +15,7 @@ async fn main() -> Result<(), AnyError> {
     let args = parse_args()?;
     let mut theme = scenes::loading_screen(args.sound_enabled).await?;
     let mut game_track = GameTrack::new(args.section, args.level, &theme.resources.levels)?;
-    let mut next_stage = NextStage::Help;
+    let mut next_stage = NextStage::MainMenu;
     loop {
         next_stage = match next_stage {
             NextStage::MainMenu => scenes::main_menu(&mut theme).await?,

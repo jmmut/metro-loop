@@ -1,7 +1,7 @@
 use crate::levels::{Level, Levels};
 use crate::logic::grid::Grid;
 use crate::render::{
-    Animation, render_cells_pos, render_constraints, render_constraints_pos, render_grid,
+    Animation, draw_blockade, draw_rail, draw_station, render_cells_pos, render_constraints_pos,
     render_grid_pos,
 };
 use crate::scenes::loading_screen::Resources;
@@ -9,15 +9,16 @@ use crate::sound::Sounds;
 use crate::theme::{
     Theme, new_button, new_text, render_button, render_disablable_button, render_text,
 };
-use crate::{AnyError, BACKGROUND, NextStage, PANEL_BACKGROUND, TEXT_STYLE, new_layout_v};
+use crate::{
+    AnyError, BACKGROUND, DISABLED_CELL, ENABLED_CELL, FAILING, FAILING_DARK, NextStage,
+    PANEL_BACKGROUND, SUCCESS, SUCCESS_DARK, TEXT_STYLE, new_layout_v,
+};
 use juquad::SizeInPixels2d;
-use juquad::draw::{draw_rect, draw_rect_lines};
-use juquad::lazy::add_contour;
+use juquad::draw::draw_rect;
 use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button::Button;
 use juquad::widgets::text::TextRect;
-use macroquad::color::{BLUE, Color};
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::math::{Rect, Vec2};
 use macroquad::prelude::{clear_background, next_frame, screen_height, screen_width, vec2};
@@ -28,7 +29,7 @@ use macroquad::prelude::{clear_background, next_frame, screen_height, screen_wid
 // const CELL_PAD: f32 = crate::CELL_PAD * SIZE_COEF;
 // const GRID_PAD: f32 = crate::GRID_PAD * SIZE_COEF;
 
-const PAGES: &[fn(panel: Rect, theme: &Theme)] = &[page_0, page_1, page_2];
+const PAGES: &[fn(panel: Rect, theme: &Theme)] = &[page_0, page_1, page_2, page_3];
 const HELP_ROWS: i32 = 14;
 const HELP_COLUMNS: i32 = 11;
 
@@ -175,11 +176,7 @@ fn get_top_left(
     min_size: SizeInPixels2d,
     lines_rect: Rect,
 ) -> Vec2 {
-    let mut box_rect_full = lines_rect;
-    box_rect_full.y = lines_rect.bottom();
-    box_rect_full.h = min_size.y + theme.button_margin();
-    draw_rect(box_rect_full, BACKGROUND);
-    // draw_rect(left_rect_full, Color::new(1.0, 0.0, 0.0, 0.3));
+    draw_help_grid_panel(theme, min_size, lines_rect);
 
     let grid_rect =
         Anchor::below(lines_rect, Horizontal::Center, small_grid_pad).get_rect(min_size);
@@ -188,6 +185,14 @@ fn get_top_left(
 
     let top_left = grid_rect.point() - vec2(0.0, theme.grid_pad() - small_grid_pad);
     top_left
+}
+
+fn draw_help_grid_panel(theme: &Theme, min_size: SizeInPixels2d, lines_rect: Rect) {
+    let mut box_rect_full = lines_rect;
+    box_rect_full.y = lines_rect.bottom();
+    box_rect_full.h = min_size.y + theme.button_margin();
+    // draw_rect(left_rect_full, Color::new(1.0, 0.0, 0.0, 0.3));
+    draw_rect(box_rect_full, BACKGROUND);
 }
 
 fn page_1(panel: Rect, theme: &Theme) {
@@ -214,8 +219,8 @@ x-x-x-x-x
             Anchor::leftwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
         let lines = &[
             "The goal is to choose which",
-            "blocks satisfy the arrow constraints.",
-            "The puzzle below is solved.",
+            "blocks create a white path that",
+            "matches the arrow constraints.",
         ];
         let left_rect = render_lines(lines, left_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, left_rect);
@@ -319,6 +324,258 @@ x-x-x-x-x
     }
 }
 
+fn page_3(panel: Rect, theme: &Theme) {
+    let button_margin = Vec2::splat(theme.button_margin());
+    let anchor = Anchor::from_top(panel, Horizontal::Center, button_margin);
+    let small_grid_pad = theme.cell_pad() * 1.0;
+
+    {
+        let left_anchor =
+            Anchor::leftwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
+        let lines = &[
+            "Arrow constraints require one adjacent block",
+            "activated and the other deactivated.",
+        ];
+        let cell_size = vec2(theme.cell_width(), theme.cell_height());
+        let min_size = cell_size * vec2(5.0, 4.0);
+        let left_rect = render_lines(lines, left_anchor, vec2(min_size.x, 0.0), theme);
+        draw_help_grid_panel(theme, min_size, left_rect);
+        let anchor = Anchor::below(left_rect, Horizontal::Center, button_margin.y * 0.75);
+
+        {
+            let left_left =
+                Anchor::leftwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
+            let close_rect = left_left.get_rect(cell_size);
+            draw_rect(close_rect, ENABLED_CELL);
+            let left_left_far = Anchor::leftwards(close_rect, Vertical::Top, theme.cell_pad());
+            let far_rect = left_left_far.get_rect(cell_size);
+            draw_rect(far_rect, DISABLED_CELL);
+
+            let rail_x = close_rect.x - theme.cell_pad() * 0.5;
+            let start = vec2(rail_x, close_rect.bottom());
+            let end = vec2(rail_x, close_rect.top());
+            draw_rail(start, end, theme, true, &Animation::new_disabled());
+            draw_station(
+                theme,
+                true,
+                SUCCESS,
+                SUCCESS_DARK,
+                start,
+                end - start,
+                true,
+                false,
+            );
+        }
+
+        {
+            let left_right =
+                Anchor::rightwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
+
+            let close_rect = left_right.get_rect(cell_size);
+            draw_rect(close_rect, ENABLED_CELL);
+            let left_right_far = Anchor::rightwards(close_rect, Vertical::Top, theme.cell_pad());
+            let far_rect = left_right_far.get_rect(cell_size);
+            draw_rect(far_rect, DISABLED_CELL);
+
+            let rail_x = far_rect.x - theme.cell_pad() * 0.5;
+            let start = vec2(rail_x, close_rect.bottom());
+            let end = vec2(rail_x, close_rect.top());
+            draw_rail(start, end, theme, true, &Animation::new_disabled());
+            draw_station(
+                theme,
+                true,
+                SUCCESS,
+                SUCCESS_DARK,
+                start,
+                end - start,
+                true,
+                false,
+            );
+        }
+
+        let anchor = Anchor::below(
+            anchor.get_rect(cell_size * 2.0),
+            Horizontal::Center,
+            small_grid_pad,
+        );
+        {
+            let left_left =
+                Anchor::leftwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
+            let close_rect = left_left.get_rect(cell_size);
+            draw_rect(close_rect, ENABLED_CELL);
+            let left_left_far = Anchor::leftwards(close_rect, Vertical::Top, theme.cell_pad());
+            let far_rect = left_left_far.get_rect(cell_size);
+            draw_rect(far_rect, ENABLED_CELL);
+
+            let rail_x = close_rect.x - theme.cell_pad() * 0.5;
+            let start = vec2(rail_x, close_rect.bottom());
+            let end = vec2(rail_x, close_rect.top());
+            // draw_rail(start, end, theme, true, &Animation::new_disabled());
+            draw_station(
+                theme,
+                false,
+                FAILING,
+                FAILING_DARK,
+                start,
+                end - start,
+                false,
+                false,
+            );
+        }
+
+        {
+            let left_right =
+                Anchor::rightwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
+
+            let close_rect = left_right.get_rect(cell_size);
+            draw_rect(close_rect, DISABLED_CELL);
+            let left_right_far = Anchor::rightwards(close_rect, Vertical::Top, theme.cell_pad());
+            let far_rect = left_right_far.get_rect(cell_size);
+            draw_rect(far_rect, DISABLED_CELL);
+
+            let rail_x = far_rect.x - theme.cell_pad() * 0.5;
+            let start = vec2(rail_x, close_rect.bottom());
+            let end = vec2(rail_x, close_rect.top());
+            // draw_rail(start, end, theme, true, &Animation::new_disabled());
+            draw_station(
+                theme,
+                false,
+                FAILING,
+                FAILING_DARK,
+                start,
+                end - start,
+                false,
+                false,
+            );
+        }
+    }
+
+    {
+        let right_anchor =
+            Anchor::rightwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
+        let lines = &[
+            "Dots constraints require both blocks",
+            "to be activated or both deactivated.",
+        ];
+        let cell_size = vec2(theme.cell_width(), theme.cell_height());
+        let min_size = cell_size * vec2(5.0, 4.0);
+        let left_rect = render_lines(lines, right_anchor, vec2(min_size.x, 0.0), theme);
+        draw_help_grid_panel(theme, min_size, left_rect);
+        let anchor = Anchor::below(left_rect, Horizontal::Center, button_margin.y * 0.75);
+
+        {
+            let left_left =
+                Anchor::leftwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
+            let close_rect = left_left.get_rect(cell_size);
+            draw_rect(close_rect, ENABLED_CELL);
+            let left_left_far = Anchor::leftwards(close_rect, Vertical::Top, theme.cell_pad());
+            let far_rect = left_left_far.get_rect(cell_size);
+            draw_rect(far_rect, ENABLED_CELL);
+
+            let rail_x = close_rect.x - theme.cell_pad() * 0.5;
+            let start = vec2(rail_x, close_rect.bottom());
+            let end = vec2(rail_x, close_rect.top());
+            // draw_rail(start, end, theme, true, &Animation::new_disabled());
+            draw_blockade(
+                theme,
+                true,
+                SUCCESS,
+                SUCCESS_DARK,
+                start,
+                end - start,
+                true,
+                true,
+                false,
+            );
+        }
+
+        {
+            let left_right =
+                Anchor::rightwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
+
+            let close_rect = left_right.get_rect(cell_size);
+            draw_rect(close_rect, DISABLED_CELL);
+            let left_right_far = Anchor::rightwards(close_rect, Vertical::Top, theme.cell_pad());
+            let far_rect = left_right_far.get_rect(cell_size);
+            draw_rect(far_rect, DISABLED_CELL);
+
+            let rail_x = far_rect.x - theme.cell_pad() * 0.5;
+            let start = vec2(rail_x, close_rect.bottom());
+            let end = vec2(rail_x, close_rect.top());
+            // draw_rail(start, end, theme, true, &Animation::new_disabled());
+            draw_blockade(
+                theme,
+                true,
+                SUCCESS,
+                SUCCESS_DARK,
+                start,
+                end - start,
+                true,
+                false,
+                false,
+            );
+        }
+
+        let anchor = Anchor::below(
+            anchor.get_rect(cell_size * 2.0),
+            Horizontal::Center,
+            small_grid_pad,
+        );
+        {
+            let left_left =
+                Anchor::leftwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
+            let close_rect = left_left.get_rect(cell_size);
+            draw_rect(close_rect, ENABLED_CELL);
+            let left_left_far = Anchor::leftwards(close_rect, Vertical::Top, theme.cell_pad());
+            let far_rect = left_left_far.get_rect(cell_size);
+            draw_rect(far_rect, DISABLED_CELL);
+
+            let rail_x = close_rect.x - theme.cell_pad() * 0.5;
+            let start = vec2(rail_x, close_rect.bottom());
+            let end = vec2(rail_x, close_rect.top());
+            draw_rail(start, end, theme, true, &Animation::new_disabled());
+            draw_blockade(
+                theme,
+                false,
+                FAILING,
+                FAILING_DARK,
+                start,
+                end - start,
+                false,
+                true,
+                true,
+            );
+        }
+
+        {
+            let left_right =
+                Anchor::rightwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
+
+            let close_rect = left_right.get_rect(cell_size);
+            draw_rect(close_rect, ENABLED_CELL);
+            let left_right_far = Anchor::rightwards(close_rect, Vertical::Top, theme.cell_pad());
+            let far_rect = left_right_far.get_rect(cell_size);
+            draw_rect(far_rect, DISABLED_CELL);
+
+            let rail_x = far_rect.x - theme.cell_pad() * 0.5;
+            let start = vec2(rail_x, close_rect.bottom());
+            let end = vec2(rail_x, close_rect.top());
+            draw_rail(start, end, theme, true, &Animation::new_disabled());
+            draw_blockade(
+                theme,
+                false,
+                FAILING,
+                FAILING_DARK,
+                start,
+                end - start,
+                false,
+                true,
+                true,
+            );
+        }
+    }
+}
+
 pub fn grid_render_size(
     grid: &Grid,
     theme: &Theme,
@@ -362,7 +619,6 @@ pub fn render_lines(
     assert_ne!(lines.len(), 0);
     let panel_to_adjust = panel_opt.unwrap();
     let panel = initial_anchor.get_rect(panel_to_adjust.size().max(min_size));
-    let offset = panel.point() - panel_to_adjust.point();
     anchor = Anchor::from_top(panel, Horizontal::Center, vec2(0.0, 0.0));
     for text_rect in &mut text_rects {
         text_rect.rect = anchor.get_rect(text_rect.rect().size());

@@ -1,6 +1,9 @@
 use crate::levels::{Level, Levels};
 use crate::logic::grid::Grid;
-use crate::render::{render_cells_pos, render_constraints, render_grid, render_grid_pos, Animation, render_constraints_pos};
+use crate::render::{
+    Animation, render_cells_pos, render_constraints, render_constraints_pos, render_grid,
+    render_grid_pos,
+};
 use crate::scenes::loading_screen::Resources;
 use crate::sound::Sounds;
 use crate::theme::{
@@ -14,7 +17,7 @@ use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button::Button;
 use juquad::widgets::text::TextRect;
-use macroquad::color::{Color, BLUE};
+use macroquad::color::{BLUE, Color};
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::math::{Rect, Vec2};
 use macroquad::prelude::{clear_background, next_frame, screen_height, screen_width, vec2};
@@ -154,7 +157,11 @@ x-x-x-x-x
     {
         let right_anchor =
             Anchor::rightwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
-        let lines = &["The active blocks define", "a white path in the border.", "Diagonals flip the clockwise direction."];
+        let lines = &[
+            "The active blocks define",
+            "a white path in the border.",
+            "Diagonals flip the clockwise direction.",
+        ];
         let right_rect = render_lines(lines, right_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, right_rect);
         render_cells_pos(&grid, &None, theme, top_left);
@@ -162,14 +169,20 @@ x-x-x-x-x
     }
 }
 
-fn get_top_left(theme: &Theme, small_grid_pad: f32, min_size: SizeInPixels2d, lines_rect: Rect) -> Vec2 {
+fn get_top_left(
+    theme: &Theme,
+    small_grid_pad: f32,
+    min_size: SizeInPixels2d,
+    lines_rect: Rect,
+) -> Vec2 {
     let mut box_rect_full = lines_rect;
     box_rect_full.y = lines_rect.bottom();
     box_rect_full.h = min_size.y + theme.button_margin();
     draw_rect(box_rect_full, BACKGROUND);
     // draw_rect(left_rect_full, Color::new(1.0, 0.0, 0.0, 0.3));
 
-    let grid_rect = Anchor::below(lines_rect, Horizontal::Center, small_grid_pad).get_rect(min_size);
+    let grid_rect =
+        Anchor::below(lines_rect, Horizontal::Center, small_grid_pad).get_rect(min_size);
     // draw_rect_lines(grid_rect, 2.0, BLUE);
     // draw_rect_lines(add_contour(grid_rect, -Vec2::splat(theme.grid_pad())), 2.0, BLUE);
 
@@ -182,8 +195,8 @@ fn page_1(panel: Rect, theme: &Theme) {
     let anchor = Anchor::from_top(panel, Horizontal::Center, button_margin);
 
     {
-    let level = Level::from_str(
-        r#"x-x-x-x-x
+        let level = Level::from_str(
+            r#"x-x-x-x-x
 ---------
 xvO-x-Ovx
 -->->----
@@ -191,15 +204,19 @@ x-x-%-O-x
 ---------
 x-x-x-x-x
 "#,
-    );
-    let level = level.unwrap();
-    let grid = level.initial_grid;
-    let small_grid_pad = theme.cell_pad() * 1.0;
-    let min_size = grid_render_size(&grid, theme, theme.button_margin(), small_grid_pad);
+        );
+        let level = level.unwrap();
+        let grid = level.initial_grid;
+        let small_grid_pad = theme.cell_pad() * 1.0;
+        let min_size = grid_render_size(&grid, theme, theme.button_margin(), small_grid_pad);
 
         let left_anchor =
             Anchor::leftwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
-        let lines = &["The goal is to choose which", "blocks satisfy the arrow constraints.", "The puzzle below is solved."];
+        let lines = &[
+            "The goal is to choose which",
+            "blocks satisfy the arrow constraints.",
+            "The puzzle below is solved.",
+        ];
         let left_rect = render_lines(lines, left_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, left_rect);
         render_cells_pos(&grid, &None, theme, top_left);
@@ -209,8 +226,8 @@ x-x-x-x-x
     }
 
     {
-    let level = Level::from_str(
-        r#"x-x-x-x-x
+        let level = Level::from_str(
+            r#"x-x-x-x-x
 ---------
 xvO-x-xvx
 -->->----
@@ -218,15 +235,19 @@ x-O-%-O-x
 ---------
 x-x-x-x-x
 "#,
-    );
-    let level = level.unwrap();
-    let grid = level.initial_grid;
-    let small_grid_pad = theme.cell_pad() * 1.0;
-    let min_size = grid_render_size(&grid, theme, theme.button_margin(), small_grid_pad);
+        );
+        let level = level.unwrap();
+        let grid = level.initial_grid;
+        let small_grid_pad = theme.cell_pad() * 1.0;
+        let min_size = grid_render_size(&grid, theme, theme.button_margin(), small_grid_pad);
 
         let right_anchor =
             Anchor::rightwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
-        let lines = &["The orange arrows mean that", "some blocks are incorrect because they", "don't define the right border."];
+        let lines = &[
+            "The orange arrows mean that",
+            "some blocks are incorrect because they",
+            "don't define the right border.",
+        ];
         let right_rect = render_lines(lines, right_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, right_rect);
         render_cells_pos(&grid, &None, theme, top_left);
@@ -241,8 +262,8 @@ fn page_2(panel: Rect, theme: &Theme) {
     let anchor = Anchor::from_top(panel, Horizontal::Center, button_margin);
 
     {
-    let level = Level::from_str(
-        r#"x-x-x-x-x
+        let level = Level::from_str(
+            r#"x-x-x-x-x
 ---------
 x-O-x-O-x
 ------"--
@@ -250,11 +271,11 @@ x=x-%-O-x
 ---------
 x-x-x-x-x
 "#,
-    );
-    let level = level.unwrap();
-    let grid = level.initial_grid;
-    let small_grid_pad = theme.cell_pad() * 1.0;
-    let min_size = grid_render_size(&grid, theme, theme.button_margin(), small_grid_pad);
+        );
+        let level = level.unwrap();
+        let grid = level.initial_grid;
+        let small_grid_pad = theme.cell_pad() * 1.0;
+        let min_size = grid_render_size(&grid, theme, theme.button_margin(), small_grid_pad);
 
         let left_anchor =
             Anchor::leftwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
@@ -268,8 +289,8 @@ x-x-x-x-x
     }
 
     {
-    let level = Level::from_str(
-        r#"x-x-x-x-x
+        let level = Level::from_str(
+            r#"x-x-x-x-x
 ---------
 x-O-x-x-x
 ------"--
@@ -277,15 +298,18 @@ x=O-%-O-x
 ---------
 x-x-x-x-x
 "#,
-    );
-    let level = level.unwrap();
-    let grid = level.initial_grid;
-    let small_grid_pad = theme.cell_pad() * 1.0;
-    let min_size = grid_render_size(&grid, theme, theme.button_margin(), small_grid_pad);
+        );
+        let level = level.unwrap();
+        let grid = level.initial_grid;
+        let small_grid_pad = theme.cell_pad() * 1.0;
+        let min_size = grid_render_size(&grid, theme, theme.button_margin(), small_grid_pad);
 
         let right_anchor =
             Anchor::rightwards(virtual_rect(anchor), Vertical::Top, theme.button_margin());
-        let lines = &["Likewise, when they are orange", "the blocks are incorrect."];
+        let lines = &[
+            "Likewise, when they are orange",
+            "the blocks are incorrect.",
+        ];
         let right_rect = render_lines(lines, right_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, right_rect);
         render_cells_pos(&grid, &None, theme, top_left);
@@ -295,12 +319,20 @@ x-x-x-x-x
     }
 }
 
-
-pub fn grid_render_size(grid: &Grid, theme: &Theme, margin_x: f32, margin_y: f32) -> SizeInPixels2d {
+pub fn grid_render_size(
+    grid: &Grid,
+    theme: &Theme,
+    margin_x: f32,
+    margin_y: f32,
+) -> SizeInPixels2d {
     let gap = theme.cell_pad();
     SizeInPixels2d::new(
-        theme.cell_width() * grid.columns() as f32 + gap * (grid.columns() as f32 - 1.0) + margin_x * 2.0,
-        theme.cell_height() * grid.rows() as f32 + gap * (grid.rows() as f32 - 1.0) + margin_y * 2.0,
+        theme.cell_width() * grid.columns() as f32
+            + gap * (grid.columns() as f32 - 1.0)
+            + margin_x * 2.0,
+        theme.cell_height() * grid.rows() as f32
+            + gap * (grid.rows() as f32 - 1.0)
+            + margin_y * 2.0,
     )
 }
 pub fn virtual_rect(anchor: Anchor) -> Rect {

@@ -372,7 +372,13 @@ pub fn render_constraints(
     theme: &Theme,
     animation: &Animation,
 ) {
-    render_constraints_pos(constraints, grid, theme, animation, PositionInPixels2d::new(0.0, 0.0))
+    render_constraints_pos(
+        constraints,
+        grid,
+        theme,
+        animation,
+        PositionInPixels2d::new(0.0, 0.0),
+    )
 }
 pub fn render_constraints_pos(
     constraints: &Constraints,

@@ -84,9 +84,13 @@ pub async fn level_selector(
                 if new_imm_button("PLAY", anchor, theme).1.is_clicked() {
                     return Ok(NextStage::Play);
                 }
+                let anchor = Anchor::below(title.rect(), Horizontal::Center, theme.button_margin());
+                let subtitle_box = new_text(subtitle, anchor, 1.0, theme);
+                render_text(&subtitle_box, &TEXT_STYLE);
+
                 render_rails_on_selected_level(coord, solved, theme);
 
-                new_rendered_tooltip_at(subtitle, title.rect(), mouse_pos, theme);
+                // new_rendered_tooltip_at(subtitle, title.rect(), mouse_pos, theme);
                 new_rendered_tooltip_at(text, icon_rect, mouse_pos, theme);
             }
         }

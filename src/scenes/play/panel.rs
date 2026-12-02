@@ -67,11 +67,7 @@ impl Panel {
         let anchor = Anchor::from_bottom(panel_rect, Horizontal::Center, button_margin_v);
         let main_menu = new_button("CAMPAIGN", anchor, theme);
 
-        let anchor = Anchor::above_v(
-            main_menu.rect(),
-            Horizontal::Center,
-            button_margin_v,
-        );
+        let anchor = Anchor::above_v(main_menu.rect(), Horizontal::Center, button_margin_v);
         let restart_game = new_button("RESTART", anchor, &theme);
 
         // let fit_rect = help
@@ -126,7 +122,7 @@ impl Panel {
         );
         let satisfaction_panel = SatisfactionPanel::new(*satisfaction, anchor, theme);
         self.satisfaction = satisfaction_panel;
-        
+
         // let button_margin_v = Vec2::splat(theme.button_margin());
         // let anchor = Anchor::below_v(
         //     self.satisfaction.rect(),
@@ -134,7 +130,7 @@ impl Panel {
         //     button_margin_v,
         // );
         // self.restart_game = new_button("RESTART", anchor, &theme);
-        // 
+        //
         // let anchor = Anchor::from_bottom(self.rect, Horizontal::Center, button_margin_v);
         // self.main_menu = new_button("CAMPAIGN", anchor, theme);
 
@@ -502,7 +498,7 @@ pub fn get_icon_rect(tick_or_cross: &Rect) -> Rect {
 pub fn render_tick_or_cross(icon_rect: Rect, enabled: bool, theme: &Theme) -> Rect {
     (if enabled { render_tick } else { render_cross })(icon_rect, theme)
 }
-// 
+//
 // impl Widget for SatisfactionPanel {
 //     fn rect(&self) -> Rect {
 //         match self {
@@ -513,7 +509,7 @@ pub fn render_tick_or_cross(icon_rect: Rect, enabled: bool, theme: &Theme) -> Re
 //             }
 //         }
 //     }
-// 
+//
 //     fn set_rect(&mut self, _rect: Rect) {
 //         unimplemented!()
 //     }

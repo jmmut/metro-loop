@@ -65,7 +65,8 @@ pub enum Tooltips {
 }
 
 pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextStage, AnyError> {
-    let screen = vec2(screen_width(), screen_height());
+    let mut screen = vec2(screen_width(), screen_height());
+    theme.layout = new_layout_v(screen);
     let (mut state, mut panel) = setup(theme, game_track);
 
     let mut render_target_scale = 1.0;
@@ -82,6 +83,7 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
         let now = now();
         let new_screen = vec2(screen_width(), screen_height());
         if new_screen != screen || resize {
+            screen = new_screen;
             theme.layout = new_layout_v(screen);
             return Ok(NextStage::Play);
         }

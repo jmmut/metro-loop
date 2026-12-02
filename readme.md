@@ -17,6 +17,7 @@ If that fails, you might need some system packages. If you're on linux, see how 
 ### Major
 
 - [/] question mark icon for explanations/tutorial
+- [ ] draw ghosts for right click dragging
 - [ ] animation
   - [ ] lightness = sin(t) or circling movement for unsatisfied constraints when hovering on the right panel
     - [ ] stations and bridges
@@ -35,26 +36,26 @@ If that fails, you might need some system packages. If you're on linux, see how 
 - [x] rail user constraint (clickable corners)
 - [x] split blockages and stations
 - [x] update to macroquad 0.4 could reduce cpu usage in linux
-
-### Minor
-
+- [ ] level editor
 - [/] sound
   - [ ] better sounds
   - [ ] longer music
   - [ ] better sound balance. Higher music, lower effects.
-- [ ] draw ghosts for right click dragging
+
+### Minor
+
 - [/] Select difficulty (should have easy/medium/hard?)
 - [ ] rendering details
   - [x] make constraint icons scale smoothly
   - [-] triangles should not have direction when inside constraints on unconnected rails. (decided to keep same icon for incorrect rails)
   - [ ] textures for + and -
 - [-] move NEXT below SOLVED and above RESTART, move CAMPAIGN to bottom center. (moved NEXT rightwards of level name)
-- [ ] contrasting font for the title?
 
 - [x] fix hover
 - [x] music off by default
-- [ ] in level selector, subtitle in a text box, not tooltip
-- [ ] separate the menu button out in a subpanel
+- [x] in level selector, subtitle in a text box, not tooltip
+- [-] separate the menu button out in a subpanel (would take too much space?)
+- [ ] contrasting font for the title?
 
 ## Unsolved problems
 

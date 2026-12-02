@@ -61,18 +61,18 @@ impl Panel {
             Anchor::below(level_title.rect(), Horizontal::Center, theme.cell_pad());
         let satisfaction_panel = SatisfactionPanel::new(satisfaction, anchor_below_title, theme);
 
-        let anchor = Anchor::below_v(
-            satisfaction_panel.rect(),
-            Horizontal::Center,
-            button_margin_v,
-        );
-        let restart_game = new_button("RESTART", anchor, &theme);
-
         let anchor = Anchor::rightwards(level_title.rect(), Vertical::Center, theme.cell_pad());
         let next_game = new_button("NEXT", anchor, &theme);
 
         let anchor = Anchor::from_bottom(panel_rect, Horizontal::Center, button_margin_v);
         let main_menu = new_button("CAMPAIGN", anchor, theme);
+
+        let anchor = Anchor::above_v(
+            main_menu.rect(),
+            Horizontal::Center,
+            button_margin_v,
+        );
+        let restart_game = new_button("RESTART", anchor, &theme);
 
         // let fit_rect = help
         //     .rect()
@@ -126,6 +126,18 @@ impl Panel {
         );
         let satisfaction_panel = SatisfactionPanel::new(*satisfaction, anchor, theme);
         self.satisfaction = satisfaction_panel;
+        
+        // let button_margin_v = Vec2::splat(theme.button_margin());
+        // let anchor = Anchor::below_v(
+        //     self.satisfaction.rect(),
+        //     Horizontal::Center,
+        //     button_margin_v,
+        // );
+        // self.restart_game = new_button("RESTART", anchor, &theme);
+        // 
+        // let anchor = Anchor::from_bottom(self.rect, Horizontal::Center, button_margin_v);
+        // self.main_menu = new_button("CAMPAIGN", anchor, theme);
+
         self.show_solution = if satisfaction.success() || SEE_SOLUTION_DURING_GAME {
             let show = create_show_solution(
                 self.restart_game.rect(),
@@ -207,7 +219,7 @@ fn create_show_solution(
 ) -> Button {
     let small_margin = Vec2::splat(theme.cell_pad());
 
-    let anchor = Anchor::below_v(restart_game_rect, Horizontal::Center, small_margin);
+    let anchor = Anchor::above_v(restart_game_rect, Horizontal::Center, small_margin);
     let show_text = if show_solution {
         "HIDE SOLUTION"
     } else if satisfied {
@@ -374,7 +386,7 @@ impl SatisfactionPanel {
     }
     pub fn render_static(&self, theme: &Theme) {
         match self {
-            Self::Solved { text } => render_text(&text, &TEXT_STYLE),
+            Self::Solved { text, .. } => render_text(&text, &TEXT_STYLE),
             Self::Unsolved {
                 texts, successes, ..
             } => {
@@ -490,19 +502,19 @@ pub fn get_icon_rect(tick_or_cross: &Rect) -> Rect {
 pub fn render_tick_or_cross(icon_rect: Rect, enabled: bool, theme: &Theme) -> Rect {
     (if enabled { render_tick } else { render_cross })(icon_rect, theme)
 }
-
-impl Widget for SatisfactionPanel {
-    fn rect(&self) -> Rect {
-        match self {
-            SatisfactionPanel::Solved { text } => text.rect(),
-            SatisfactionPanel::Unsolved { texts, .. } => {
-                get_tick_or_cross_rect(texts.first().unwrap())
-                    .combine_with(get_tick_or_cross_rect(texts.last().unwrap()))
-            }
-        }
-    }
-
-    fn set_rect(&mut self, _rect: Rect) {
-        unimplemented!()
-    }
-}
+// 
+// impl Widget for SatisfactionPanel {
+//     fn rect(&self) -> Rect {
+//         match self {
+//             SatisfactionPanel::Solved { fake_rect, .. } => fake_rect.clone(),
+//             SatisfactionPanel::Unsolved { texts, .. } => {
+//                 get_tick_or_cross_rect(texts.first().unwrap())
+//                     .combine_with(get_tick_or_cross_rect(texts.last().unwrap()))
+//             }
+//         }
+//     }
+// 
+//     fn set_rect(&mut self, _rect: Rect) {
+//         unimplemented!()
+//     }
+// }

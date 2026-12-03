@@ -135,24 +135,8 @@ pub fn render_grid_pos(
         for i_column in 0..grid.columns() {
             let current_cell = *get(&grid.fixed_cells, i_row, i_column);
             let system_fixed = is_system_fixed(grid, i_row, i_column);
-            let color = if system_fixed { FIX_MARKER } else { TRIANGLE };
             if current_cell {
-                let mut intersection = top_left_rail_intersection(i_row, i_column, theme);
-                intersection += vec2(theme.cell_width(), theme.cell_height()) * 0.5;
-                let rect = Rect::new(
-                    top_left.x + intersection.x,
-                    top_left.y + intersection.y,
-                    theme.cell_pad(),
-                    theme.cell_pad(),
-                );
-                draw_rect(rect, color);
-                let thickness = 2.0;
-                let border_rect = add_contour(rect, Vec2::splat(thickness * 0.5));
-                if !system_fixed {
-                    draw_rect_lines(border_rect, thickness, DISABLED_CELL);
-                } else {
-                    draw_rect_lines(border_rect, thickness, HOVERED_CELL);
-                }
+                draw_user_cell_constraint(theme, top_left, i_row, i_column, system_fixed);
             }
         }
     }
@@ -265,6 +249,32 @@ pub fn render_grid_pos(
                 }
             }
         }
+    }
+}
+
+pub fn draw_user_cell_constraint(
+    theme: &Theme,
+    top_left: PositionInPixels2d,
+    i_row: i32,
+    i_column: i32,
+    system_fixed: bool,
+) {
+    let color = if system_fixed { FIX_MARKER } else { TRIANGLE };
+    let mut intersection = top_left_rail_intersection(i_row, i_column, theme);
+    intersection += vec2(theme.cell_width(), theme.cell_height()) * 0.5;
+    let rect = Rect::new(
+        top_left.x + intersection.x,
+        top_left.y + intersection.y,
+        theme.cell_pad(),
+        theme.cell_pad(),
+    );
+    draw_rect(rect, color);
+    let thickness = 2.0;
+    let border_rect = add_contour(rect, Vec2::splat(thickness * 0.5));
+    if !system_fixed {
+        draw_rect_lines(border_rect, thickness, DISABLED_CELL);
+    } else {
+        draw_rect_lines(border_rect, thickness, HOVERED_CELL);
     }
 }
 
@@ -488,7 +498,7 @@ pub fn get_success_color(success: bool) -> (Color, Color) {
     (color, color_border)
 }
 
-fn draw_user_rail_constraints(
+pub fn draw_user_rail_constraints(
     grid: &Grid,
     theme: &Theme,
     row: i32,
@@ -508,13 +518,7 @@ fn draw_user_rail_constraints(
     draw_user_station(theme, row, column, user_constraint, length);
 }
 
-fn draw_user_station(
-    theme: &Theme,
-    row: i32,
-    column: i32,
-    user_constraint: UserFix,
-    length: Vec2,
-) {
+fn draw_user_station(theme: &Theme, row: i32, column: i32, user_constraint: UserFix, length: Vec2) {
     let start = top_left_rail_intersection(row, column, theme);
     if user_constraint.station_forward {
         draw_station(

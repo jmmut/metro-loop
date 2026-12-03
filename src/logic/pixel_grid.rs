@@ -29,6 +29,7 @@ impl CellSpot {
         self.floored + self.quadrant()
     }
 
+    /// returns (0, 0), (0, 1), (1, 0) or (1, 1). See tests.
     pub fn quadrant(&self) -> Coord {
         self.rounded - self.floored
     }

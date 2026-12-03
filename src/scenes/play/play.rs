@@ -1,15 +1,15 @@
 use crate::level_history::GameTrack;
 use crate::levels::Level;
-use crate::logic::constraints::{Constraints, Satisfaction, compute_satisfaction};
+use crate::logic::constraints::{Constraint, Constraints, Satisfaction, compute_satisfaction};
 use crate::logic::grid::{
-    Grid, count_neighbours, get_cell, get_cell_coord_mut, get_cell_mut, get_coord, get_coord_mut,
-    in_expanded_range_inner, in_range, is_system_fixed_v,
+    Grid, UserFix, count_neighbours, get_cell, get_cell_coord_mut, get_cell_mut, get_coord,
+    get_coord_mut, in_expanded_range_inner, in_range, is_system_fixed_v,
 };
 use crate::logic::pixel_grid::{CellSpot, Coord, manhattan_distance};
 use crate::logic::rails::Rails;
 use crate::render::{
-    Animation, cell_top_left_coord, draw_lines_thickness, render_cells, render_constraints,
-    render_grid,
+    Animation, cell_top_left_coord, draw_lines_thickness, draw_user_cell_constraint,
+    draw_user_rail_constraints, render_cells, render_constraints, render_grid,
 };
 use crate::scenes::play::panel::Panel;
 use crate::theme::{Theme, new_text, render_text, render_tooltip};
@@ -18,8 +18,9 @@ use crate::{
     NextStage, SHOW_FPS, SHOW_SLIDER, STEP_GENERATION, STYLE, TEXT_STYLE, TOOLTIP_DELAY, TRIANGLE,
     new_layout_v,
 };
+use juquad::PositionInPixels2d;
 use juquad::lazy::{Interactable, Renderable, WidgetTrait, set_positions};
-use juquad::widgets::anchor::{Anchor, Horizontal};
+use juquad::widgets::anchor::{Anchor, Direction, Horizontal, Sense};
 use macroquad::camera::{Camera2D, set_camera, set_default_camera};
 use macroquad::color::{Color, WHITE};
 use macroquad::input::{
@@ -124,7 +125,12 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
         if let Some(render_target) = &render_target {
             draw_texture(&render_target.texture, 0., 0., WHITE);
         }
-        render_interactive_user_constraints(&theme, right_click_pressed, hovered_cell);
+        render_interactive_user_constraints(
+            &state.in_progress(),
+            &theme,
+            right_click_pressed,
+            hovered_cell,
+        );
         panel.render_interactive();
         state.ui.render(pos, &theme);
 
@@ -179,22 +185,44 @@ async fn handle_panel_ui<'a>(
 }
 
 fn render_interactive_user_constraints(
+    grid: &Grid,
     theme: &Theme,
     right_click_pressed: Option<Coord>,
     hovered_cell: Option<Coord>,
 ) {
-    
-    // if let (Some(hovered), Some(clicked)) = (hovered_cell, right_click_pressed) {
-    //     
-    // }
-    if let Some(coord) = right_click_pressed {
-        draw_diamond(coord, &theme);
-    }
     if is_mouse_button_down(MouseButton::Right) {
-        if let Some(coord) = hovered_cell {
-            draw_diamond(coord, &theme)
+        if let (Some(hovered), Some(clicked)) = (hovered_cell, right_click_pressed) {
+            let constraint = deduce_user_constraint(clicked, hovered);
+            match constraint {
+                UserFixType::Rail {
+                    coord,
+                    direction,
+                    constraint,
+                } => {
+                    let user_fix = match constraint {
+                        Constraint::Station(Sense::Forwards) => UserFix::new_forwards(),
+                        Constraint::Station(Sense::Backwards) => UserFix::new_backwards(),
+                        Constraint::Blockade => UserFix::new_blockade(),
+                    };
+                    let row = coord.row();
+                    let column = coord.column();
+                    draw_user_rail_constraints(grid, theme, row, column, user_fix, direction);
+                }
+                UserFixType::Cell { coord } => {
+                    let top_left = PositionInPixels2d::new(0.0, 0.0);
+                    draw_user_cell_constraint(theme, top_left, coord.row(), coord.column(), false);
+                }
+            }
         }
     }
+    // if let Some(coord) = right_click_pressed {
+    //     draw_diamond(coord, &theme);
+    // }
+    // if is_mouse_button_down(MouseButton::Right) {
+    //     if let Some(coord) = hovered_cell {
+    //         draw_diamond(coord, &theme)
+    //     }
+    // }
 }
 
 fn render_grid_and_constraints(theme: &Theme, state: &State, animation: &Animation) {
@@ -443,12 +471,17 @@ fn use_debug_slider(
     );
 }
 
-fn add_user_constraint(
-    pressed: Coord,
-    released: Coord,
-    state: &mut State,
-    refresh_render: &mut bool,
-) {
+enum UserFixType {
+    Rail {
+        coord: Coord,
+        direction: Direction,
+        constraint: Constraint,
+    },
+    Cell {
+        coord: Coord,
+    },
+}
+fn deduce_user_constraint(pressed: Coord, released: Coord) -> UserFixType {
     let pressed_spot = CellSpot::new(pressed);
     let released_spot = CellSpot::new(released);
 
@@ -461,46 +494,85 @@ fn add_user_constraint(
             .into::<IVec2>()
             .abs(),
     );
-
-    if pressed_spot.is_corner() && released_spot.is_corner() && dist_rounded == 1 {
-        let reversed = manhattan_distance(diff_rounded.into()) < 0;
+    let is_station = pressed_spot.is_corner() && released_spot.is_corner() && dist_rounded == 1;
+    if is_station {
         let coord: Coord = released_spot
             .rounded()
             .into::<IVec2>()
             .min(pressed_spot.rounded().into())
             .into();
-
-        let horiz_or_vert = if diff_rounded_abs.equals_cell(Coord::new_i(0, 1)) {
-            Rails::get_horiz_mut
+        let direction = if diff_rounded_abs.equals_cell(Coord::new_i(0, 1)) {
+            Direction::Horizontal
         } else if diff_rounded_abs.equals_cell(Coord::new_i(1, 0)) {
-            Rails::get_vert_mut
+            Direction::Vertical
         } else {
             panic!("logic error with diff rounded: {:?}", diff_rounded);
         };
-        let fixed_rails = &mut state.in_progress_mut().fixed_rails;
-        let user_fix = &mut horiz_or_vert(fixed_rails, coord.row(), coord.column());
-        if reversed {
-            user_fix.station_backwards = !user_fix.station_backwards;
+        let reversed = manhattan_distance(diff_rounded.into()) < 0;
+        let constraint = if reversed {
+            Constraint::Station(Sense::Backwards)
         } else {
-            user_fix.station_forward = !user_fix.station_forward;
+            Constraint::Station(Sense::Forwards)
+        };
+        UserFixType::Rail {
+            coord,
+            direction,
+            constraint,
         }
     } else {
         let diff_vec = pressed_spot.diff_floored(released_spot).abs();
         let diff = manhattan_distance(diff_vec.into());
         if diff == 1 {
-            let rail: Coord = pressed.into::<IVec2>().max(released.into()).into();
-            let horiz_or_vert = if diff_vec.equals_cell(Coord::new_i(1, 0)) {
-                Rails::get_horiz_mut
+            let coord: Coord = pressed.into::<IVec2>().max(released.into()).into();
+            let direction = if diff_vec.equals_cell(Coord::new_i(1, 0)) {
+                Direction::Horizontal
             } else if diff_vec.equals_cell(Coord::new_i(0, 1)) {
-                Rails::get_vert_mut
+                Direction::Vertical
             } else {
                 panic!("logic error with diff_vec: {:?}", diff_vec);
             };
+            let constraint = Constraint::Blockade;
+            UserFixType::Rail {
+                coord,
+                direction,
+                constraint,
+            }
+        } else {
+            UserFixType::Cell { coord: released } // TODO finish
+        }
+    }
+}
+fn add_user_constraint(
+    pressed: Coord,
+    released: Coord,
+    state: &mut State,
+    refresh_render: &mut bool,
+) {
+    let user_constraint = deduce_user_constraint(pressed, released);
+    match user_constraint {
+        UserFixType::Rail {
+            coord,
+            direction,
+            constraint,
+        } => {
+            let horiz_or_vert = match direction {
+                Direction::Horizontal => Rails::get_horiz_mut,
+                Direction::Vertical => Rails::get_vert_mut,
+            };
             let fixed_rails = &mut state.in_progress_mut().fixed_rails;
-            let fixed = &mut horiz_or_vert(fixed_rails, rail.row(), rail.column()).blockade;
-            *fixed = !*fixed;
-        } else if diff == 0 {
-            let cell = get_coord_mut(&mut state.in_progress_mut().fixed_cells, released);
+            let user_fix = &mut horiz_or_vert(fixed_rails, coord.row(), coord.column());
+            match constraint {
+                Constraint::Station(Sense::Forwards) => {
+                    user_fix.station_forward = !user_fix.station_forward;
+                }
+                Constraint::Station(Sense::Backwards) => {
+                    user_fix.station_backwards = !user_fix.station_backwards
+                }
+                Constraint::Blockade => user_fix.blockade = !user_fix.blockade,
+            }
+        }
+        UserFixType::Cell { coord } => {
+            let cell = get_coord_mut(&mut state.in_progress_mut().fixed_cells, coord);
             *cell = !*cell;
         }
     }

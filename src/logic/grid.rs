@@ -581,6 +581,26 @@ pub struct UserFix {
     pub station_forward: bool,
     pub station_backwards: bool,
 }
+impl UserFix {
+    pub fn new_blockade() -> Self {
+        Self {
+            blockade: true,
+            ..Self::default()
+        }
+    }
+    pub fn new_forwards() -> Self {
+        Self {
+            station_forward: true,
+            ..Self::default()
+        }
+    }
+    pub fn new_backwards() -> Self {
+        Self {
+            station_backwards: true,
+            ..Self::default()
+        }
+    }
+}
 impl Default for UserFix {
     fn default() -> Self {
         Self {

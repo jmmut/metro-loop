@@ -213,11 +213,23 @@ fn render_interactive_user_constraints(
                     draw_user_cell_constraint(theme, top_left, coord.row(), coord.column(), false);
                 }
             }
+            let pressed_spot = CellSpot::new(clicked);
+            let released_spot = CellSpot::new(hovered);
+            if pressed_spot.is_corner() {
+                // TODO
+            } else {
+                draw_diamond_size(clicked, &theme, 0.25);
+                draw_diamond_size(clicked + Coord::new_i(-1, 0), &theme, 0.25);
+                draw_diamond_size(clicked + Coord::new_i(1, 0), &theme, 0.25);
+                draw_diamond_size(clicked + Coord::new_i(0, -1), &theme, 0.25);
+                draw_diamond_size(clicked + Coord::new_i(0, 1), &theme, 0.25);
+            }
         }
     }
-    // if let Some(coord) = right_click_pressed {
-    //     draw_diamond(coord, &theme);
-    // }
+    if let Some(coord) = right_click_pressed {
+        draw_diamond(coord, &theme);
+    }
+    
     // if is_mouse_button_down(MouseButton::Right) {
     //     if let Some(coord) = hovered_cell {
     //         draw_diamond(coord, &theme)
@@ -393,6 +405,9 @@ fn print_level(state: &State) {
 }
 
 fn draw_diamond(coord: Coord, theme: &Theme) {
+    draw_diamond_size(coord, theme, 1.0);
+}
+fn draw_diamond_size(coord: Coord, theme: &Theme, size: f32) {
     let cell_spot = CellSpot::new(coord.into());
     if cell_spot.is_corner() {
         let corner = cell_spot.corner();

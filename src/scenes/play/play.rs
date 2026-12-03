@@ -6,6 +6,7 @@ use crate::logic::grid::{
     in_expanded_range_inner, in_range, is_system_fixed_v,
 };
 use crate::logic::pixel_grid::{CellSpot, Coord, manhattan_distance};
+use crate::logic::rails::Rails;
 use crate::render::{
     Animation, cell_top_left_coord, draw_lines_thickness, render_cells, render_constraints,
     render_grid,
@@ -38,13 +39,13 @@ pub struct State<'a> {
     show_solution: bool,
     cached_satisfaction: Option<Satisfaction>,
     success_sound_played: bool,
-    ui: UiState,
+    ui: TooltipState,
 }
 pub type ShowingSinceSeconds = f64;
-pub struct UiState {
-    tooltip_showing: Option<(Tooltips, ShowingSinceSeconds)>,
+struct TooltipState {
+    tooltip_showing: Option<(Tooltip, ShowingSinceSeconds)>,
 }
-impl UiState {
+impl TooltipState {
     pub fn update(&mut self, now: f64) {
         if let Some((_tooltip, showing_since)) = &self.tooltip_showing {
             if showing_since + TOOLTIP_DELAY < now {
@@ -58,7 +59,7 @@ impl UiState {
         }
     }
 }
-pub enum Tooltips {
+enum Tooltip {
     FixedCell,
     UserFixedCell,
     EditSolution,
@@ -182,6 +183,10 @@ fn render_interactive_user_constraints(
     right_click_pressed: Option<Coord>,
     hovered_cell: Option<Coord>,
 ) {
+    
+    // if let (Some(hovered), Some(clicked)) = (hovered_cell, right_click_pressed) {
+    //     
+    // }
     if let Some(coord) = right_click_pressed {
         draw_diamond(coord, &theme);
     }
@@ -293,15 +298,15 @@ fn handle_cells_clicked(
     state.ui.tooltip_showing = None;
     if let Some(coord) = hovered_cell.clone() {
         if state.show_solution {
-            state.ui.tooltip_showing = Some((Tooltips::EditSolution, now));
+            state.ui.tooltip_showing = Some((Tooltip::EditSolution, now));
         } else {
             let clicked: IVec2 = coord.into();
             if is_system_fixed_v(clicked, state.in_progress()) {
-                state.ui.tooltip_showing = Some((Tooltips::FixedCell, now));
+                state.ui.tooltip_showing = Some((Tooltip::FixedCell, now));
             } else {
                 let fixed = get_coord(&state.in_progress().fixed_cells, coord);
                 if *fixed {
-                    state.ui.tooltip_showing = Some((Tooltips::UserFixedCell, now));
+                    state.ui.tooltip_showing = Some((Tooltip::UserFixedCell, now));
                 } else {
                     let cell = get_cell_coord_mut(&mut state.game_track.in_progress, coord);
                     *cell = !*cell;
@@ -325,12 +330,12 @@ fn handle_constraints_clicked(
     {
         *right_click_pressed = None;
         if state.show_solution {
-            state.ui.tooltip_showing = Some((Tooltips::EditSolution, now));
+            state.ui.tooltip_showing = Some((Tooltip::EditSolution, now));
         } else {
             let released: IVec2 = released_coord.into();
             let pressed: IVec2 = right_clicked_coord.into();
             if is_system_fixed_v(released, state.in_progress()) && pressed == released {
-                state.ui.tooltip_showing = Some((Tooltips::FixedCell, now));
+                state.ui.tooltip_showing = Some((Tooltip::FixedCell, now));
             } else {
                 add_user_constraint(right_clicked_coord, released_coord, state, refresh_render);
             }
@@ -465,63 +470,51 @@ fn add_user_constraint(
             .min(pressed_spot.rounded().into())
             .into();
 
-        let user_fix = if diff_rounded_abs.equals_cell(Coord::new_i(0, 1)) {
-            state
-                .in_progress_mut()
-                .fixed_rails
-                .get_horiz_mut(coord.row(), coord.column())
+        let horiz_or_vert = if diff_rounded_abs.equals_cell(Coord::new_i(0, 1)) {
+            Rails::get_horiz_mut
         } else if diff_rounded_abs.equals_cell(Coord::new_i(1, 0)) {
-            state
-                .in_progress_mut()
-                .fixed_rails
-                .get_vert_mut(coord.row(), coord.column())
+            Rails::get_vert_mut
         } else {
             panic!("logic error with diff rounded: {:?}", diff_rounded);
         };
+        let fixed_rails = &mut state.in_progress_mut().fixed_rails;
+        let user_fix = &mut horiz_or_vert(fixed_rails, coord.row(), coord.column());
         if reversed {
             user_fix.station_backwards = !user_fix.station_backwards;
         } else {
             user_fix.station_forward = !user_fix.station_forward;
         }
-        *refresh_render = true;
     } else {
         let diff_vec = pressed_spot.diff_floored(released_spot).abs();
         let diff = manhattan_distance(diff_vec.into());
         if diff == 1 {
             let rail: Coord = pressed.into::<IVec2>().max(released.into()).into();
-            let fixed = if diff_vec.equals_cell(Coord::new_i(1, 0)) {
-                &mut state
-                    .in_progress_mut()
-                    .fixed_rails
-                    .get_horiz_mut(rail.row(), rail.column())
-                    .blockade
+            let horiz_or_vert = if diff_vec.equals_cell(Coord::new_i(1, 0)) {
+                Rails::get_horiz_mut
             } else if diff_vec.equals_cell(Coord::new_i(0, 1)) {
-                &mut state
-                    .in_progress_mut()
-                    .fixed_rails
-                    .get_vert_mut(rail.row(), rail.column())
-                    .blockade
+                Rails::get_vert_mut
             } else {
                 panic!("logic error with diff_vec: {:?}", diff_vec);
             };
+            let fixed_rails = &mut state.in_progress_mut().fixed_rails;
+            let fixed = &mut horiz_or_vert(fixed_rails, rail.row(), rail.column()).blockade;
             *fixed = !*fixed;
-            *refresh_render = true;
         } else if diff == 0 {
             let cell = get_coord_mut(&mut state.in_progress_mut().fixed_cells, released);
             *cell = !*cell;
-            *refresh_render = true;
         }
     }
+    *refresh_render = true;
     // TODO: diff = 2, diagonal constraints
 }
 
-impl Tooltips {
+impl Tooltip {
     pub fn render(&self, pos: Vec2, theme: &Theme) {
         let anchor = Anchor::bottom_left_v(Vec2::from(pos));
         let text = match self {
-            Tooltips::FixedCell => "Can't change locked blocks",
-            Tooltips::UserFixedCell => "Can't change locked blocks, use right click to unlock",
-            Tooltips::EditSolution => "Can't change blocks from solution, click 'HIDE SOLUTION'",
+            Tooltip::FixedCell => "Can't change locked blocks",
+            Tooltip::UserFixedCell => "Can't change locked blocks, use right click to unlock",
+            Tooltip::EditSolution => "Can't change blocks from solution, click 'HIDE SOLUTION'",
         };
         let text_rect = new_text(text, anchor, 1.0, &theme);
         render_tooltip(&text_rect, &TEXT_STYLE);
@@ -550,7 +543,7 @@ fn setup<'a>(theme: &mut Theme, game_track: &'a mut GameTrack) -> (State<'a>, Pa
         show_solution,
         cached_satisfaction: Some(satisfaction),
         success_sound_played,
-        ui: UiState {
+        ui: TooltipState {
             tooltip_showing: None,
         },
     };

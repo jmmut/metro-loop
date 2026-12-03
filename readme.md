@@ -41,6 +41,7 @@ If that fails, you might need some system packages. If you're on linux, see how 
   - [ ] better sounds
   - [ ] longer music
   - [ ] better sound balance. Higher music, lower effects.
+- [ ] center grid and panel on extreme aspect ratios
 
 ### Minor
 

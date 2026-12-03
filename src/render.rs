@@ -505,10 +505,10 @@ fn draw_user_rail_constraints(
         render_user_rail_blockade(row, column, direction_v, constraint, grid, theme);
     }
     let length = direction_v * (theme.cell_width() + theme.cell_pad());
-    draw_user_stations(theme, row, column, user_constraint, length);
+    draw_user_station(theme, row, column, user_constraint, length);
 }
 
-fn draw_user_stations(
+fn draw_user_station(
     theme: &Theme,
     row: i32,
     column: i32,

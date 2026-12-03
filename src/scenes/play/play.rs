@@ -8,7 +8,7 @@ use crate::logic::grid::{
 use crate::logic::pixel_grid::{CellSpot, Coord, manhattan_distance};
 use crate::logic::rails::Rails;
 use crate::render::{
-    Animation, cell_top_left_coord, draw_lines_thickness, draw_user_cell_constraint,
+    Animation, cell_top_left_coord, draw_line_thickness, draw_user_cell_constraint,
     draw_user_rail_constraints, render_cells, render_constraints, render_grid,
 };
 use crate::scenes::play::panel::Panel;
@@ -16,7 +16,7 @@ use crate::theme::{Theme, new_text, render_text, render_tooltip};
 use crate::{
     AnyError, BACKGROUND, BACKGROUND_2, CACHE_TEXTURE, DEFAULT_SHOW_SOLUTION, MAX_CELLS_COEF,
     NextStage, SHOW_FPS, SHOW_SLIDER, STEP_GENERATION, STYLE, TEXT_STYLE, TOOLTIP_DELAY, TRIANGLE,
-    TRIANGLE_BORDER, new_layout_v,
+    new_layout_v,
 };
 use juquad::PositionInPixels2d;
 use juquad::lazy::{Interactable, Renderable, WidgetTrait, set_positions};
@@ -193,7 +193,6 @@ fn render_interactive_user_constraints(
     if is_mouse_button_down(MouseButton::Right) {
         if let (Some(hovered), Some(clicked)) = (hovered_cell, right_click_pressed) {
             let constraint = deduce_user_constraint(clicked, hovered);
-            let constrain_coord = constraint.coord();
             match &constraint {
                 UserFixType::Rail {
                     coord,
@@ -214,56 +213,11 @@ fn render_interactive_user_constraints(
                     draw_user_cell_constraint(theme, top_left, coord.row(), coord.column(), false);
                 }
             }
-            let pressed_spot = CellSpot::new(clicked);
-            let released_spot = CellSpot::new(hovered);
-            let draw_diamond_c = |diff: Coord, hovered: Coord| {
-                let target = clicked + diff;
-                let hovered_constraint = deduce_user_constraint(clicked, target);
-                let highlight = hovered_constraint == constraint;
-
-                // let same_cell = hovered.into::<IVec2>() == target.into::<IVec2>();
-                // let target_spot = CellSpot::new(target);
-                // let both_corners_or_not = pressed_spot.is_corner() == target_spot.is_corner();
-                // let highlight = if pressed_spot.is_corner() {
-                //     if target_spot.is_corner() {
-                //         CellSpot::new(hovered).rounded().into::<IVec2>() == target_spot.rounded().into::<IVec2>()
-                //     } else {
-                //         false
-                //     }
-                // } else {
-                //     same_cell
-                // };
-                draw_diamond_param(target, &theme, 0.25, highlight);
-            };
-            if pressed_spot.is_corner() {
-                // draw_diamond_size(clicked, &theme, 0.25);
-                draw_diamond_c(Coord::new_i(-1, 0), hovered);
-                draw_diamond_c(Coord::new_i(1, 0), hovered);
-                draw_diamond_c(Coord::new_i(0, -1), hovered);
-                draw_diamond_c(Coord::new_i(0, 1), hovered);
-                draw_diamond_c(Coord::new_f(-0.5, -0.5), hovered);
-                draw_diamond_c(Coord::new_f(0.5, -0.5), hovered);
-                draw_diamond_c(Coord::new_f(-0.5, 0.5), hovered);
-                draw_diamond_c(Coord::new_f(0.5, 0.5), hovered);
-                // TODO
-            } else {
-                draw_diamond_c(Coord::new_i(0, 0), hovered);
-                draw_diamond_c(Coord::new_i(-1, 0), hovered);
-                draw_diamond_c(Coord::new_i(1, 0), hovered);
-                draw_diamond_c(Coord::new_i(0, -1), hovered);
-                draw_diamond_c(Coord::new_i(0, 1), hovered);
-            }
+            let start = cell_top_left_coord(clicked, theme);
+            let end = cell_top_left_coord(hovered, theme);
+            draw_line_thickness(start, end, 2.0, TRIANGLE);
         }
     }
-    // if let Some(coord) = right_click_pressed {
-    //     draw_diamond(coord, &theme);
-    // }
-
-    // if is_mouse_button_down(MouseButton::Right) {
-    //     if let Some(coord) = hovered_cell {
-    //         draw_diamond(coord, &theme)
-    //     }
-    // }
 }
 
 fn render_grid_and_constraints(theme: &Theme, state: &State, animation: &Animation) {
@@ -431,50 +385,6 @@ fn print_level(state: &State) {
         subtitle: "".to_string(),
     };
     println!("{}", level);
-}
-
-fn draw_diamond(coord: Coord, theme: &Theme) {
-    draw_diamond_param(coord, theme, 1.0, true);
-}
-fn draw_diamond_param(coord: Coord, theme: &Theme, size: f32, highlight: bool) {
-    let cell_spot = CellSpot::new(coord.into());
-    let color = if highlight { Color::new(0.0, 0.0, 0.0, 0.0) } else { TRIANGLE };
-    if cell_spot.is_corner() {
-        let corner = cell_spot.corner();
-        let top_left = cell_top_left_coord(corner, theme) - theme.cell_pad() * 0.5;
-        let half_w = (theme.cell_pad() + theme.cell_width()) * 0.5 * size;
-        let half_h = (theme.cell_pad() + theme.cell_height()) * 0.5 * size;
-        draw_lines_thickness(
-            &[
-                top_left + vec2(half_w, 0.0),
-                top_left + vec2(0.0, half_h),
-                top_left + vec2(-half_w, 0.0),
-                top_left + vec2(0.0, -half_h),
-                top_left + vec2(half_w, 0.0),
-            ],
-            2.0,
-            color,
-        )
-    } else {
-        let floored = cell_spot.floored();
-        let top_left = cell_top_left_coord(floored, theme) - theme.cell_pad() * 0.5;
-        let half_w = (theme.cell_pad() + theme.cell_width()) * 0.5;
-        let half_h = (theme.cell_pad() + theme.cell_height()) * 0.5;
-        let center = top_left + vec2(half_w, half_h);
-        let half_w = half_w * size;
-        let half_h = half_h * size;
-        draw_lines_thickness(
-            &[
-                center + vec2(half_w, 0.0),
-                center + vec2(0.0, half_h),
-                center + vec2(-half_w, 0.0),
-                center + vec2(0.0, -half_h),
-                center + vec2(half_w, 0.0),
-            ],
-            2.0,
-            color,
-        )
-    }
 }
 
 #[allow(unused)]

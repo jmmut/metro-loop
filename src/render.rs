@@ -715,6 +715,10 @@ pub fn cell_top_left(i_row: i32, i_column: i32, theme: &Theme) -> Vec2 {
     let y = theme.grid_pad() + i_row as f32 * (theme.cell_height() + theme.cell_pad());
     vec2(x, y)
 }
+pub fn cell_center_coord(coord: Coord, theme: &Theme) -> Vec2 {
+    let top_left = cell_top_left_coord(coord, theme);
+    top_left + vec2(theme.cell_width(), theme.cell_height()) * 0.5
+}
 
 pub fn draw_bordered_triangle(p_1: Vec2, p_2: Vec2, p_3: Vec2, color: Color, border: Color) {
     draw_triangle(p_1, p_2, p_3, color);

@@ -17,7 +17,7 @@ If that fails, you might need some system packages. If you're on linux, see how 
 ### Major
 
 - [/] question mark icon for explanations/tutorial
-- [ ] draw ghosts for right click dragging
+- [x] draw ghosts for right click dragging
 - [ ] animation
   - [ ] lightness = sin(t) or circling movement for unsatisfied constraints when hovering on the right panel
     - [ ] stations and bridges

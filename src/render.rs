@@ -2,6 +2,7 @@ use crate::logic::constraints::{Constraint, Satisfaction, matches_constraint_and
 use crate::logic::grid::{UserFix, get_cell, is_system_fixed};
 use crate::logic::intersection::{Crossing, Intersection};
 use crate::logic::pixel_grid::{Coord, option_equals_cell};
+use crate::scenes::play::panel::SatisfactionType;
 use crate::theme::Theme;
 use crate::*;
 use juquad::PositionInPixels2d;
@@ -12,19 +13,133 @@ use macroquad::prelude::*;
 use std::f64::consts::PI;
 
 const RAIL_VARIATION: f32 = 2.0;
-const CONSTRAINT_VARIATION: f32 = 1.0;
+const CONSTRAINT_VARIATION: f32 = 2.0;
 
 #[derive(PartialEq)]
-pub enum RenderRail {
-    Some {
-        reachable: bool,
-        start: IVec2,
-        end: IVec2,
-        coord: IVec2,
-    },
-    None,
+pub struct RenderRail {
+    pub reachable: bool,
+    pub start: IVec2,
+    pub end: IVec2,
+    pub coord: IVec2,
 }
 
+pub struct Animations {
+    start: f64,
+    now: f64,
+
+    rails: bool,
+    stations: bool,
+    bridges: bool,
+    failed_rails: bool,
+    failed_stations: bool,
+    failed_bridges: bool,
+}
+impl Animations {
+    pub fn new_disabled() -> Self {
+        Self {
+            start: 0.0,
+            now: 0.0,
+            rails: false,
+            stations: false,
+            bridges: false,
+            failed_rails: false,
+            failed_stations: false,
+            failed_bridges: false,
+        }
+    }
+    pub fn update(&mut self, now: f64) {
+        self.now = now;
+    }
+
+    fn any_enabled(&mut self) -> bool {
+        self.rails
+            || self.stations
+            || self.bridges
+            || self.failed_rails
+            || self.failed_stations
+            || self.failed_bridges
+    }
+
+    pub fn update_render(
+        &mut self,
+        now: f64,
+        satisfaction_opt: &Option<Satisfaction>,
+        hovered_satisfaction: &Vec<SatisfactionType>,
+        refresh_render: &mut bool,
+    ) {
+        self.update(now);
+        if let Some(satisfaction) = satisfaction_opt
+            && satisfaction.success()
+        {
+            if !self.any_enabled() {
+                self.start = self.now;
+            }
+            self.rails = true;
+            self.stations = true;
+            self.bridges = true;
+            *refresh_render = true;
+            // render_grid_and_constraints(&theme, &state, &animation);
+        } else {
+            if hovered_satisfaction.len() > 0 {
+                *refresh_render = true; // need to animate the unsatisfied constraints
+                if !self.any_enabled() {
+                    self.start = self.now;
+                }
+                for hovered in hovered_satisfaction {
+                    match hovered {
+                        SatisfactionType::Stations => {
+                            self.failed_stations = true;
+                        }
+                        SatisfactionType::Bridges => {
+                            self.failed_bridges = true;
+                        }
+                        SatisfactionType::Reachable => {
+                            self.failed_rails = true;
+                        }
+                        SatisfactionType::CellCount => {}
+                    }
+                }
+            } else {
+                if self.any_enabled() {
+                    *refresh_render = true; // render one last time at non-variation levels
+                }
+                self.rails = false;
+                self.stations = false;
+                self.bridges = false;
+                self.failed_rails = false;
+                self.failed_stations = false;
+                self.failed_bridges = false;
+            }
+        }
+    }
+
+    pub fn get_rails(&self) -> Animation {
+        self.get_from(self.rails)
+    }
+    pub fn get_stations(&self) -> Animation {
+        self.get_from(self.stations)
+    }
+    pub fn get_bridges(&self) -> Animation {
+        self.get_from(self.bridges)
+    }
+    pub fn get_failed_rails(&self) -> Animation {
+        self.get_from(self.failed_rails)
+    }
+    pub fn get_failed_stations(&self) -> Animation {
+        self.get_from(self.failed_stations)
+    }
+    pub fn get_failed_bridges(&self) -> Animation {
+        self.get_from(self.failed_bridges)
+    }
+
+    fn get_from(&self, enabled: bool) -> Animation {
+        Animation {
+            enabled,
+            start: self.start,
+            now: self.now,
+        }
+    }
+}
 pub struct Animation {
     enabled: bool,
     start: f64,
@@ -38,37 +153,8 @@ impl Animation {
             start: 0.0,
         }
     }
-    pub fn update(&mut self, now: f64) {
-        self.now = now;
-    }
-    pub fn update_render(
-        &mut self,
-        now: f64,
-        satisfaction_opt: &Option<Satisfaction>,
-        refresh_render: &mut bool,
-    ) {
-        self.update(now);
-        if let Some(satisfaction) = satisfaction_opt
-            && satisfaction.success()
-        {
-            self.set_enabled(true);
-            *refresh_render = true;
-            // render_grid_and_constraints(&theme, &state, &animation);
-        } else {
-            if self.is_enabled() {
-                *refresh_render = true; // render one last time at non-variation levels
-            }
-            self.set_enabled(false);
-        }
-    }
     pub fn is_enabled(&self) -> bool {
         self.enabled
-    }
-    pub fn set_enabled(&mut self, enabled: bool) {
-        if !self.enabled && enabled {
-            self.start = self.now;
-        }
-        self.enabled = enabled;
     }
     pub fn get_variation(&self) -> f32 {
         if self.enabled {
@@ -121,13 +207,13 @@ pub fn render_cells_pos(
         }
     }
 }
-pub fn render_grid(grid: &Grid, theme: &Theme, animation: &Animation) {
-    render_grid_pos(grid, theme, animation, PositionInPixels2d::new(0.0, 0.0))
+pub fn render_grid(grid: &Grid, theme: &Theme, animations: &Animations) {
+    render_grid_pos(grid, theme, animations, PositionInPixels2d::new(0.0, 0.0))
 }
 pub fn render_grid_pos(
     grid: &Grid,
     theme: &Theme,
-    animation: &Animation,
+    animations: &Animations,
     top_left: PositionInPixels2d,
 ) {
     // fix markers
@@ -145,22 +231,25 @@ pub fn render_grid_pos(
         for i_column in 1..grid.rails.horiz_columns() - 1 {
             let direction = grid.rails.get_horiz(i_row, i_column);
             let is_center = direction == direction.opposite();
-            let rail = if is_center {
-                RenderRail::None
-            } else {
+            if !is_center {
                 let (start, end) = match direction {
                     Horizontal::Left => (ivec2(1, 0), ivec2(0, 0)),
                     Horizontal::Center | Horizontal::Right => (ivec2(0, 0), ivec2(1, 0)),
                 };
                 let reachable = grid.reachable_rails.get_horiz(i_row, i_column);
-                RenderRail::Some {
+                let rail = RenderRail {
                     reachable,
                     start,
                     end,
                     coord: ivec2(i_column, i_row),
-                }
-            };
-            render_rail_pos(rail, theme, animation, top_left);
+                };
+                let animation = if rail.reachable {
+                    animations.get_rails()
+                } else {
+                    animations.get_failed_rails()
+                };
+                render_rail_pos(rail, theme, &animation, top_left);
+            }
         }
     }
 
@@ -169,22 +258,25 @@ pub fn render_grid_pos(
         for i_column in 1..grid.rails.vert_columns() - 1 {
             let direction = grid.rails.get_vert(i_row, i_column);
             let is_center = direction == direction.opposite();
-            let rail = if is_center {
-                RenderRail::None
-            } else {
+            if !is_center {
                 let (start, end) = match direction {
                     Vertical::Top => (ivec2(0, 1), ivec2(0, 0)),
                     Vertical::Center | Vertical::Bottom => (ivec2(0, 0), ivec2(0, 1)),
                 };
                 let reachable = grid.reachable_rails.get_vert(i_row, i_column);
-                RenderRail::Some {
+                let rail = RenderRail {
                     reachable,
                     start,
                     end,
                     coord: ivec2(i_column, i_row),
-                }
-            };
-            render_rail_pos(rail, theme, animation, top_left);
+                };
+                let animation = if rail.reachable {
+                    animations.get_rails()
+                } else {
+                    animations.get_failed_rails()
+                };
+                render_rail_pos(rail, theme, &animation, top_left);
+            }
         }
     }
     // intersections
@@ -197,15 +289,11 @@ pub fn render_grid_pos(
                 // above,
                 crossing,
             } = grid.intersections.get(i_row, i_column);
-            let mut color = if grid.reachable_rails.get_horiz(i_row, i_column)
+            let reachable = grid.reachable_rails.get_horiz(i_row, i_column)
                 || grid.reachable_rails.get_vert(i_row, i_column)
                 || grid.reachable_rails.get_vert(i_row - 1, i_column)
-                || grid.reachable_rails.get_horiz(i_row, i_column - 1)
-            {
-                RAIL
-            } else {
-                UNREACHABLE_RAIL
-            };
+                || grid.reachable_rails.get_horiz(i_row, i_column - 1);
+            let mut color = if reachable { RAIL } else { UNREACHABLE_RAIL };
             let bottom_right = cell_top_left(i_row, i_column, theme) + top_left;
             let top_left = bottom_right - theme.cell_pad();
             let top_right = top_left + vec2(theme.cell_pad(), 0.0);
@@ -213,6 +301,11 @@ pub fn render_grid_pos(
             let intersection_rect =
                 Rect::new(top_left.x, top_left.y, theme.cell_pad(), theme.cell_pad());
             let mut color_border = TRIANGLE_BORDER;
+            let animation = if reachable {
+                animations.get_rails()
+            } else {
+                animations.get_failed_rails()
+            };
             if animation.is_enabled() {
                 let variation = animation.get_variation() * RAIL_VARIATION;
                 color = tweak_color(color, variation);
@@ -292,21 +385,17 @@ pub fn render_rail_pos(
     animation: &Animation,
     top_left: PositionInPixels2d,
 ) {
-    match render_rail {
-        RenderRail::None => {}
-        RenderRail::Some {
-            reachable,
-            start,
-            end,
-            coord,
-        } => {
-            let start = coord + start;
-            let end = coord + end;
-            let start = top_left_rail_intersection(start.y, start.x, theme) + top_left;
-            let end = top_left_rail_intersection(end.y, end.x, theme) + top_left;
-            draw_rail(start, end, theme, reachable, animation);
-        }
-    }
+    let RenderRail {
+        reachable,
+        start,
+        end,
+        coord,
+    } = render_rail;
+    let start = coord + start;
+    let end = coord + end;
+    let start = top_left_rail_intersection(start.y, start.x, theme) + top_left;
+    let end = top_left_rail_intersection(end.y, end.x, theme) + top_left;
+    draw_rail(start, end, theme, reachable, animation);
 }
 
 pub fn draw_rail(start: Vec2, end: Vec2, theme: &Theme, reachable: bool, animation: &Animation) {
@@ -380,27 +469,46 @@ pub fn render_constraints(
     constraints: &Constraints,
     grid: &Grid,
     theme: &Theme,
-    animation: &Animation,
+    animations: &Animations,
 ) {
-    render_constraints_pos(
+    render_constraints_params(
         constraints,
         grid,
         theme,
-        animation,
+        animations,
         PositionInPixels2d::new(0.0, 0.0),
     )
 }
-pub fn render_constraints_pos(
+pub fn render_constraints_params(
     constraints: &Constraints,
     grid: &Grid,
     theme: &Theme,
-    animation: &Animation,
+    animations: &Animations,
     top_left: PositionInPixels2d,
 ) {
     for constraint in &constraints.rails {
         let (success, reversed_rail, reachable) =
             matches_constraint_and_reachable(grid, constraint);
+        let constraint_render = constraint.type_();
         let (mut color, mut color_border) = get_success_color(success);
+        let animation = match (&constraint_render, success) {
+            (Constraint::Blockade, true) => animations.get_bridges(),
+            (Constraint::Blockade, false) => animations.get_failed_bridges(),
+            (Constraint::Station(_), true) => animations.get_stations(),
+            (Constraint::Station(_), false) => animations.get_failed_stations(),
+        };
+
+        // tooltips.contains(&SatisfactionType::Bridges)
+        //     && constraint_render == Constraint::Blockade
+        // {
+        //     !success
+        // } else if tooltips.contains(&SatisfactionType::Stations)
+        //     && let Constraint::Station(_) = constraint_render
+        // {
+        //     !success
+        // } else {
+        //     tooltips.len() == 0 && animation.is_enabled()
+        // };
         if animation.is_enabled() {
             let variation = animation.get_variation() * CONSTRAINT_VARIATION;
             color = tweak_color(color, variation);
@@ -409,7 +517,6 @@ pub fn render_constraints_pos(
 
         let (row, column) = constraint.row_column();
         let direction = constraint.vec2();
-        let constraint_render = constraint.type_();
 
         let corner = top_left_rail_intersection(row, column, theme) + top_left;
         let reverse = direction.x + direction.y < 0.0;

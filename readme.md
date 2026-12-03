@@ -18,10 +18,10 @@ If that fails, you might need some system packages. If you're on linux, see how 
 
 - [/] question mark icon for explanations/tutorial
 - [x] draw ghosts for right click dragging
-- [ ] animation
-  - [ ] lightness = sin(t) or circling movement for unsatisfied constraints when hovering on the right panel
-    - [ ] stations and bridges
-    - [ ] unlinked rails
+- [x] animation
+  - [x] lightness = sin(t) or circling movement for unsatisfied constraints when hovering on the right panel
+    - [x] stations and bridges
+    - [x] unlinked rails
     - can't animate missing blocks, can I?
   - [x] lightness = sin(t) or lightness wave when puzzle is solved
 - [x] options screen

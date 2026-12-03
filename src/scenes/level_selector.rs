@@ -123,7 +123,7 @@ fn render_rails_on_selected_level(coord: Coord, is_solved: bool, theme: &Theme) 
     for i in 1..points.len() {
         let level_solved = is_solved;
         render_rail(
-            RenderRail::Some {
+            RenderRail {
                 reachable: level_solved,
                 start: IVec2::from(points[i - 1]),
                 end: IVec2::from(points[i]),

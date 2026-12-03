@@ -1,8 +1,8 @@
 use crate::levels::{Level, Levels};
 use crate::logic::grid::Grid;
 use crate::render::{
-    Animation, draw_blockade, draw_rail, draw_station, render_cells_pos, render_constraints_pos,
-    render_grid_pos,
+    Animation, Animations, draw_blockade, draw_rail, draw_station, render_cells_pos,
+    render_constraints_params, render_grid_pos,
 };
 use crate::scenes::loading_screen::Resources;
 use crate::sound::Sounds;
@@ -22,7 +22,6 @@ use juquad::widgets::text::TextRect;
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::math::{Rect, Vec2};
 use macroquad::prelude::{clear_background, next_frame, screen_height, screen_width, vec2};
-
 // const SIZE_COEF: f32 = 0.6;
 // const CELL_HEIGHT: f32 = crate::CELL_HEIGHT * SIZE_COEF;
 // const CELL_WIDTH: f32 = crate::CELL_WIDTH * SIZE_COEF;
@@ -166,7 +165,7 @@ x-x-x-x-x
         let right_rect = render_lines(lines, right_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, right_rect);
         render_cells_pos(&grid, &None, theme, top_left);
-        render_grid_pos(&grid, theme, &Animation::new_disabled(), top_left);
+        render_grid_pos(&grid, theme, &Animations::new_disabled(), top_left);
     }
 }
 
@@ -225,9 +224,9 @@ x-x-x-x-x
         let left_rect = render_lines(lines, left_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, left_rect);
         render_cells_pos(&grid, &None, theme, top_left);
-        let animation = Animation::new_disabled();
+        let animation = Animations::new_disabled();
         render_grid_pos(&grid, theme, &animation, top_left);
-        render_constraints_pos(&level.constraints, &grid, theme, &animation, top_left);
+        render_constraints_params(&level.constraints, &grid, theme, &animation, top_left);
     }
 
     {
@@ -256,9 +255,9 @@ x-x-x-x-x
         let right_rect = render_lines(lines, right_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, right_rect);
         render_cells_pos(&grid, &None, theme, top_left);
-        let animation = Animation::new_disabled();
+        let animation = Animations::new_disabled();
         render_grid_pos(&grid, theme, &animation, top_left);
-        render_constraints_pos(&level.constraints, &grid, theme, &animation, top_left);
+        render_constraints_params(&level.constraints, &grid, theme, &animation, top_left);
     }
 }
 
@@ -288,9 +287,9 @@ x-x-x-x-x
         let left_rect = render_lines(lines, left_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, left_rect);
         render_cells_pos(&grid, &None, theme, top_left);
-        let animation = Animation::new_disabled();
+        let animation = Animations::new_disabled();
         render_grid_pos(&grid, theme, &animation, top_left);
-        render_constraints_pos(&level.constraints, &grid, theme, &animation, top_left);
+        render_constraints_params(&level.constraints, &grid, theme, &animation, top_left);
     }
 
     {
@@ -318,9 +317,9 @@ x-x-x-x-x
         let right_rect = render_lines(lines, right_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, right_rect);
         render_cells_pos(&grid, &None, theme, top_left);
-        let animation = Animation::new_disabled();
+        let animation = Animations::new_disabled();
         render_grid_pos(&grid, theme, &animation, top_left);
-        render_constraints_pos(&level.constraints, &grid, theme, &animation, top_left);
+        render_constraints_params(&level.constraints, &grid, theme, &animation, top_left);
     }
 }
 

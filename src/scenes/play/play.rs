@@ -8,7 +8,7 @@ use crate::logic::grid::{
 use crate::logic::pixel_grid::{CellSpot, Coord, manhattan_distance};
 use crate::logic::rails::Rails;
 use crate::render::{
-    Animation, cell_top_left_coord, draw_line_thickness, draw_user_cell_constraint,
+    Animations, cell_top_left_coord, draw_line_thickness, draw_user_cell_constraint,
     draw_user_rail_constraints, render_cells, render_constraints, render_grid,
 };
 use crate::scenes::play::panel::Panel;
@@ -77,7 +77,7 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
     let mut refresh_render = true;
     let mut resize = false;
     let mut debug_mouse = None;
-    let mut animation = Animation::new_disabled();
+    let mut animations = Animations::new_disabled();
 
     let mut right_click_pressed = None;
     loop {
@@ -98,19 +98,27 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
             &mut debug_mouse,
             &mut right_click_pressed,
         );
-        state = handle_panel_ui(theme, state, &mut panel, &mut refresh_render).await;
-        state.ui.update(now);
-        animation.update_render(now, &state.cached_satisfaction, &mut refresh_render);
-
         if refresh_render || !CACHE_TEXTURE {
             update_panel_if_solved(&theme, &mut state, &mut panel);
+        }
+        state = handle_panel_ui(theme, state, &mut panel, &mut refresh_render).await;
+        state.ui.update(now);
+        let active_tooltips = panel.active_tooltips();
+        animations.update_render(
+            now,
+            &state.cached_satisfaction,
+            &active_tooltips,
+            &mut refresh_render,
+        );
+
+        if refresh_render || !CACHE_TEXTURE {
             refresh_static_texture(
                 screen,
                 render_target_scale,
                 theme,
                 &state,
                 &panel,
-                &animation,
+                &animations,
                 &render_target,
                 &mut refresh_render,
             );
@@ -220,14 +228,14 @@ fn render_interactive_user_constraints(
     }
 }
 
-fn render_grid_and_constraints(theme: &Theme, state: &State, animation: &Animation) {
-    if state.show_solution {
-        render_grid(&state.solution(), theme, animation);
-        render_constraints(&state.constraints(), &state.solution(), theme, animation);
+fn render_grid_and_constraints(theme: &Theme, state: &State, animations: &Animations) {
+    let grid = if state.show_solution {
+        state.solution()
     } else {
-        render_grid(&state.in_progress(), theme, animation);
-        render_constraints(&state.constraints(), &state.in_progress(), theme, animation);
-    }
+        state.in_progress()
+    };
+    render_grid(grid, theme, animations);
+    render_constraints(&state.constraints(), grid, theme, animations);
 }
 
 fn handle_events(
@@ -293,7 +301,7 @@ fn refresh_static_texture(
     theme: &Theme,
     state: &State,
     panel: &Panel,
-    animation: &Animation,
+    animations: &Animations,
     render_target: &Option<RenderTarget>,
     refresh_render: &mut bool,
 ) {
@@ -309,7 +317,7 @@ fn refresh_static_texture(
         clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
     }
     panel.render_static(theme);
-    render_grid_and_constraints(&theme, &state, animation);
+    render_grid_and_constraints(&theme, &state, animations);
 }
 
 fn handle_cells_clicked(
@@ -707,7 +715,7 @@ pub async fn generate_grid(visualize: bool, theme: &Theme) -> Grid {
         }
         if visualize {
             clear_background(BACKGROUND_2);
-            render_grid(&solution, theme, &Animation::new_disabled());
+            render_grid(&solution, theme, &Animations::new_disabled());
             next_frame().await;
         }
     }

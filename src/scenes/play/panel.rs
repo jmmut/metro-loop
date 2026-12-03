@@ -1,5 +1,5 @@
 use crate::level_history::GameTrack;
-use crate::logic::constraints::{Satisfaction, Wording, compute_satisfaction};
+use crate::logic::constraints::{Goal, Satisfaction, Wording, compute_satisfaction};
 use crate::render::{
     Animation, draw_blockade, draw_line_thickness, draw_rail, draw_station, get_success_color,
     render_cross, render_tick,
@@ -205,6 +205,27 @@ impl Panel {
         }
         buttons
     }
+    pub fn active_tooltips(&self) -> Vec<SatisfactionType> {
+        let mut active_satisfaction = Vec::new();
+        match &self.satisfaction {
+            SatisfactionPanel::Solved { .. } => {}
+            SatisfactionPanel::Unsolved {
+                satisfaction_types,
+                tooltips,
+                ..
+            } => {
+                for i in 0..tooltips.len() {
+                    match tooltips[i] {
+                        Tooltip::Hidden(_) => {}
+                        Tooltip::Shown(_) => {
+                            active_satisfaction.push(satisfaction_types[i]);
+                        }
+                    }
+                }
+            }
+        }
+        active_satisfaction
+    }
 }
 
 fn create_show_solution(
@@ -262,6 +283,7 @@ enum SatisfactionPanel {
         texts: Vec<TextRect>,
         successes: Vec<bool>,
         tooltips: Vec<Tooltip>,
+        satisfaction_types: Vec<SatisfactionType>,
     },
 }
 
@@ -301,26 +323,44 @@ pub fn station_render() -> impl Fn(&Theme) {
     |_theme| {}
 }
 
+#[derive(Copy, Clone, PartialEq)]
+pub enum SatisfactionType {
+    Stations,
+    Bridges,
+    CellCount,
+    Reachable,
+}
+impl SatisfactionType {
+    pub fn get(&self, satisfaction: &Satisfaction) -> (Goal, Wording, &'static str) {
+        match self {
+            SatisfactionType::Stations => (satisfaction.stations, Wording::Incorrect, "directions"),
+            SatisfactionType::Bridges => (satisfaction.bridges, Wording::Incorrect, "fences"),
+            SatisfactionType::CellCount => (satisfaction.cell_count, Wording::Missing, "blocks"),
+            SatisfactionType::Reachable => (satisfaction.reachable, Wording::Isolated, "paths"),
+        }
+    }
+}
 impl SatisfactionPanel {
     pub fn new(satisfaction: Satisfaction, anchor: Anchor, theme: &Theme) -> Self {
         if satisfaction.success() {
             let text = new_text(&"SOLVED!", anchor, 2.0, &theme);
             Self::Solved { text }
         } else {
-            #[rustfmt::skip]
             let goals = [
-                (satisfaction.stations, Wording::Incorrect, "directions"),
-                (satisfaction.bridges, Wording::Incorrect, "fences"),
-                (satisfaction.cell_count, Wording::Missing, "blocks"),
-                (satisfaction.reachable, Wording::Isolated, "paths"),
+                SatisfactionType::Stations,
+                SatisfactionType::Bridges,
+                SatisfactionType::CellCount,
+                SatisfactionType::Reachable,
             ];
-            let texts_and_tooltips = goals.map(|(goal, wording, name)| {
+            let texts_and_tooltips = goals.map(|satisfaction_type| {
+                let (goal, wording, name) = satisfaction_type.get(&satisfaction);
                 let text = goal.format(wording);
                 let success = goal.success();
                 let tooltip = Tooltip::Hidden(goal.format_tooltip(wording, name));
-                (text, (success, tooltip))
+                ((satisfaction_type, text), (success, tooltip))
             });
-            let (texts, successes_tooltips) = split_tuple(texts_and_tooltips);
+            let (texts_satis, successes_tooltips) = split_tuple(texts_and_tooltips);
+            let (satisfaction_types, texts) = split_tuple(texts_satis);
             let (successes, tooltips) = split_tuple(successes_tooltips);
 
             let anchor = Anchor::chain(
@@ -349,6 +389,7 @@ impl SatisfactionPanel {
                     .collect(),
                 successes: successes.into(),
                 tooltips: tooltips.into(),
+                satisfaction_types: satisfaction_types.into(),
             }
         }
     }

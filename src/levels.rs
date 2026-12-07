@@ -1,10 +1,10 @@
 use crate::logic::constraints::{Constraints, RailCoord};
 use crate::logic::grid::{Grid, get, get_cell};
+use crate::logic::pixel_grid::Coord;
 use crate::{AnyError, generate_nested_vec};
 use juquad::widgets::anchor::{Horizontal, Vertical};
-use macroquad::math::{ivec2, IVec2};
+use macroquad::math::{IVec2, ivec2};
 use std::fmt::{Display, Formatter};
-use crate::logic::pixel_grid::Coord;
 
 // pub const raw_levels() -> Result<Levels, AnyError> {
 pub const RAW_LEVELS: RawLevels = RawLevels {
@@ -629,13 +629,12 @@ impl Level {
             subtitle: subtitle.to_string(),
         })
     }
-
 }
 fn first_active_cell(cells: &mut Vec<Vec<bool>>) -> IVec2 {
     for i_row in 0..cells.len() {
         for i_column in 0..cells[i_row].len() {
             if cells[i_row][i_column] {
-                return Coord::new_i(i_row as i32, i_column as i32).into()
+                return Coord::new_i(i_row as i32, i_column as i32).into();
             }
         }
     }

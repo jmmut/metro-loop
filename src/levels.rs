@@ -2,8 +2,9 @@ use crate::logic::constraints::{Constraints, RailCoord};
 use crate::logic::grid::{Grid, get, get_cell};
 use crate::{AnyError, generate_nested_vec};
 use juquad::widgets::anchor::{Horizontal, Vertical};
-use macroquad::math::ivec2;
+use macroquad::math::{ivec2, IVec2};
 use std::fmt::{Display, Formatter};
+use crate::logic::pixel_grid::Coord;
 
 // pub const raw_levels() -> Result<Levels, AnyError> {
 pub const RAW_LEVELS: RawLevels = RawLevels {
@@ -452,7 +453,7 @@ pub struct Levels {
     pub sections: Vec<Section>,
 }
 pub struct RawLevels<'a> {
-    sections: &'a [RawSection<'a>],
+    pub sections: &'a [RawSection<'a>],
 }
 
 #[derive(Debug)]
@@ -460,7 +461,7 @@ pub struct Section {
     pub levels: Vec<Level>,
 }
 pub struct RawSection<'a> {
-    levels: &'a [(&'a str, &'a str)],
+    pub levels: &'a [(&'a str, &'a str)],
 }
 
 #[derive(Clone, Debug)]
@@ -471,9 +472,12 @@ pub struct Level {
     pub subtitle: String,
 }
 impl Levels {
-    pub fn get() -> Result<Levels, AnyError> {
+    pub fn build() -> Result<Levels, AnyError> {
+        Levels::build_from(RAW_LEVELS)
+    }
+    pub fn build_from(raw_levels: RawLevels) -> Result<Levels, AnyError> {
         let mut sections = Vec::new();
-        for raw_section in RAW_LEVELS.sections {
+        for raw_section in raw_levels.sections {
             let mut levels = Vec::new();
             for (subtitle, raw_level) in raw_section.levels {
                 let level = Level::from_str_and_subtitle(raw_level, subtitle)?;
@@ -523,6 +527,9 @@ impl Level {
             NoRailConstraint,
         }
         for line in lines {
+            if line.is_empty() {
+                continue;
+            }
             line_count += 1;
             let mut cell_row = Vec::new();
             let mut fixed_cell_row = Vec::new();
@@ -584,8 +591,10 @@ impl Level {
                 solution_cells.push(solution_cell_row);
             }
         }
-        let Some(root) = root else {
-            return Err("missing a root cell ('%')".into());
+        let root = if let Some(root) = root {
+            root
+        } else {
+            first_active_cell(&mut cells)
         };
         for row in &mut cells {
             row.resize(max_columns, false);
@@ -620,6 +629,17 @@ impl Level {
             subtitle: subtitle.to_string(),
         })
     }
+
+}
+fn first_active_cell(cells: &mut Vec<Vec<bool>>) -> IVec2 {
+    for i_row in 0..cells.len() {
+        for i_column in 0..cells[i_row].len() {
+            if cells[i_row][i_column] {
+                return Coord::new_i(i_row as i32, i_column as i32).into()
+            }
+        }
+    }
+    panic!("all levels need at least 1 active block");
 }
 impl Display for Level {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
@@ -750,5 +770,35 @@ mod tests {
         let level = Level::from_str(RAW_LEVEL).unwrap();
         let serialized = level.to_string();
         assert_eq!(serialized, RAW_LEVEL);
+    }
+
+    #[test]
+    fn first_line_empty() {
+        let level = Level::from_str(
+            r#".-.-.-.
+-------
+.-x-.-.
+--"->--
+.=?^%-.
+--"-<--
+.-.-.-.
+"#,
+        )
+        .unwrap();
+        let serialized_a = level.to_string();
+        let level = Level::from_str(
+            r#"
+.-.-.-.
+-------
+.-x-.-.
+--"->--
+.=?^%-.
+--"-<--
+.-.-.-.
+"#,
+        )
+        .unwrap();
+        let serialized_b = level.to_string();
+        assert_eq!(serialized_a, serialized_b);
     }
 }

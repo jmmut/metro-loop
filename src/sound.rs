@@ -27,13 +27,17 @@ impl SoundConfig {
 }
 
 impl Sounds {
+    pub fn new_disabled() -> Sounds {
+        Self {
+            available: None,
+            volume: 0.0,
+        }
+    }
+
     pub fn new(mut sounds: Vec<Sound>) -> Self {
         let n = size_of::<AvailableSounds>() / size_of::<SoundConfig>();
         if sounds.len() == 0 {
-            Self {
-                available: None,
-                volume: 0.0,
-            }
+            Self::new_disabled()
         } else {
             assert_eq!(
                 sounds.len(),
@@ -58,6 +62,7 @@ impl Sounds {
             }
         }
     }
+
     pub fn list(&self) -> Vec<&Sound> {
         self.list_sound_configs()
             .into_iter()

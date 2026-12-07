@@ -184,7 +184,7 @@ pub async fn loading_screen(sound_enabled: bool) -> Result<Theme, AnyError> {
             loader_2: sound_loader_2,
         }
     } else {
-        LoadingSounds::Loaded(Sounds::new(Vec::new()))
+        LoadingSounds::Loaded(Sounds::new_disabled())
     };
 
     let (sw, sh) = (screen_width(), screen_height());
@@ -228,7 +228,7 @@ pub async fn loading_screen(sound_enabled: bool) -> Result<Theme, AnyError> {
             loading.font = Some(font);
             progress += 1;
         } else if loading.levels.is_none() {
-            loading.levels = Some(Levels::get()?);
+            loading.levels = Some(Levels::build()?);
             progress += 1;
         } else {
             let resources: Resources = loading.try_into()?;

@@ -97,6 +97,45 @@ impl GameTrack {
         }
         self
     }
+    pub async fn previous(&mut self, theme: &Theme) -> &Self {
+        match &mut self.current {
+            CurrentGame::Campaign { section, level } => {
+                assert!(*section >= 0);
+                assert!(*level >= 0);
+                if *section == 0 && *level == 0 { // stay in current level
+                } else if *level == 0 {
+                    *section -= 1;
+                    *level = theme.resources.levels.sections[*section as usize]
+                        .levels
+                        .len() as i32
+                        - 1;
+                } else {
+                    *level -= 1;
+                }
+                self.cached_level = theme
+                    .resources
+                    .levels
+                    .get_level(*section as usize, *level as usize)
+                    .clone();
+                self.in_progress = self.cached_level.initial_grid.clone();
+            }
+            CurrentGame::Procedural => {
+                let section = theme.resources.levels.sections.len() as i32 - 1;
+                let level = theme.resources.levels.sections[section as usize]
+                    .levels
+                    .len() as i32
+                    - 1;
+                self.current = CurrentGame::Campaign { section, level };
+                self.cached_level = theme
+                    .resources
+                    .levels
+                    .get_level(section as usize, level as usize)
+                    .clone();
+                self.in_progress = self.cached_level.initial_grid.clone();
+            }
+        }
+        self
+    }
     pub fn is_solved(&self, section: i32, level: i32) -> bool {
         if self.is_random_index(section, level) {
             false

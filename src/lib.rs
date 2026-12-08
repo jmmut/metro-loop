@@ -180,10 +180,10 @@ pub enum NextStage {
     Quit,
 }
 
-const fn color_average(color_1: Color, color_2: Color) -> Color {
+pub const fn color_average(color_1: Color, color_2: Color) -> Color {
     color_average_weight(color_1, color_2, 0.5)
 }
-const fn color_average_weight(color_1: Color, color_2: Color, weight: f32) -> Color {
+pub const fn color_average_weight(color_1: Color, color_2: Color, weight: f32) -> Color {
     Color::new(
         color_1.r * (1.0 - weight) + color_2.r * weight,
         color_1.g * (1.0 - weight) + color_2.g * weight,

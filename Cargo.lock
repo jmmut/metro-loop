@@ -142,7 +142,6 @@ dependencies = [
 [[package]]
 name = "juquad"
 version = "0.21.1"
-source = "git+https://github.com/jmmut/juquad.git?tag=0.21.1#d359dd6dcff9eeb4a953956342708cde1c1b8471"
 dependencies = [
  "macroquad",
 ]

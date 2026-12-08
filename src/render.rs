@@ -13,7 +13,8 @@ use macroquad::prelude::*;
 use std::f64::consts::PI;
 
 const RAIL_VARIATION: f32 = 2.0;
-const CONSTRAINT_VARIATION: f32 = 2.0;
+const CONSTRAINT_FAIL_VARIATION: f32 = 2.0;
+const CONSTRAINT_SUCCESS_VARIATION: f32 = 1.0;
 
 #[derive(PartialEq)]
 pub struct RenderRail {
@@ -510,7 +511,12 @@ pub fn render_constraints_params(
         //     tooltips.len() == 0 && animation.is_enabled()
         // };
         if animation.is_enabled() {
-            let variation = animation.get_variation() * CONSTRAINT_VARIATION;
+            let variation_coef = if success {
+                CONSTRAINT_SUCCESS_VARIATION
+            } else {
+                CONSTRAINT_FAIL_VARIATION
+            };
+            let variation = animation.get_variation() * variation_coef;
             color = tweak_color(color, variation);
             color_border = tweak_color(color_border, variation);
         }

@@ -222,7 +222,7 @@ impl Display for CurrentGame {
                 write!(f, "Level {} - {}", section, level)
             }
             CurrentGame::Procedural => {
-                write!(f, "Randomly generated level")
+                write!(f, "Randomly generated")
             }
         }
     }

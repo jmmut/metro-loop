@@ -100,6 +100,19 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
                     "Fences are fine inside or outside, but not in the white path",
                     r#".-.-.-.-.
 ---------
+.-x-.-x-.
+---->----
+.-*-%-x-.
+--"---"--
+.-*-*-x-.
+---------
+.-.-.-.-.
+"#,
+                ),
+                (
+                    "Make the white path avoid all fences",
+                    r#".-.-.-.-.
+---------
 .-*-.=x-.
 --"->-"--
 .-*=%-x-.
@@ -316,6 +329,26 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
                 (
                     "Mark the blocks you are sure about. You might need to backtrack.",
                     r#".-.-.-.-.-.-.-.-.
+--------"--------
+.v*=*-*-xv*=*-*^.
+------>----------
+.-*-*^x-*-x-*-*^.
+------"-----<----
+.-x=x-x-.v*-x-*-.
+-------->--->----
+.-x=x-x^%-x-*-*-.
+------"-----<-"--
+.-x-x=x=x-*vx-*-.
+----"---------"--
+.-x-x-x-x-xv*=*^.
+----"--------->--
+.-.-.-.-.-.-.-.-.
+"#,
+                ),
+                (
+                    "More backtracking.",
+                    r#"
+.-.-.-.-.-.-.-.-.
 --------"--------
 .v*=*-*-xv*=*-*^.
 ------>----------

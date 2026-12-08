@@ -70,7 +70,7 @@ pub const FAILING_TRANSPARENT: Color = color_average_weight(FAILING, TRANSPARENT
 pub const FAILING_TRANSPARENT_DARK: Color = color_average_weight(FAILING_DARK, TRANSPARENT, 0.2);
 pub const SUCCESS_DARK: Color = color_average(SUCCESS, BLACK);
 pub const SUCCESS_TRANSPARENT: Color = color_average_weight(SUCCESS, TRANSPARENT, 0.2);
-pub const SUCCESS_LIGHT: Color = color_average_weight(SUCCESS, WHITE, 0.8);
+pub const SUCCESS_LIGHT: Color = color_average_weight(SUCCESS, WHITE, 0.4);
 
 // pub const TRIANGLE: Color = Color::new(0.40, 0.7, 0.9, 1.00); // darker sky blue
 // pub const TRIANGLE: Color = color_average_weight(SUCCESS, FAILING, 0.2);
@@ -94,12 +94,12 @@ pub const STYLE: Style = Style {
     at_rest: StateStyle {
         bg_color: LIGTHDARKDARKGRAY,
         text_color: LIGHTLIGHTGRAY,
-        border_color: LIGHTGRAY,
+        border_color: GRAY,
     },
     hovered: StateStyle {
-        bg_color: LIGHTLIGHTGRAY,
-        text_color: TRIANGLE_BORDER,
-        border_color: TRIANGLE,
+        bg_color: color_average_weight(SUCCESS_DARK, LIGTHDARKDARKGRAY, 0.8),
+        text_color: SUCCESS_LIGHT,
+        border_color: SUCCESS,
     },
     pressed: StateStyle {
         bg_color: GRAY,
@@ -111,7 +111,7 @@ pub const DISABLED_STYLE: Style = create_disabled_style();
 
 pub const fn create_disabled_style() -> Style {
     let state_style = StateStyle {
-        bg_color: color_average_weight(LIGTHDARKDARKGRAY, GRAY, 0.1),
+        bg_color: color_average_weight(LIGTHDARKDARKGRAY, GRAY, 0.3),
         text_color: GRAY,
         border_color: GRAY,
     };
@@ -124,7 +124,7 @@ pub const fn create_disabled_style() -> Style {
 
 pub const TEXT_STYLE: StateStyle = StateStyle {
     bg_color: DARKDARKGRAY,
-    text_color: LIGHTLIGHTGRAY,
+    text_color: LIGHTGRAY,
     border_color: GRAY,
 };
 

@@ -9,7 +9,7 @@ use juquad::widgets::button::Button;
 use juquad::widgets::button_group::{ButtonGroup, Direction, LabelGroup};
 use juquad::widgets::text::TextRect;
 use juquad::widgets::{Interaction, StateStyle};
-use macroquad::math::{Rect, f32};
+use macroquad::math::{Rect, Vec2, f32};
 use macroquad::prelude::Font;
 
 pub struct Theme {
@@ -204,6 +204,36 @@ impl Theme {
 
 pub fn new_button(text: &str, anchor: Anchor, theme: &Theme) -> Button {
     let text_rect = new_text(text, anchor, 1.0, theme);
+    text_rect.into()
+}
+pub fn new_button_min_size(text: &str, anchor: Anchor, theme: &Theme, width: f32) -> Button {
+    let font = Some(&theme.resources.font);
+    let font_size = theme.font_size();
+    let reference_size = mq_measure_text("Odp", font, font_size as u16, 1.0);
+    let reference_height = reference_size.height;
+    let text_dimensions = mq_measure_text(text, font, font_size as u16, 1.0);
+    let pad = Vec2::new(
+        ((width - text_dimensions.width) * 0.5).max(reference_height),
+        reference_height * 0.75,
+    );
+    let size = Vec2::new(
+        (text_dimensions.width + pad.x * 2.0).round(),
+        (reference_height + pad.y * 2.0).round(),
+    );
+    let top_left = anchor.get_top_left_pixel(size);
+
+    let rect = Rect::new(top_left.x, top_left.y, size.x, size.y);
+    let text_rect = TextRect {
+        text: text.to_string(),
+        rect,
+        font_size,
+        font: Some(theme.resources.font.clone()),
+        pad,
+        offset_y: text_dimensions.offset_y,
+        text_width: text_dimensions.width,
+        text_height: text_dimensions.height,
+        reference_height,
+    };
     text_rect.into()
 }
 pub fn new_imm_button(text: &str, anchor: Anchor, theme: &Theme) -> (Rect, Interaction) {

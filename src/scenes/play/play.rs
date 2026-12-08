@@ -37,7 +37,7 @@ use macroquad::rand::rand;
 
 pub struct State<'a> {
     game_track: &'a mut GameTrack,
-    show_solution: bool,
+    showing_solution: bool,
     cached_satisfaction: Option<Satisfaction>,
     success_sound_played: bool,
     ui: TooltipState,
@@ -98,10 +98,10 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
             &mut debug_mouse,
             &mut right_click_pressed,
         );
+        state = handle_panel_ui(theme, state, &mut panel, &mut refresh_render).await;
         if refresh_render || !CACHE_TEXTURE {
             update_panel_if_solved(&theme, &mut state, &mut panel);
         }
-        state = handle_panel_ui(theme, state, &mut panel, &mut refresh_render).await;
         state.ui.update(now);
         let active_tooltips = panel.active_tooltips();
         animations.update_render(
@@ -125,7 +125,7 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
             set_default_camera();
         }
         clear_background(BACKGROUND);
-        if state.show_solution {
+        if state.showing_solution {
             render_cells(state.solution(), &hovered_cell, theme);
         } else {
             render_cells(state.in_progress(), &hovered_cell, theme);
@@ -181,7 +181,7 @@ async fn handle_panel_ui<'a>(
     }
     if let Some(show) = panel.show_solution.as_mut() {
         if show.interaction().is_clicked() {
-            state.show_solution = !state.show_solution;
+            state.showing_solution = !state.showing_solution;
             *refresh_render = true;
         }
     }
@@ -229,7 +229,7 @@ fn render_interactive_user_constraints(
 }
 
 fn render_grid_and_constraints(theme: &Theme, state: &State, animations: &Animations) {
-    let grid = if state.show_solution {
+    let grid = if state.showing_solution {
         state.solution()
     } else {
         state.in_progress()
@@ -259,7 +259,7 @@ fn handle_events(
     // draw_text(&format!("pos clicked: {:?}", grid_indexes), 0.0, 16.0, 16.0, BLACK);
     if is_mouse_button_pressed(MouseButton::Right) {
         state.ui.tooltip_showing = None;
-        if !state.show_solution {
+        if !state.showing_solution {
             *right_click_pressed = hovered_cell.clone();
         }
     }
@@ -291,7 +291,7 @@ fn update_panel_if_solved(theme: &Theme, state: &mut State, panel: &mut Panel) {
             theme.resources.sounds.play_correct();
         }
     }
-    panel.add_satisfaction(&satisfaction, &theme, state.show_solution);
+    panel.add_satisfaction(&satisfaction, &theme, state.showing_solution);
     state.cached_satisfaction = Some(satisfaction);
 }
 
@@ -328,7 +328,7 @@ fn handle_cells_clicked(
 ) {
     state.ui.tooltip_showing = None;
     if let Some(coord) = hovered_cell.clone() {
-        if state.show_solution {
+        if state.showing_solution {
             state.ui.tooltip_showing = Some((Tooltip::EditSolution, now));
         } else {
             let clicked: IVec2 = coord.into();
@@ -360,7 +360,7 @@ fn handle_constraints_clicked(
         (hovered_cell.clone(), *right_click_pressed)
     {
         *right_click_pressed = None;
-        if state.show_solution {
+        if state.showing_solution {
             state.ui.tooltip_showing = Some((Tooltip::EditSolution, now));
         } else {
             let released: IVec2 = released_coord.into();
@@ -609,7 +609,7 @@ fn setup<'a>(theme: &mut Theme, game_track: &'a mut GameTrack) -> (State<'a>, Pa
     );
     let state = State {
         game_track,
-        show_solution,
+        showing_solution: show_solution,
         cached_satisfaction: Some(satisfaction),
         success_sound_played,
         ui: TooltipState {

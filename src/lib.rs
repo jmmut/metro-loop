@@ -89,6 +89,7 @@ pub const USER_FIX_MARKER: Color = LIGHTLIGHTGRAY;
 pub const LIGHTLIGHTGRAY: Color = color_average(LIGHTGRAY, WHITE);
 pub const LIGTHDARKDARKGRAY: Color = color_average_weight(BLACK, DARKGRAY, 0.8);
 pub const DARKDARKGRAY: Color = color_average_weight(BLACK, DARKGRAY, 0.7);
+pub const SUCCESS_DARK_GRAY: Color = color_average_weight(SUCCESS_DARK, LIGTHDARKDARKGRAY, 0.8);
 
 pub const STYLE: Style = Style {
     at_rest: StateStyle {
@@ -97,14 +98,14 @@ pub const STYLE: Style = Style {
         border_color: GRAY,
     },
     hovered: StateStyle {
-        bg_color: color_average_weight(SUCCESS_DARK, LIGTHDARKDARKGRAY, 0.8),
+        bg_color: SUCCESS_DARK_GRAY,
         text_color: SUCCESS_LIGHT,
         border_color: SUCCESS,
     },
     pressed: StateStyle {
-        bg_color: GRAY,
-        text_color: TRIANGLE_BORDER,
-        border_color: TRIANGLE,
+        bg_color: SUCCESS_DARK,
+        text_color: SUCCESS,
+        border_color: SUCCESS,
     },
 };
 pub const DISABLED_STYLE: Style = create_disabled_style();

@@ -7,8 +7,8 @@ use crate::render::{
 use crate::scenes::level_selector::new_tooltip;
 use crate::scenes::play::State;
 use crate::theme::{
-    Theme, labels_from_theme, new_button, new_text, new_text_group_generic, render_button,
-    render_disablable_button, render_text, render_tooltip,
+    Theme, labels_from_theme, new_button, new_button_group, new_button_min_size, new_text,
+    new_text_group_generic, render_button, render_disablable_button, render_text, render_tooltip,
 };
 use crate::{
     BACKGROUND, ENABLED_CELL, PANEL_BACKGROUND, SEE_SOLUTION_DURING_GAME, TEXT_STYLE, TRIANGLE,
@@ -65,10 +65,9 @@ impl Panel {
         let next_game = new_button("NEXT", anchor, &theme);
 
         let anchor = Anchor::from_bottom(panel_rect, Horizontal::Center, button_margin_v);
-        let main_menu = new_button("CAMPAIGN", anchor, theme);
-
-        let anchor = Anchor::above_v(main_menu.rect(), Horizontal::Center, button_margin_v);
-        let restart_game = new_button("RESTART", anchor, &theme);
+        let button_group = new_button_group(anchor, theme);
+        let [show_solution, restart_game, main_menu] =
+            button_group.create([show_solution_text(false, true), "RESTART", "CAMPAIGN"]);
 
         // let fit_rect = help
         //     .rect()
@@ -85,7 +84,7 @@ impl Panel {
             restart_game,
             next_game,
             main_menu,
-            show_solution: None,
+            show_solution: Some(show_solution),
             satisfaction: satisfaction_panel,
             next_allowed,
         };
@@ -122,25 +121,13 @@ impl Panel {
         );
         let satisfaction_panel = SatisfactionPanel::new(*satisfaction, anchor, theme);
         self.satisfaction = satisfaction_panel;
+        self.update_show_solution(&theme, show_solution, satisfaction.success());
+    }
 
-        // let button_margin_v = Vec2::splat(theme.button_margin());
-        // let anchor = Anchor::below_v(
-        //     self.satisfaction.rect(),
-        //     Horizontal::Center,
-        //     button_margin_v,
-        // );
-        // self.restart_game = new_button("RESTART", anchor, &theme);
-        //
-        // let anchor = Anchor::from_bottom(self.rect, Horizontal::Center, button_margin_v);
-        // self.main_menu = new_button("CAMPAIGN", anchor, theme);
-
-        self.show_solution = if satisfaction.success() || SEE_SOLUTION_DURING_GAME {
-            let show = create_show_solution(
-                self.restart_game.rect(),
-                show_solution,
-                satisfaction.success(),
-                &theme,
-            );
+    pub fn update_show_solution(&mut self, theme: &Theme, show_solution: bool, success: bool) {
+        self.show_solution = if success || SEE_SOLUTION_DURING_GAME {
+            let show =
+                create_show_solution(self.restart_game.rect(), show_solution, success, &theme);
             Some(show)
         } else {
             None
@@ -234,18 +221,20 @@ fn create_show_solution(
     satisfied: bool,
     theme: &Theme,
 ) -> Button {
-    let small_margin = Vec2::splat(theme.cell_pad());
+    let anchor = Anchor::above(restart_game_rect, Horizontal::Center, 0.0);
+    let show_text = show_solution_text(show_solution, satisfied);
+    let show = new_button_min_size(show_text, anchor, &theme, restart_game_rect.w);
+    show
+}
 
-    let anchor = Anchor::above_v(restart_game_rect, Horizontal::Center, small_margin);
-    let show_text = if show_solution {
+pub fn show_solution_text(show_solution: bool, satisfied: bool) -> &'static str {
+    if show_solution {
         "HIDE SOLUTION"
     } else if satisfied {
         "SHOW POSSIBLE SOLUTION"
     } else {
         "GIVE UP"
-    };
-    let show = new_button(show_text, anchor, &theme);
-    show
+    }
 }
 
 pub fn split_tuple_cp<const N: usize, T: Copy, U: Copy>(array: [(T, U); N]) -> ([T; N], [U; N]) {

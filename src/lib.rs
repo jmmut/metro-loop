@@ -62,20 +62,20 @@ pub const PANEL_BACKGROUND: Color = DISABLED_CELL;
 // pub const PANEL_BACKGROUND: Color = LIGHTGRAY;
 
 pub const SUCCESS: Color = RAIL;
-pub const FAILING_DARK: Color = BACKGROUND;
+pub const FAILING_DARK: Color = color_average_weight(BACKGROUND, FAILING, 0.5);
 // pub const FAILING: Color = color_average_weight(color_average_weight(BACKGROUND, SUCCESS, 0.3), ORANGE, 0.5);
 pub const FAILING: Color = Color::from_hex(0xef6260);
 pub const FAILING_TRANSPARENT: Color = color_average_weight(FAILING, TRANSPARENT, 0.2);
 // pub const SUCCESS: Color = Color::new(0.10, 0.75, 0.19, 1.00); // less saturated GREEN
 pub const FAILING_TRANSPARENT_DARK: Color = color_average_weight(FAILING_DARK, TRANSPARENT, 0.2);
-pub const SUCCESS_DARK: Color = BACKGROUND;
+pub const SUCCESS_DARK: Color = color_average_weight(BACKGROUND, SUCCESS, 0.5);
 pub const SUCCESS_TRANSPARENT: Color = color_average_weight(SUCCESS, TRANSPARENT, 0.2);
 pub const SUCCESS_LIGHT: Color = color_average_weight(SUCCESS, WHITE, 0.4);
 
 // pub const TRIANGLE: Color = Color::new(0.40, 0.7, 0.9, 1.00); // darker sky blue
 // pub const TRIANGLE: Color = color_average_weight(SUCCESS, FAILING, 0.2);
 pub const TRIANGLE: Color = color_average_weight(GRAY, LIGHTGRAY, 0.8);
-pub const TRIANGLE_BORDER: Color = color_average_weight(BLACK, TRIANGLE, 0.25);
+pub const TRIANGLE_BORDER: Color = color_average_weight(BACKGROUND, TRIANGLE, 0.25);
 pub const STATIC_RAIL: Color = WHITE; // or white?
 pub const RAIL: Color = Color::from_hex(0xaa71d0);
 pub const RAIL_BORDER: Color = BACKGROUND;

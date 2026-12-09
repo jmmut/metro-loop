@@ -774,23 +774,23 @@ pub fn draw_station(
     let offset_point = |point: Vec2| -> Vec2 { point + diff * forward * 2.0 };
     let de_offset_point = |point: Vec2| -> Vec2 { point - diff * forward * 2.0 };
 
+    draw_lines(&points_for_lines, color_border);
     draw_triangles(&points_for_triangles, color);
-    // draw_lines(&points_for_lines, color_border);
 
+    let offset_points_lines = points_for_lines.clone().map(de_offset_point);
+    draw_lines_thickness(&offset_points_lines, 1.0, color_border);
     let offset_points_triangles = points_for_triangles.clone().map(de_offset_point);
     draw_triangles(&offset_points_triangles, color);
-    let offset_points_lines = points_for_lines.clone().map(de_offset_point);
-    // draw_lines_thickness(&offset_points_lines, 1.0, color_border);
 
     if is_root {
+        let offset_points_lines = offset_points_lines.clone().map(de_offset_point);
+        draw_lines_thickness(&offset_points_lines, 1.0, color_border);
         let offset_points_triangles = offset_points_triangles.clone().map(de_offset_point);
         draw_triangles(&offset_points_triangles, color);
-        let offset_points_lines = offset_points_lines.clone().map(de_offset_point);
-        // draw_lines_thickness(&offset_points_lines, 1.0, color_border);
+        let offset_points_lines = points_for_lines.clone().map(offset_point);
+        draw_lines_thickness(&offset_points_lines, 1.0, color_border);
         let offset_points_triangles = points_for_triangles.clone().map(offset_point);
         draw_triangles(&offset_points_triangles, color);
-        let offset_points_lines = points_for_lines.clone().map(offset_point);
-        // draw_lines_thickness(&offset_points_lines, 1.0, color_border);
     }
 
     if !success && reachable {

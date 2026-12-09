@@ -1,28 +1,26 @@
+use crate::render::draw_line_thickness;
+use crate::scenes::help::virtual_rect;
 use crate::slider::Slider;
 use crate::theme::{
-    Theme, labels_from_theme, new_button, new_button_group_direction, new_text_group,
-    new_text_group_generic, render_button, render_text,
+    Theme, labels_from_theme, new_button, new_text_group_generic, render_button, render_text,
 };
-use crate::{new_layout, AnyError, NextStage, BACKGROUND, PANEL_BACKGROUND, STYLE, SUCCESS_DARK, TEXT_STYLE, SUCCESS};
-use juquad::draw::{draw_rect, draw_rect_lines};
-use juquad::lazy::text::mq_measure_text;
-use juquad::widgets::{interact, Widget, Interaction, StateStyle};
-use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
-use juquad::widgets::button_group;
-use juquad::widgets::button_group::LabelGroup;
-use juquad::widgets::text::TextRect;
-use macroquad::input::{KeyCode, is_key_pressed};
-use macroquad::math::Rect;
-use macroquad::prelude::{clear_background, draw_line, next_frame, screen_height, screen_width, vec2, TextDimensions, Vec2};
-use std::ops::{Add, Sub};
-use juquad::elm::button::Button;
+use crate::{AnyError, BACKGROUND, NextStage, PANEL_BACKGROUND, STYLE, TEXT_STYLE, new_layout};
+use juquad::draw::draw_rect;
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
+use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button::draw_panel_border;
-use crate::render::{draw_line_thickness, draw_line_v};
-use crate::scenes::help::virtual_rect;
+use juquad::widgets::button_group::LabelGroup;
+use juquad::widgets::text::TextRect;
+use juquad::widgets::{Interaction, StateStyle, Widget, interact};
+use macroquad::input::{KeyCode, is_key_pressed};
+use macroquad::math::Rect;
+use macroquad::prelude::{Vec2, clear_background, next_frame, screen_height, screen_width, vec2};
+use std::ops::{Add, Sub};
 
-const PLUS_MINUS_THICKNESS: f32 = 0.75;
+const PLUS_MINUS_THICKNESS: f32 = 0.6;
+const PLUS_MINUS_PAD: f32 = 0.3;
+const PLUS_MINUS_PAD_END: f32 = 1.0 - PLUS_MINUS_PAD;
 
 pub async fn options(theme: &mut Theme) -> Result<NextStage, AnyError> {
     let mut screen = vec2(screen_width(), screen_height());
@@ -108,14 +106,12 @@ fn change_font_ui(theme: &mut Theme, text_rect: &TextRect) {
 }
 fn change_rows(theme: &mut Theme, text_rect: &TextRect) {
     let current = theme.preferred_rows();
-    let text = format!("Rows in procedural levels: {}", current);
     let new = inc_dec(theme, text_rect, current, 1);
     let new = new.clamp(4, 50);
     *theme.preferred_rows_mut() = new;
 }
 fn change_columns(theme: &mut Theme, text_rect: &TextRect) {
     let current = theme.preferred_columns();
-    let text = format!("Columns in procedural levels: {}", current);
     let new = inc_dec(theme, text_rect, current, 1);
     let new = new.clamp(3, 51);
     *theme.preferred_columns_mut() = new;
@@ -158,12 +154,11 @@ fn inc_dec<T: Add<Output = T> + Sub<Output = T>>(
     mut value: T,
     change: T,
 ) -> T {
-    let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
-    let previous_rect = virtual_rect(Anchor::rightwards(title.rect(), Vertical::Center, theme.cell_pad()));
+    let anchor = Anchor::rightwards(title.rect(), Vertical::Center, theme.cell_pad());
 
-    let (rect_minus, decrease) = next(title, &input, previous_rect);
-    let (rect_plus, increase) = next(title, &input, rect_minus);
-    
+    let (rect_minus, decrease) = next_icon_button(title, virtual_rect(anchor));
+    let (rect_plus, increase) = next_icon_button(title, rect_minus);
+
     if increase.is_clicked() {
         value = value + change;
     } else if decrease.is_clicked() {
@@ -175,9 +170,10 @@ fn inc_dec<T: Add<Output = T> + Sub<Output = T>>(
     value
 }
 
-fn next(title: &TextRect, input: &Box<dyn InputTrait>, previous_rect: Rect) -> (Rect, Interaction) {
+fn next_icon_button(title: &TextRect, previous_rect: Rect) -> (Rect, Interaction) {
     let anchor = Anchor::rightwards(previous_rect, Vertical::Center, 0.0);
     let rect = anchor.get_rect(Vec2::splat(title.size().y));
+    let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
     let interaction = interact(rect, &input);
     (rect, interaction)
 }
@@ -198,13 +194,20 @@ pub fn render_minus(rect: Rect, theme: &Theme, interaction: Interaction) {
 }
 
 fn render_horiz(rect: Rect, theme: &Theme, state_style: &StateStyle, size: Vec2) {
-    let left = rect.point() + vec2(size.x * 0.25, size.y * 0.5);
-    let right = rect.point() + vec2(size.x * 0.75, size.y * 0.5);
-    draw_line_thickness(left, right, theme.cell_pad() * PLUS_MINUS_THICKNESS, state_style.text_color);
+    let from = vec2(size.x * PLUS_MINUS_PAD, size.y * 0.5);
+    let to = vec2(size.x * PLUS_MINUS_PAD_END, size.y * 0.5);
+    render_from_to(rect, theme, state_style, from, to);
 }
 
 fn render_vert(rect: Rect, theme: &Theme, state_style: &StateStyle, size: Vec2) {
-    let top = rect.point() + vec2(size.x * 0.5, size.y * 0.25);
-    let bottom = rect.point() + vec2(size.x * 0.5, size.y * 0.75);
-    draw_line_thickness(top, bottom, theme.cell_pad() * PLUS_MINUS_THICKNESS, state_style.text_color);
+    let from = vec2(size.x * 0.5, size.y * PLUS_MINUS_PAD);
+    let to = vec2(size.x * 0.5, size.y * PLUS_MINUS_PAD_END);
+    render_from_to(rect, theme, state_style, from, to);
+}
+
+fn render_from_to(rect: Rect, theme: &Theme, state_style: &StateStyle, from: Vec2, to: Vec2) {
+    let from = rect.point() + from;
+    let to = rect.point() + to;
+    let thickness = theme.cell_pad() * PLUS_MINUS_THICKNESS;
+    draw_line_thickness(from, to, thickness, state_style.text_color);
 }

@@ -606,6 +606,7 @@ pub fn render_constraints_params(
             }
             Constraint::Blockade => {
                 let enabled = *get(&grid.cells, row, column);
+                
                 draw_blockade(
                     theme,
                     success,
@@ -825,8 +826,8 @@ pub fn draw_blockade(
     let mut direction = length.normalize();
     let to_left = vec2(direction.y, -direction.x);
     let small_triangle_half_width: f32 = length.length() * theme.small_triangle_half_width();
-    let forward = direction * small_triangle_half_width * 1.0;
-    let forward_long = forward + direction * small_triangle_half_width;
+    let forward = direction * small_triangle_half_width * 1.5;
+    let forward_long = forward + direction * small_triangle_half_width * 0.5;
     let forward_peak = forward_long + direction * small_triangle_half_width * 0.5;
     let leftward = to_left * small_triangle_half_width * 0.5;
     let leftward_gap = to_left * ( small_triangle_half_width * 0.5 - 1.0);

@@ -1,5 +1,5 @@
 use crate::level_history::GameTrack;
-use crate::logic::constraints::{Goal, Satisfaction, Wording, compute_satisfaction};
+use crate::logic::constraints::{Constraint, Goal, Satisfaction, Wording, compute_satisfaction};
 use crate::render::{
     Animation, draw_blockade, draw_line_thickness, draw_rail, draw_station, get_success_color,
     render_cross, render_tick,
@@ -17,7 +17,7 @@ use crate::{
 use juquad::draw::{draw_rect, draw_rect_lines};
 use juquad::lazy::add_contour;
 use juquad::widgets::Widget;
-use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
+use juquad::widgets::anchor::{Anchor, Horizontal, Sense, Vertical};
 use juquad::widgets::button::Button;
 use juquad::widgets::button_group::LabelGroup;
 use juquad::widgets::text::TextRect;
@@ -439,7 +439,8 @@ impl SatisfactionPanel {
                 let start = icon_rect.center() - width * 0.5;
                 // draw_rail_color(start, start + width, theme, false, RAIL);
                 draw_line_thickness(start, start + width, theme.cell_pad(), BACKGROUND);
-                let (color, color_border) = get_success_color(station_success);
+                let (color, color_border) =
+                    get_success_color(Constraint::Station(Sense::Forwards), station_success);
                 draw_station(
                     theme,
                     station_success,
@@ -451,7 +452,7 @@ impl SatisfactionPanel {
                     false,
                 );
 
-                let (color, color_border) = get_success_color(bridge_success);
+                let (color, color_border) = get_success_color(Constraint::Blockade, bridge_success);
                 let icon_size = station_rect.size();
                 let margin_x = vec2(icon_size.x * 0.375, 0.0);
                 let anchor = Anchor::top_right_v(bridge_rect.point() - margin_x);

@@ -18,7 +18,7 @@ pub enum RailCoord {
         sense: Vertical,
     },
 }
-#[derive(PartialEq)]
+#[derive(PartialEq, Copy, Clone)]
 pub enum Constraint {
     Station(Sense),
     Blockade,

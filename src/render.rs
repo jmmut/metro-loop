@@ -11,6 +11,7 @@ use juquad::lazy::add_contour;
 use juquad::widgets::anchor::{Direction, Horizontal, Spot};
 use macroquad::prelude::*;
 use std::f64::consts::PI;
+use crate::scenes::help::virtual_rect;
 
 const RAIL_VARIATION: f32 = 2.0;
 const CONSTRAINT_FAIL_VARIATION: f32 = 2.0;
@@ -545,7 +546,7 @@ pub fn render_constraints_params(
         let (success, reversed_rail, reachable) =
             matches_constraint_and_reachable(grid, constraint);
         let constraint_render = constraint.type_();
-        let (mut color, mut color_border) = get_success_color(success);
+        let (mut color, mut color_border) = get_success_color(constraint_render, success);
         let animation = match (&constraint_render, success) {
             (Constraint::Blockade, true) => animations.get_bridges(),
             (Constraint::Blockade, false) => animations.get_failed_bridges(),
@@ -656,13 +657,23 @@ fn tweak_color(color: Color, variation: f32) -> Color {
     )
 }
 
-pub fn get_success_color(success: bool) -> (Color, Color) {
-    let (color, color_border) = if success {
-        (SUCCESS, SUCCESS_DARK)
-    } else {
-        (FAILING, FAILING_DARK)
-    };
-    (color, color_border)
+pub fn get_success_color(constraint_render: Constraint, success: bool) -> (Color, Color) {
+    match constraint_render {
+        Constraint::Station(_) => {
+            if success {
+                (SUCCESS, SUCCESS_DARK)
+            } else {
+                (FAILING, FAILING_DARK)
+            }
+        }
+        Constraint::Blockade => {
+            if success {
+                (STATIC_RAIL, RAIL_BORDER)
+            } else {
+                (SUCCESS, SUCCESS_DARK)
+            }
+        }
+    }
 }
 
 pub fn draw_user_rail_constraints(
@@ -723,38 +734,68 @@ pub fn draw_station(
     reachable: bool,
     is_root: bool,
 ) {
-    let small_triangle_half_width: f32 = length.length() * theme.small_triangle_half_width();
-    let triangle_half_width: f32 = length.length() * theme.triangle_half_width();
+    let arrow_smaller_than_cell_pad = 0.8;
+    let half_width: f32 = theme.cell_pad() * 0.5 * arrow_smaller_than_cell_pad;
+    let forward = half_width * 0.75;
     let end = start + length;
     let mid = (start + end) * 0.5;
     let mut diff = (end - start).normalize();
     let to_left = vec2(diff.y, -diff.x);
-    let left = mid + to_left * small_triangle_half_width;
-    let right = mid - to_left * small_triangle_half_width;
-    let outer_left = mid + to_left * triangle_half_width;
-    let outer_right = mid - to_left * triangle_half_width;
-    let tip = mid + diff * small_triangle_half_width;
-    let outer_tip = mid + diff * triangle_half_width;
-
+    let left = mid + to_left * half_width;
+    let right = mid - to_left * half_width;
+    let outer_left = left + diff * forward;
+    let outer_right = right + diff * forward;
+    let tip = mid + diff * forward;
+    let outer_tip = mid + diff * forward * 2.0;
+    let how_many = if is_root {
+        4.0
+    } else {
+        2.0
+    };
+    let corner_left_back = left - how_many*forward*diff;
+    let corner_left_front = left + how_many*forward*diff;
+    let corner_right_back = right - how_many*forward*diff;
+    let corner_right_front = right + how_many*forward*diff;
+    let no_size = Vec2::default();
+    let rect = to_rect(corner_left_back, no_size).combine_with(
+        to_rect(corner_left_front, no_size)
+    ).combine_with(
+        to_rect(corner_right_back, no_size)
+    ).combine_with(
+        to_rect(corner_right_front, no_size)
+    );
+    let rect = add_contour(rect, vec2(1.0 / arrow_smaller_than_cell_pad, 1.0 / arrow_smaller_than_cell_pad));
+    draw_rect(rect, BACKGROUND);
     // let daltonic_distinction = if success { color } else { color_border };
 
     let points_for_triangles = [outer_left, left, outer_tip, tip, outer_right, right];
     let points_for_lines = [tip, left, outer_left, outer_tip, outer_right, right, tip];
 
-    let offset_point = |point: Vec2| -> Vec2 { point + diff * small_triangle_half_width * 0.75 };
+    let offset_point = |point: Vec2| -> Vec2 { point + diff * forward * 2.0 };
+    let de_offset_point = |point: Vec2| -> Vec2 { point - diff * forward * 2.0 };
+
+    draw_triangles(&points_for_triangles, color);
+    // draw_lines(&points_for_lines, color_border);
+
+    let offset_points_triangles = points_for_triangles.clone().map(de_offset_point);
+    draw_triangles(&offset_points_triangles, color);
+    let offset_points_lines = points_for_lines.clone().map(de_offset_point);
+    // draw_lines_thickness(&offset_points_lines, 1.0, color_border);
+
     if is_root {
+        let offset_points_triangles = offset_points_triangles.clone().map(de_offset_point);
+        draw_triangles(&offset_points_triangles, color);
+        let offset_points_lines = offset_points_lines.clone().map(de_offset_point);
+        // draw_lines_thickness(&offset_points_lines, 1.0, color_border);
         let offset_points_triangles = points_for_triangles.clone().map(offset_point);
         draw_triangles(&offset_points_triangles, color);
         let offset_points_lines = points_for_lines.clone().map(offset_point);
-        draw_lines(&offset_points_lines, color_border);
+        // draw_lines_thickness(&offset_points_lines, 1.0, color_border);
     }
-
-    draw_triangles(&points_for_triangles, color);
-    draw_lines(&points_for_lines, color_border);
 
     if !success && reachable {
         diff *= -1.0;
-        calculate_and_draw_triangle(theme, color, color_border, start, length, diff, to_left);
+        // calculate_and_draw_triangle(theme, color, color_border, start, length, diff, to_left);
     }
 }
 
@@ -769,14 +810,25 @@ pub fn draw_blockade(
     enabled: bool,
     reachable: bool,
 ) {
+    // let mid = start + length * 0.5;
+    // let length_scalar = length.length();
+    // let mut direction = length.normalize();
+    // let to_left = vec2(direction.y, -direction.x);
+    // let half_width: f32 = theme.cell_pad() * 0.5 * 0.9;
+    // let trail = 2.0 * half_width;
+    // let forward_long = direction * (length_scalar * 0.5 - 2.0 * trail);
+    // let forward = forward_long - direction * (2.0 * half_width);
+    // let leftward = to_left * half_width;
+    // let leftward_gap = to_left * (theme.cell_pad() * 0.5);
+
     let mid = start + length * 0.5;
     let mut direction = length.normalize();
     let to_left = vec2(direction.y, -direction.x);
     let small_triangle_half_width: f32 = length.length() * theme.small_triangle_half_width();
-    let forward = direction * small_triangle_half_width * 1.5;
-    let forward_long = direction * small_triangle_half_width * 2.5;
+    let forward = direction * small_triangle_half_width * 0.8;
+    let forward_long = forward + direction * small_triangle_half_width;
     let leftward = to_left * small_triangle_half_width * 0.5;
-    let leftward_gap = to_left * (theme.cell_pad() * 0.5 + 1.0);
+    let leftward_gap = to_left * ( small_triangle_half_width * 0.5 - 1.0);
     // let leftward_gap = to_left * theme.cell_pad() * 0.5;
     let al = mid + forward_long + leftward;
     let a = mid + forward + leftward;
@@ -792,18 +844,16 @@ pub fn draw_blockade(
     //     (color_border, color)
     // };
     // if success {
-    if success {
-        let center_color = if enabled { ENABLED_CELL } else { DISABLED_CELL };
-        draw_triangles(
-            &[
-                mid + forward + leftward_gap,
-                mid + forward - leftward_gap,
-                mid - forward + leftward_gap,
-                mid - forward - leftward_gap,
-            ],
-            center_color,
-        );
-    }
+    let center_color = if success { BACKGROUND } else { FAILING };
+    draw_triangles(
+        &[
+            mid + forward + leftward_gap,
+            mid + forward - leftward_gap,
+            mid - forward + leftward_gap,
+            mid - forward - leftward_gap,
+        ],
+        center_color,
+    );
     draw_triangles(&[al, a, bl, b], color);
     draw_lines(&[al, a, b, bl, al], color_border);
     draw_triangles(&[cl, c, dl, d], color);
@@ -823,15 +873,15 @@ pub fn draw_blockade(
             direction *= -1.0;
         }
         // calculate_and_draw_triangle(theme, color, start, end, direction, to_left, color_border);
-        calculate_and_draw_triangle(
-            theme,
-            color,
-            color_border,
-            start,
-            length,
-            direction,
-            to_left,
-        );
+        // calculate_and_draw_triangle(
+        //     theme,
+        //     color,
+        //     color_border,
+        //     start,
+        //     length,
+        //     direction,
+        //     to_left,
+        // );
         // calculate_and_draw_triangle(theme, RAIL, start, end, direction, to_left, TRIANGLE_BORDER);
 
         //     let forward = diff * thickness * 0.5;

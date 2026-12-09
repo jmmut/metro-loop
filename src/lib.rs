@@ -76,14 +76,14 @@ pub const SUCCESS_LIGHT: Color = color_average_weight(SUCCESS, WHITE, 0.4);
 // pub const TRIANGLE: Color = color_average_weight(SUCCESS, FAILING, 0.2);
 pub const TRIANGLE: Color = color_average_weight(GRAY, LIGHTGRAY, 0.8);
 pub const TRIANGLE_BORDER: Color = color_average_weight(BLACK, TRIANGLE, 0.25);
-pub const STATIC_RAIL: Color = TRIANGLE; // or white?
+pub const STATIC_RAIL: Color = WHITE; // or white?
 pub const RAIL: Color = Color::from_hex(0xaa71d0);
 pub const RAIL_BORDER: Color = BACKGROUND;
 pub const UNREACHABLE_RAIL: Color = FAILING;
 
-pub const ENABLED_CELL: Color = color_average_weight(TRIANGLE, DISABLED_CELL, 0.5);
-pub const DISABLED_CELL: Color = DARKGRAY;
-pub const HOVERED_CELL: Color = color_average(ENABLED_CELL, DISABLED_CELL);
+pub const ENABLED_CELL: Color = GRAY;
+pub const DISABLED_CELL: Color = BACKGROUND;
+pub const HOVERED_CELL: Color = DARKGRAY;
 pub const FIX_MARKER: Color = color_average_weight(BLACK, DARKGRAY, 0.3);
 pub const USER_FIX_MARKER: Color = LIGHTLIGHTGRAY;
 

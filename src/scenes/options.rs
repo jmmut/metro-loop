@@ -3,20 +3,26 @@ use crate::theme::{
     Theme, labels_from_theme, new_button, new_button_group_direction, new_text_group,
     new_text_group_generic, render_button, render_text,
 };
-use crate::{AnyError, BACKGROUND, NextStage, PANEL_BACKGROUND, STYLE, TEXT_STYLE, new_layout};
-use juquad::draw::draw_rect;
+use crate::{new_layout, AnyError, NextStage, BACKGROUND, PANEL_BACKGROUND, STYLE, SUCCESS_DARK, TEXT_STYLE, SUCCESS};
+use juquad::draw::{draw_rect, draw_rect_lines};
 use juquad::lazy::text::mq_measure_text;
-use juquad::widgets::Widget;
+use juquad::widgets::{interact, Widget, Interaction, StateStyle};
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button_group;
 use juquad::widgets::button_group::LabelGroup;
 use juquad::widgets::text::TextRect;
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::math::Rect;
-use macroquad::prelude::{
-    TextDimensions, Vec2, clear_background, next_frame, screen_height, screen_width, vec2,
-};
+use macroquad::prelude::{clear_background, draw_line, next_frame, screen_height, screen_width, vec2, TextDimensions, Vec2};
 use std::ops::{Add, Sub};
+use juquad::elm::button::Button;
+use juquad::input::input_macroquad::InputMacroquad;
+use juquad::input::input_trait::InputTrait;
+use juquad::widgets::button::draw_panel_border;
+use crate::render::{draw_line_thickness, draw_line_v};
+use crate::scenes::help::virtual_rect;
+
+const PLUS_MINUS_THICKNESS: f32 = 0.75;
 
 pub async fn options(theme: &mut Theme) -> Result<NextStage, AnyError> {
     let mut screen = vec2(screen_width(), screen_height());
@@ -152,19 +158,53 @@ fn inc_dec<T: Add<Output = T> + Sub<Output = T>>(
     mut value: T,
     change: T,
 ) -> T {
-    let half_pad = vec2(theme.cell_pad() * 0.5, 0.0);
+    let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
+    let previous_rect = virtual_rect(Anchor::rightwards(title.rect(), Vertical::Center, theme.cell_pad()));
 
-    let anchor = Anchor::rightwards(title.rect(), Vertical::Center, theme.cell_pad());
-    let labels = new_button_group_direction(anchor, theme, button_group::Direction::Right);
-    let [mut decrease, mut increase] = labels.create(["-", "+"]);
-
-    if increase.interact().is_clicked() {
+    let (rect_minus, decrease) = next(title, &input, previous_rect);
+    let (rect_plus, increase) = next(title, &input, rect_minus);
+    
+    if increase.is_clicked() {
         value = value + change;
-    } else if decrease.interact().is_clicked() {
+    } else if decrease.is_clicked() {
         value = value - change;
     }
     render_text(&title, &TEXT_STYLE);
-    render_button(&increase);
-    render_button(&decrease);
+    render_minus(rect_minus, theme, decrease);
+    render_plus(rect_plus, theme, increase);
     value
+}
+
+fn next(title: &TextRect, input: &Box<dyn InputTrait>, previous_rect: Rect) -> (Rect, Interaction) {
+    let anchor = Anchor::rightwards(previous_rect, Vertical::Center, 0.0);
+    let rect = anchor.get_rect(Vec2::splat(title.size().y));
+    let interaction = interact(rect, &input);
+    (rect, interaction)
+}
+
+pub fn render_plus(rect: Rect, theme: &Theme, interaction: Interaction) {
+    let state_style = STYLE.choose(interaction);
+    draw_rect(rect, state_style.bg_color);
+    draw_panel_border(rect, state_style);
+    render_vert(rect, theme, state_style, rect.size());
+    render_horiz(rect, theme, state_style, rect.size());
+}
+
+pub fn render_minus(rect: Rect, theme: &Theme, interaction: Interaction) {
+    let state_style = STYLE.choose(interaction);
+    draw_rect(rect, state_style.bg_color);
+    draw_panel_border(rect, state_style);
+    render_horiz(rect, theme, state_style, rect.size());
+}
+
+fn render_horiz(rect: Rect, theme: &Theme, state_style: &StateStyle, size: Vec2) {
+    let left = rect.point() + vec2(size.x * 0.25, size.y * 0.5);
+    let right = rect.point() + vec2(size.x * 0.75, size.y * 0.5);
+    draw_line_thickness(left, right, theme.cell_pad() * PLUS_MINUS_THICKNESS, state_style.text_color);
+}
+
+fn render_vert(rect: Rect, theme: &Theme, state_style: &StateStyle, size: Vec2) {
+    let top = rect.point() + vec2(size.x * 0.5, size.y * 0.25);
+    let bottom = rect.point() + vec2(size.x * 0.5, size.y * 0.75);
+    draw_line_thickness(top, bottom, theme.cell_pad() * PLUS_MINUS_THICKNESS, state_style.text_color);
 }

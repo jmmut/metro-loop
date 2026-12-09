@@ -825,8 +825,9 @@ pub fn draw_blockade(
     let mut direction = length.normalize();
     let to_left = vec2(direction.y, -direction.x);
     let small_triangle_half_width: f32 = length.length() * theme.small_triangle_half_width();
-    let forward = direction * small_triangle_half_width * 0.8;
+    let forward = direction * small_triangle_half_width * 1.0;
     let forward_long = forward + direction * small_triangle_half_width;
+    let forward_peak = forward_long + direction * small_triangle_half_width * 0.5;
     let leftward = to_left * small_triangle_half_width * 0.5;
     let leftward_gap = to_left * ( small_triangle_half_width * 0.5 - 1.0);
     // let leftward_gap = to_left * theme.cell_pad() * 0.5;
@@ -838,6 +839,8 @@ pub fn draw_blockade(
     let c = mid - forward + leftward;
     let dl = mid - forward_long - leftward;
     let d = mid - forward - leftward;
+    let peak = mid + forward_peak;
+    let under_peak = mid - forward_peak;
     // let (blockade_color, blockade_color_border) = if success {
     //     (color, color_border)
     // } else {
@@ -854,10 +857,10 @@ pub fn draw_blockade(
         ],
         center_color,
     );
-    draw_triangles(&[al, a, bl, b], color);
-    draw_lines(&[al, a, b, bl, al], color_border);
-    draw_triangles(&[cl, c, dl, d], color);
-    draw_lines(&[cl, c, d, dl, cl], color_border);
+    draw_triangles(&[a, b, al, bl, peak], color);
+    // draw_lines(&[al, a, b, bl, al], color_border);
+    draw_triangles(&[c, d, cl, dl, under_peak], color);
+    // draw_lines(&[cl, c, d, dl, cl], color_border);
 
     // draw_triangle(a, c, b, blockade_color);
     // draw_triangle(b, c, d, blockade_color);

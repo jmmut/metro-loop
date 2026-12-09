@@ -6,7 +6,7 @@ use crate::scenes::play::panel::SatisfactionType;
 use crate::theme::Theme;
 use crate::*;
 use juquad::PositionInPixels2d;
-use juquad::draw::{draw_rect, draw_rect_lines};
+use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
 use juquad::lazy::add_contour;
 use juquad::widgets::anchor::{Direction, Horizontal, Spot};
 use macroquad::prelude::*;
@@ -297,10 +297,20 @@ pub fn render_grid_pos(
             let mut color = if reachable { RAIL } else { UNREACHABLE_RAIL };
             let bottom_right = cell_top_left(i_row, i_column, theme) + top_left;
             let top_left = bottom_right - theme.cell_pad();
+            let center = (bottom_right + top_left ) * 0.5;
+            let center_rect = to_rect(center, Vec2::default());
+            let intersection_rect = add_contour(center_rect, Vec2::splat(theme.rail_width() * 0.5));
+            let gap_rect = add_contour(center_rect, Vec2::splat((theme.rail_width() + theme.rail_gap()) * 0.5));
             let top_right = top_left + vec2(theme.cell_pad(), 0.0);
             let bottom_left = top_left + vec2(0.0, theme.cell_pad());
-            let intersection_rect =
-                Rect::new(top_left.x, top_left.y, theme.cell_pad(), theme.cell_pad());
+            
+            let gap_top_left = vec2(gap_rect.left(), gap_rect.top());
+            let gap_top_right = vec2(gap_rect.right(), gap_rect.top());
+            let gap_bottom_left = vec2(gap_rect.left(), gap_rect.bottom());
+            let gap_bottom_right = vec2(gap_rect.right(), gap_rect.bottom());
+            
+            // let intersection_rect =
+            //     Rect::new(top_left.x, top_left.y, theme.cell_pad(), theme.cell_pad());
             let mut color_border = TRIANGLE_BORDER;
             let animation = if reachable {
                 animations.get_rails()
@@ -325,21 +335,13 @@ pub fn render_grid_pos(
                 }
                 Crossing::VerticalOnTop => {
                     draw_rect(intersection_rect, color);
-                    let top_left = top_left + vec2(-0.5, 0.0);
-                    let bottom_left = bottom_left + vec2(-0.5, 0.0);
-                    let top_right = top_right + vec2(0.5, 0.0);
-                    let bottom_right = bottom_right + vec2(0.5, 0.0);
-                    draw_line_v(top_right, bottom_right, color_border);
-                    draw_line_v(top_left, bottom_left, color_border);
+                    draw_line_thickness(gap_top_right, gap_bottom_right, theme.rail_gap(), color_border);
+                    draw_line_thickness(gap_top_left, gap_bottom_left, theme.rail_gap(), color_border);
                 }
                 Crossing::HorizontalOnTop => {
                     draw_rect(intersection_rect, color);
-                    let top_left = top_left + vec2(0.0, -0.5);
-                    let bottom_left = bottom_left + vec2(0.0, 0.5);
-                    let top_right = top_right + vec2(0.0, -0.5);
-                    let bottom_right = bottom_right + vec2(0.0, 0.5);
-                    draw_line_v(top_right, top_left, color_border);
-                    draw_line_v(bottom_right, bottom_left, color_border);
+                    draw_line_thickness(gap_top_right, gap_top_left, theme.rail_gap(), color_border);
+                    draw_line_thickness(gap_bottom_right, gap_bottom_left, theme.rail_gap(), color_border);
                 }
             }
         }
@@ -424,7 +426,7 @@ pub fn draw_rail_color(
         color = tweak_color(color, variation);
         color_border = tweak_color(color_border, variation);
     }
-    draw_line(start.x, start.y, end.x, end.y, theme.cell_pad(), color);
+    draw_line(start.x, start.y, end.x, end.y, theme.rail_width(), color);
     let direction = (end - start).normalize();
     let border_start = start + direction * theme.cell_pad() * 0.5;
     let leftwards = vec2(direction.y, -direction.x);
@@ -433,20 +435,20 @@ pub fn draw_rail_color(
     let border_end = end - direction * theme.cell_pad() * 0.5;
     let left_border_end = border_end + leftwards * (theme.cell_pad() * 0.5 + 0.5);
     let right_border_end = border_end - leftwards * (theme.cell_pad() * 0.5 + 0.5);
-    draw_line_v(left_border_start, left_border_end, color_border);
-    draw_line_v(right_border_start, right_border_end, color_border);
+    // draw_line_v(left_border_start, left_border_end, color_border);
+    // draw_line_v(right_border_start, right_border_end, color_border);
 
-    if reachable {
-        calculate_and_draw_triangle(
-            theme,
-            color,
-            color_border,
-            start,
-            end - start,
-            direction,
-            leftwards,
-        );
-    }
+    // if reachable {
+    //     calculate_and_draw_triangle(
+    //         theme,
+    //         color,
+    //         color_border,
+    //         start,
+    //         end - start,
+    //         direction,
+    //         leftwards,
+    //     );
+    // }
 }
 
 fn calculate_and_draw_triangle(

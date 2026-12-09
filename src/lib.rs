@@ -55,8 +55,8 @@ pub const DEFAULT_VOLUME: f32 = 0.0;
 pub const TOOLTIP_DELAY: f64 = 2.5;
 
 pub const TRANSPARENT: Color = Color::new(0.0, 0.0, 0.0, 0.0);
-// pub const BACKGROUND: Color = Color::new(0.1, 0.1, 0.1, 1.00);
-pub const BACKGROUND: Color = DARKDARKGRAY;
+pub const BACKGROUND: Color = Color::new(0.1, 0.1, 0.1, 1.00);
+// pub const BACKGROUND: Color = DARKDARKGRAY;
 pub const BACKGROUND_2: Color = color_average_weight(BACKGROUND, GRAY, 0.5);
 pub const PANEL_BACKGROUND: Color = DISABLED_CELL;
 // pub const PANEL_BACKGROUND: Color = LIGHTGRAY;
@@ -76,7 +76,7 @@ pub const SUCCESS_LIGHT: Color = color_average_weight(SUCCESS, WHITE, 0.4);
 // pub const TRIANGLE: Color = color_average_weight(SUCCESS, FAILING, 0.2);
 pub const TRIANGLE: Color = color_average_weight(GRAY, LIGHTGRAY, 0.8);
 pub const TRIANGLE_BORDER: Color = color_average_weight(BLACK, TRIANGLE, 0.25);
-pub const RAIL: Color = TRIANGLE;
+pub const RAIL: Color = Color::from_hex(0xaa71d0);
 pub const RAIL_BORDER: Color = TRIANGLE_BORDER;
 pub const UNREACHABLE_RAIL: Color = FAILING;
 
@@ -142,7 +142,8 @@ pub const DEFAULT_WINDOW_HEIGHT: i32 = width_to_height_default(DEFAULT_WINDOW_WI
 pub const DEFAULT_WINDOW_TITLE: &str = "Loopestry";
 pub const CELL_WIDTH: f32 = 50.0;
 pub const CELL_HEIGHT: f32 = 50.0;
-pub const CELL_PAD: f32 = 5.0;
+pub const CELL_PAD: f32 = 15.0;
+pub const RAIL_WIDTH: f32 = 5.0;
 pub const GRID_PAD: f32 = 30.0;
 
 pub type AnyError = Box<dyn std::error::Error>;
@@ -157,6 +158,7 @@ pub fn new_layout(screen_width: f32, screen_height: f32) -> Layout {
     let font_size = update_scale(FONT_SIZE);
     let grid_pad = update_scale(GRID_PAD);
     let cell_pad = update_scale(CELL_PAD);
+    let rail_width = update_scale(RAIL_WIDTH);
 
     Layout {
         screen_width,
@@ -166,6 +168,7 @@ pub fn new_layout(screen_width: f32, screen_height: f32) -> Layout {
         cell_height: CELL_HEIGHT,
         grid_pad,
         cell_pad,
+        rail_width,
         default_rows: NUM_ROWS,
         default_columns: NUM_COLUMNS,
     }

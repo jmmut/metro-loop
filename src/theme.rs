@@ -42,6 +42,7 @@ pub struct Layout {
     pub cell_height: f32,
     pub grid_pad: f32,
     pub cell_pad: f32,
+    pub rail_width: f32,
     pub default_rows: i32,
     pub default_columns: i32,
 }
@@ -64,6 +65,7 @@ impl Layout {
             cell_height,
             grid_pad: self.grid_pad,
             cell_pad: self.cell_pad,
+            rail_width: self.rail_width,
             default_rows: self.default_rows,
             default_columns: self.default_columns,
         }
@@ -114,6 +116,12 @@ impl Theme {
     }
     pub fn cell_pad(&self) -> f32 {
         self.layout.cell_pad
+    }
+    pub fn rail_width(&self) -> f32 {
+        self.layout.rail_width
+    }
+    pub fn rail_gap(&self) -> f32 {
+        (self.cell_pad() - self.rail_width()) * 0.5
     }
     pub fn default_rows(&self) -> i32 {
         self.layout.default_rows
@@ -373,10 +381,11 @@ mod tests {
                 screen_width: 988.44446,
                 screen_height: 556.0,
                 font_size: 16.0,
-                cell_width: 45.1,
-                cell_height: 45.1,
+                cell_width: 37.9,
+                cell_height: 37.9,
                 grid_pad: 30.0,
-                cell_pad: 5.0,
+                cell_pad: 13.0,
+                rail_width: 5.0,
                 default_rows: 10,
                 default_columns: 11
             }
@@ -395,10 +404,11 @@ mod tests {
                 screen_width: 988.44446,
                 screen_height: 556.0,
                 font_size: 16.0,
-                cell_width: 57.625,
-                cell_height: 57.625,
+                cell_width: 50.625,
+                cell_height: 50.625,
                 grid_pad: 30.0,
-                cell_pad: 5.0,
+                cell_pad: 13.0,
+                rail_width: 5.0,
                 default_rows: 8,
                 default_columns: 9
             }
@@ -417,10 +427,11 @@ mod tests {
                 screen_width: 1976.8889,
                 screen_height: 1112.0,
                 font_size: 24.0,
-                cell_width: 95.45,
-                cell_height: 95.45,
+                cell_width: 84.65,
+                cell_height: 84.65,
                 grid_pad: 45.0,
-                cell_pad: 7.5,
+                cell_pad: 19.5,
+                rail_width: 7.5,
                 default_rows: 10,
                 default_columns: 11
             }

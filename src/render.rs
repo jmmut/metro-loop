@@ -228,8 +228,7 @@ pub fn render_grid_pos(
         let right = top_left_rail_intersection(grid.rows(), i_column, theme);
         draw_line_thickness(left, right, theme.rail_width(), STATIC_RAIL);
     }
-    
-    
+
     // fix markers
     for i_row in 0..grid.rows() {
         for i_column in 0..grid.columns() {
@@ -310,18 +309,21 @@ pub fn render_grid_pos(
             let mut color = if reachable { RAIL } else { UNREACHABLE_RAIL };
             let bottom_right = cell_top_left(i_row, i_column, theme) + top_left;
             let top_left = bottom_right - theme.cell_pad();
-            let center = (bottom_right + top_left ) * 0.5;
+            let center = (bottom_right + top_left) * 0.5;
             let center_rect = to_rect(center, Vec2::default());
             let intersection_rect = add_contour(center_rect, Vec2::splat(theme.rail_width() * 0.5));
-            let gap_rect = add_contour(center_rect, Vec2::splat((theme.rail_width() + theme.rail_gap()) * 0.5));
+            let gap_rect = add_contour(
+                center_rect,
+                Vec2::splat((theme.rail_width() + theme.rail_gap()) * 0.5),
+            );
             let top_right = top_left + vec2(theme.cell_pad(), 0.0);
             let bottom_left = top_left + vec2(0.0, theme.cell_pad());
-            
+
             let gap_top_left = vec2(gap_rect.left(), gap_rect.top());
             let gap_top_right = vec2(gap_rect.right(), gap_rect.top());
             let gap_bottom_left = vec2(gap_rect.left(), gap_rect.bottom());
             let gap_bottom_right = vec2(gap_rect.right(), gap_rect.bottom());
-            
+
             // let intersection_rect =
             //     Rect::new(top_left.x, top_left.y, theme.cell_pad(), theme.cell_pad());
             let mut color_border = RAIL_BORDER;
@@ -335,17 +337,26 @@ pub fn render_grid_pos(
                 color = tweak_color(color, variation);
                 color_border = tweak_color(color_border, variation);
             }
+            let cover = |from, to| {
+                draw_line_thickness(from, to, theme.rail_gap(), color_border);
+            };
             match crossing {
                 Crossing::None => {}
                 Crossing::Single => {
-                    
-                    draw_line_thickness(gap_top_right, gap_bottom_right, theme.rail_gap(), color_border);
-                    draw_line_thickness(gap_top_left, gap_bottom_left, theme.rail_gap(), color_border);
-                    draw_line_thickness(gap_top_right, gap_top_left, theme.rail_gap(), color_border);
-                    draw_line_thickness(gap_bottom_right, gap_bottom_left, theme.rail_gap(), color_border);
+                    if !grid.reachable_rails.get_horiz(i_row, i_column) {
+                        cover(gap_top_right, gap_bottom_right);
+                    }
+                    if !grid.reachable_rails.get_horiz(i_row, i_column - 1) {
+                        cover(gap_top_left, gap_bottom_left);
+                    }
+                    if !grid.reachable_rails.get_vert(i_row, i_column) {
+                        cover(gap_bottom_right, gap_bottom_left);
+                    }
+                    if !grid.reachable_rails.get_vert(i_row - 1, i_column) {
+                        cover(gap_top_right, gap_top_left);
+                    }
                     draw_rect(intersection_rect, color)
-                    
-                },
+                }
                 Crossing::TopLeftToBottomRight => {
                     draw_rect(intersection_rect, color);
                     draw_line_v(top_left, bottom_right, color_border);
@@ -356,13 +367,33 @@ pub fn render_grid_pos(
                 }
                 Crossing::VerticalOnTop => {
                     draw_rect(intersection_rect, color);
-                    draw_line_thickness(gap_top_right, gap_bottom_right, theme.rail_gap(), color_border);
-                    draw_line_thickness(gap_top_left, gap_bottom_left, theme.rail_gap(), color_border);
+                    draw_line_thickness(
+                        gap_top_right,
+                        gap_bottom_right,
+                        theme.rail_gap(),
+                        color_border,
+                    );
+                    draw_line_thickness(
+                        gap_top_left,
+                        gap_bottom_left,
+                        theme.rail_gap(),
+                        color_border,
+                    );
                 }
                 Crossing::HorizontalOnTop => {
                     draw_rect(intersection_rect, color);
-                    draw_line_thickness(gap_top_right, gap_top_left, theme.rail_gap(), color_border);
-                    draw_line_thickness(gap_bottom_right, gap_bottom_left, theme.rail_gap(), color_border);
+                    draw_line_thickness(
+                        gap_top_right,
+                        gap_top_left,
+                        theme.rail_gap(),
+                        color_border,
+                    );
+                    draw_line_thickness(
+                        gap_bottom_right,
+                        gap_bottom_left,
+                        theme.rail_gap(),
+                        color_border,
+                    );
                 }
             }
         }

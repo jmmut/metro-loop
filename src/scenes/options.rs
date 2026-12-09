@@ -1,25 +1,32 @@
 use crate::slider::Slider;
-use crate::theme::{Theme, new_button, new_button_group_direction, render_button, render_text};
+use crate::theme::{
+    Theme, labels_from_theme, new_button, new_button_group_direction, new_text_group,
+    new_text_group_generic, render_button, render_text,
+};
 use crate::{AnyError, BACKGROUND, NextStage, PANEL_BACKGROUND, STYLE, TEXT_STYLE, new_layout};
 use juquad::draw::draw_rect;
+use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::Widget;
-use juquad::widgets::anchor::Anchor;
+use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button_group;
+use juquad::widgets::button_group::LabelGroup;
 use juquad::widgets::text::TextRect;
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::math::Rect;
-use macroquad::prelude::{Vec2, clear_background, next_frame, screen_height, screen_width, vec2};
+use macroquad::prelude::{
+    TextDimensions, Vec2, clear_background, next_frame, screen_height, screen_width, vec2,
+};
 use std::ops::{Add, Sub};
 
 pub async fn options(theme: &mut Theme) -> Result<NextStage, AnyError> {
     let mut screen = vec2(screen_width(), screen_height());
-    let (mut title, mut volume) = change_volume(theme, vec2(0.0, 0.0));
+    let mut volume = change_volume(theme, vec2(0.0, 0.0));
     loop {
         let new_screen = vec2(screen_width(), screen_height());
         if new_screen != screen {
             screen = new_screen;
             theme.layout = new_layout(screen.x, screen.y);
-            (title, volume) = change_volume(theme, vec2(0.0, 0.0));
+            volume = change_volume(theme, vec2(0.0, 0.0));
         }
         let panel = Rect::new(
             theme.grid_pad(),
@@ -31,15 +38,39 @@ pub async fn options(theme: &mut Theme) -> Result<NextStage, AnyError> {
         clear_background(BACKGROUND);
         draw_rect(panel, PANEL_BACKGROUND);
 
-        let mut point = vec2(panel.center().x, panel.y + theme.button_margin());
-        for f in [change_font_ui, change_rows, change_columns] {
-            point = f(theme, point);
-            point += vec2(0.0, theme.button_margin());
-        }
-        point = interact_volume(&mut title, &mut volume, theme, point);
-        point += vec2(0.0, theme.button_margin());
+        let point = vec2(panel.center().x, panel.y + theme.button_margin());
+
+        let current = theme.font_size();
+        let font_size_str = format!("font size: {}", current);
+        let current = theme.preferred_rows();
+        let rows_str = format!("Rows in procedural levels: {}", current);
+        let current = theme.preferred_columns();
+        let columns_str = format!("Columns in procedural levels: {}", current);
+        let current = theme.volume();
+        let volume_str = if stopped(current) {
+            "Audio volume: stopped".to_string()
+        } else {
+            format!("Audio volume: {:.2}", current)
+        };
+        let group = new_text_group_generic(
+            Anchor::top_right_v(point),
+            theme,
+            LabelGroup {
+                alignment: Horizontal::Right,
+                margin: theme.cell_pad(),
+                ..labels_from_theme(theme)
+            },
+        );
+        let [font_size_text, rows_text, columns_text, volume_text] =
+            group.create([font_size_str, rows_str, columns_str, volume_str]);
+
+        change_font_ui(theme, &font_size_text);
+        change_rows(theme, &rows_text);
+        change_columns(theme, &columns_text);
+        interact_volume(&mut volume, theme, volume_text);
 
         let anchor_point = vec2(panel.center().x, panel.bottom() - theme.button_margin());
+
         let mut back = new_button("MENU", Anchor::bottom_center_v(anchor_point), theme);
         if is_key_pressed(KeyCode::Escape) || back.interact().is_clicked() {
             return Ok(NextStage::MainMenu);
@@ -49,30 +80,41 @@ pub async fn options(theme: &mut Theme) -> Result<NextStage, AnyError> {
     }
 }
 
-fn change_font_ui(theme: &mut Theme, anchor_point: Vec2) -> Vec2 {
-    let current = theme.font_size();
-    let text = format!("font size: {}", current);
-    let (new, new_anchor_point) = inc_dec(theme, anchor_point, text, current, 1.0);
-    *theme.font_size_mut() = new;
-    new_anchor_point
+fn stopped(value: f32) -> bool {
+    value < 0.001
 }
-fn change_rows(theme: &mut Theme, anchor_point: Vec2) -> Vec2 {
+// fn measure_texts(texts: impl Iterator<Item = String>, theme: &Theme) -> Vec<(String, TextDimensions)> {
+//     let font = Some(&theme.resources.font);
+//     let font_size = theme.font_size();
+//     let reference_size = mq_measure_text("Odp", font, font_size as u16, 1.0);
+//     let reference_height = reference_size.height;
+//     let mut result = Vec::new();
+//     for text in texts {
+//         let text_dimensions = mq_measure_text(&text, font, font_size as u16, 1.0);
+//         result.push((text, text_dimensions))
+//     }
+//     result
+// }
+fn change_font_ui(theme: &mut Theme, text_rect: &TextRect) {
+    let current = theme.font_size();
+    let new = inc_dec(theme, text_rect, current, 1.0);
+    *theme.font_size_mut() = new;
+}
+fn change_rows(theme: &mut Theme, text_rect: &TextRect) {
     let current = theme.preferred_rows();
     let text = format!("Rows in procedural levels: {}", current);
-    let (value, new_anchor_point) = inc_dec(theme, anchor_point, text, current, 1);
-    let new = value.clamp(4, 50);
+    let new = inc_dec(theme, text_rect, current, 1);
+    let new = new.clamp(4, 50);
     *theme.preferred_rows_mut() = new;
-    new_anchor_point
 }
-fn change_columns(theme: &mut Theme, anchor_point: Vec2) -> Vec2 {
+fn change_columns(theme: &mut Theme, text_rect: &TextRect) {
     let current = theme.preferred_columns();
     let text = format!("Columns in procedural levels: {}", current);
-    let (new, new_anchor_point) = inc_dec(theme, anchor_point, text, current, 1);
+    let new = inc_dec(theme, text_rect, current, 1);
     let new = new.clamp(3, 51);
     *theme.preferred_columns_mut() = new;
-    new_anchor_point
 }
-fn change_volume(theme: &mut Theme, anchor_point: Vec2) -> (TextRect, Slider) {
+fn change_volume(theme: &mut Theme, anchor_point: Vec2) -> Slider {
     let current = theme.volume();
     let text = format!("Audio volume: {:.2}", current);
 
@@ -82,17 +124,11 @@ fn change_volume(theme: &mut Theme, anchor_point: Vec2) -> (TextRect, Slider) {
 
     let anchor = Anchor::top_left_v(anchor_point + half_pad);
     let slider = Slider::new(0.0, 1.0, current, anchor.get_rect(title.rect().size()));
-    (title, slider)
+    slider
 }
 
-fn interact_volume(
-    title: &mut TextRect,
-    slider: &mut Slider,
-    theme: &mut Theme,
-    anchor_point: Vec2,
-) -> Vec2 {
-    let half_pad = vec2(theme.cell_pad() * 0.5, 0.0);
-    let anchor = Anchor::top_left_v(anchor_point + half_pad);
+fn interact_volume(slider: &mut Slider, theme: &mut Theme, text_rect: TextRect) {
+    let anchor = Anchor::rightwards(text_rect.rect(), Vertical::Center, theme.cell_pad());
     slider.reanchor(anchor);
     let new = slider.interact();
     slider.render(&STYLE);
@@ -100,14 +136,6 @@ fn interact_volume(
     let new = new.clamp(0.0, 1.0);
     let current = theme.volume();
     theme.set_volume(new);
-    fn stopped(value: f32) -> bool {
-        value < 0.001
-    }
-    let text = if stopped(current) {
-        "Audio volume: stopped".to_string()
-    } else {
-        format!("Audio volume: {:.2}", new)
-    };
     if stopped(current) != stopped(new) {
         if stopped(new) {
             theme.resources.sounds.stop_background();
@@ -115,26 +143,18 @@ fn interact_volume(
             theme.resources.sounds.play_background();
         }
     }
-    let anchor = Anchor::top_right_v(anchor_point - half_pad);
-    *title = theme.new_text(&text, anchor);
-    render_text(&title, &TEXT_STYLE);
-
-    anchor_point + vec2(0.0, slider.rect().h)
+    render_text(&text_rect, &TEXT_STYLE);
 }
 
 fn inc_dec<T: Add<Output = T> + Sub<Output = T>>(
     theme: &Theme,
-    anchor_point: Vec2,
-    text: String,
+    title: &TextRect,
     mut value: T,
     change: T,
-) -> (T, Vec2) {
+) -> T {
     let half_pad = vec2(theme.cell_pad() * 0.5, 0.0);
 
-    let anchor = Anchor::top_right_v(anchor_point - half_pad);
-    let title = theme.new_text(&text, anchor);
-
-    let anchor = Anchor::top_left_v(anchor_point + half_pad);
+    let anchor = Anchor::rightwards(title.rect(), Vertical::Center, theme.cell_pad());
     let labels = new_button_group_direction(anchor, theme, button_group::Direction::Right);
     let [mut decrease, mut increase] = labels.create(["-", "+"]);
 
@@ -146,5 +166,5 @@ fn inc_dec<T: Add<Output = T> + Sub<Output = T>>(
     render_text(&title, &TEXT_STYLE);
     render_button(&increase);
     render_button(&decrease);
-    (value, anchor_point + vec2(0.0, increase.rect().h))
+    value
 }

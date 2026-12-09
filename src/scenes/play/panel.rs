@@ -363,6 +363,7 @@ impl SatisfactionPanel {
                 theme,
                 LabelGroup {
                     alignment: Horizontal::Left,
+                    margin: theme.cell_pad(),
                     ..labels_from_theme(theme)
                 },
             );

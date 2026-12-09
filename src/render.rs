@@ -217,6 +217,19 @@ pub fn render_grid_pos(
     animations: &Animations,
     top_left: PositionInPixels2d,
 ) {
+    // base rail grid
+    for i_row in 0..=grid.rows() {
+        let left = top_left_rail_intersection(i_row, 0, theme);
+        let right = top_left_rail_intersection(i_row, grid.columns(), theme);
+        draw_line_thickness(left, right, theme.rail_width(), STATIC_RAIL);
+    }
+    for i_column in 0..=grid.columns() {
+        let left = top_left_rail_intersection(0, i_column, theme);
+        let right = top_left_rail_intersection(grid.rows(), i_column, theme);
+        draw_line_thickness(left, right, theme.rail_width(), STATIC_RAIL);
+    }
+    
+    
     // fix markers
     for i_row in 0..grid.rows() {
         for i_column in 0..grid.columns() {
@@ -311,7 +324,7 @@ pub fn render_grid_pos(
             
             // let intersection_rect =
             //     Rect::new(top_left.x, top_left.y, theme.cell_pad(), theme.cell_pad());
-            let mut color_border = TRIANGLE_BORDER;
+            let mut color_border = RAIL_BORDER;
             let animation = if reachable {
                 animations.get_rails()
             } else {
@@ -324,7 +337,15 @@ pub fn render_grid_pos(
             }
             match crossing {
                 Crossing::None => {}
-                Crossing::Single => draw_rect(intersection_rect, color),
+                Crossing::Single => {
+                    
+                    draw_line_thickness(gap_top_right, gap_bottom_right, theme.rail_gap(), color_border);
+                    draw_line_thickness(gap_top_left, gap_bottom_left, theme.rail_gap(), color_border);
+                    draw_line_thickness(gap_top_right, gap_top_left, theme.rail_gap(), color_border);
+                    draw_line_thickness(gap_bottom_right, gap_bottom_left, theme.rail_gap(), color_border);
+                    draw_rect(intersection_rect, color)
+                    
+                },
                 Crossing::TopLeftToBottomRight => {
                     draw_rect(intersection_rect, color);
                     draw_line_v(top_left, bottom_right, color_border);
@@ -420,7 +441,7 @@ pub fn draw_rail_color(
     mut color: Color,
     animation: &Animation,
 ) {
-    let mut color_border = TRIANGLE_BORDER;
+    let mut color_border = RAIL_BORDER;
     if animation.is_enabled() {
         let variation = animation.get_variation() * RAIL_VARIATION;
         color = tweak_color(color, variation);
@@ -435,8 +456,8 @@ pub fn draw_rail_color(
     let border_end = end - direction * theme.cell_pad() * 0.5;
     let left_border_end = border_end + leftwards * (theme.cell_pad() * 0.5 + 0.5);
     let right_border_end = border_end - leftwards * (theme.cell_pad() * 0.5 + 0.5);
-    // draw_line_v(left_border_start, left_border_end, color_border);
-    // draw_line_v(right_border_start, right_border_end, color_border);
+    // draw_line_thickness(left_border_start, left_border_end, theme.rail_gap() * 0.5, color_border);
+    // draw_line_thickness(right_border_start, right_border_end, theme.rail_gap() * 0.5, color_border);
 
     // if reachable {
     //     calculate_and_draw_triangle(

@@ -729,22 +729,26 @@ pub fn draw_station(
 ) {
     let arrow_smaller_than_cell_pad = 0.8;
     let half_width: f32 = theme.cell_pad() * 0.5 * arrow_smaller_than_cell_pad;
-    let forward = half_width * 0.75;
+    let forward_1 = half_width * 0.6; // 1 = 45 degrees, 0.5 = 67.5
+    let forward_2 = half_width * 0.4; // horizontal thick of arrows
+    let forward_3 = half_width * 0.6; // horizontal thick of gaps
     let end = start + length;
     let mid = (start + end) * 0.5;
     let mut diff = (end - start).normalize();
     let to_left = vec2(diff.y, -diff.x);
     let left = mid + to_left * half_width;
     let right = mid - to_left * half_width;
-    let outer_left = left + diff * forward;
-    let outer_right = right + diff * forward;
-    let tip = mid + diff * forward;
-    let outer_tip = mid + diff * forward * 2.0;
-    let how_many = if is_root { 4.0 } else { 2.0 };
-    let corner_left_back = left - how_many * forward * diff;
-    let corner_left_front = left + how_many * forward * diff;
-    let corner_right_back = right - how_many * forward * diff;
-    let corner_right_front = right + how_many * forward * diff;
+    let outer_left = left + diff * forward_2;
+    let outer_right = right + diff * forward_2;
+    let tip = mid + diff * forward_1;
+    let outer_tip = mid + diff * (forward_1 + forward_2);
+    let how_many = if is_root { 2.0 } else { 1.0 };
+    let total_forward = (forward_1 + forward_2 + (how_many - 1.0) * (forward_3 + forward_2)) * diff; // f1 + f2 o f1 + f2 + f3 +f2
+    let total_backward = how_many * (forward_2 + forward_3) * diff;
+    let corner_left_back = left - total_backward;
+    let corner_left_front = left + total_forward;
+    let corner_right_back = right - total_backward;
+    let corner_right_front = right + total_forward;
     let no_size = Vec2::default();
     let rect = to_rect(corner_left_back, no_size)
         .combine_with(to_rect(corner_left_front, no_size))
@@ -763,8 +767,8 @@ pub fn draw_station(
     let points_for_triangles = [outer_left, left, outer_tip, tip, outer_right, right];
     let points_for_lines = [tip, left, outer_left, outer_tip, outer_right, right, tip];
 
-    let offset_point = |point: Vec2| -> Vec2 { point + diff * forward * 2.0 };
-    let de_offset_point = |point: Vec2| -> Vec2 { point - diff * forward * 2.0 };
+    let offset_point = |point: Vec2| -> Vec2 { point + diff * (forward_3 + forward_2) };
+    let de_offset_point = |point: Vec2| -> Vec2 { point - diff * (forward_3 + forward_2) };
 
     draw_lines(&points_for_lines, color_border);
     draw_triangles(&points_for_triangles, color);

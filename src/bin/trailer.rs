@@ -4,8 +4,8 @@ use macroquad::color::{GRAY, GREEN, MAGENTA, WHITE};
 use macroquad::math::{Rect, vec2};
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
-    Conf, KeyCode, Vec2, clear_background, is_key_pressed, load_ttf_font_from_bytes,
-    next_frame, screen_height, screen_width,
+    Conf, KeyCode, Vec2, clear_background, is_key_pressed, load_ttf_font_from_bytes, next_frame,
+    screen_height, screen_width,
 };
 use macroquad::rand::srand;
 use metro_loop::level_history::GameTrack;
@@ -14,9 +14,8 @@ use metro_loop::scenes::loading_screen::Resources;
 use metro_loop::sound::Sounds;
 use metro_loop::theme::{Preferences, Theme};
 use metro_loop::{
-    AnyError, BACKGROUND, DEFAULT_WINDOW_TITLE,
-    DISABLED_CELL,
-    color_average_weight, new_layout, width_to_height_default,
+    AnyError, BACKGROUND, DEFAULT_WINDOW_TITLE, DISABLED_CELL, color_average_weight, new_layout,
+    width_to_height_default,
 };
 
 const ANIMATION_PERIOD: f32 = 5.0;

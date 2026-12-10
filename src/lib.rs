@@ -55,7 +55,8 @@ pub const DEFAULT_VOLUME: f32 = 0.0;
 pub const TOOLTIP_DELAY: f64 = 2.5;
 
 pub const TRANSPARENT: Color = Color::new(0.0, 0.0, 0.0, 0.0);
-pub const BACKGROUND: Color = Color::new(0.1, 0.1, 0.1, 1.00);
+pub const BACKGROUND: Color = BLACK;
+// pub const BACKGROUND: Color = Color::new(0.1, 0.1, 0.1, 1.00);
 // pub const BACKGROUND: Color = DARKDARKGRAY;
 pub const BACKGROUND_2: Color = color_average_weight(BACKGROUND, GRAY, 0.5);
 pub const PANEL_BACKGROUND: Color = DISABLED_CELL;
@@ -76,7 +77,7 @@ pub const SUCCESS_LIGHT: Color = color_average_weight(SUCCESS, WHITE, 0.4);
 // pub const TRIANGLE: Color = color_average_weight(SUCCESS, FAILING, 0.2);
 pub const TRIANGLE: Color = color_average_weight(GRAY, LIGHTGRAY, 0.8);
 pub const TRIANGLE_BORDER: Color = color_average_weight(BACKGROUND, TRIANGLE, 0.25);
-pub const STATIC_RAIL: Color = WHITE; // or white?
+pub const STATIC_RAIL: Color = WHITE;
 pub const STATIC_RAIL_BORDER: Color = color_average_weight(STATIC_RAIL, BACKGROUND, 0.5);
 pub const RAIL: Color = Color::from_hex(0xAB73D1); // violet
 pub const RAIL_BORDER: Color = BACKGROUND;
@@ -132,6 +133,17 @@ pub const TEXT_STYLE: StateStyle = StateStyle {
     border_color: GRAY,
 };
 
+pub const NEGATIVE_TEXT_STYLE: StateStyle = StateStyle {
+    bg_color: STATIC_RAIL,
+    text_color: BACKGROUND,
+    border_color: TRANSPARENT,
+};
+pub const BACKGROUND_TEXT_STYLE: StateStyle = StateStyle {
+    bg_color: BACKGROUND,
+    text_color: STATIC_RAIL,
+    border_color: TRANSPARENT,
+};
+
 pub const NUM_ROWS: i32 = 10;
 pub const NUM_COLUMNS: i32 = 11;
 pub const MAX_CELLS_COEF: f32 = 0.5;
@@ -147,7 +159,7 @@ pub const CELL_WIDTH: f32 = 50.0;
 pub const CELL_HEIGHT: f32 = 50.0;
 pub const CELL_PAD: f32 = 15.0;
 pub const RAIL_WIDTH: f32 = 5.0;
-pub const GRID_PAD: f32 = 30.0;
+pub const GRID_PAD: f32 = 60.0;
 
 pub type AnyError = Box<dyn std::error::Error>;
 

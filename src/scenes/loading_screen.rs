@@ -22,9 +22,21 @@ use std::future::Future;
 
 pub struct Resources {
     pub sounds: Sounds,
-    pub font: Font,
+    pub title_font: Font,
+    pub text_font: Font,
     pub levels: Levels,
     // textures
+}
+impl Resources {
+    pub fn button_font(&self) -> &Font {
+        &self.title_font
+    }
+    pub fn title_font(&self) -> &Font {
+        &self.title_font
+    }
+    pub fn text_font(&self) -> &Font {
+        &self.text_font
+    }
 }
 
 trait ResourceLoaderTrait {
@@ -45,11 +57,13 @@ impl<SoundLoader> TryFrom<Loading<SoundLoader>> for Resources {
         match value {
             Loading {
                 sounds: LoadingSounds::Loaded(sounds),
-                font: Some(font),
+                title_font: Some(title_font),
+                text_font: Some(text_font),
                 levels: Some(levels),
             } => Ok(Resources {
                 sounds,
-                font,
+                title_font,
+                text_font,
                 levels,
             }),
             _ => Err(format!(
@@ -71,7 +85,8 @@ impl Drop for Resources {
 
 struct Loading<SoundLoader> {
     pub sounds: LoadingSounds<SoundLoader>,
-    pub font: Option<Font>,
+    pub title_font: Option<Font>,
+    pub text_font: Option<Font>,
     pub levels: Option<Levels>,
 }
 impl<S> Debug for Loading<S> {
@@ -191,12 +206,14 @@ pub async fn loading_screen(sound_enabled: bool) -> Result<Theme, AnyError> {
     let layout = new_layout(sw, sh);
     let preferences = Preferences::new();
     let total_progress = loading_sounds.get_total_to_load()
-        + 1 // font
+        + 1 // title font
+        + 1 // text font
         + 1 // levels
         ;
     let mut loading = Loading {
         sounds: loading_sounds,
-        font: None,
+        title_font: None,
+        text_font: None,
         levels: None,
     };
     let mut progress = 0;
@@ -222,11 +239,21 @@ pub async fn loading_screen(sound_enabled: bool) -> Result<Theme, AnyError> {
             } else {
                 stage_progress = sound_progress.loaded;
             }
-        } else if loading.font.is_none() {
+        } else if loading.title_font.is_none() {
+            let font_bytes = include_bytes!("../../assets/fonts/lemon_milk/LEMONMILK-Bold.otf");
+            let font = load_ttf_font_from_bytes(font_bytes).unwrap();
+            loading.title_font = Some(font);
+            progress += 1;
+        } else if loading.text_font.is_none() {
             let font_bytes = include_bytes!("../../assets/fonts/TitilliumWeb-SemiBold.ttf");
             let font = load_ttf_font_from_bytes(font_bytes).unwrap();
-            loading.font = Some(font);
+            loading.text_font = Some(font);
             progress += 1;
+        // } else if loading.italic_font.is_none() {
+        //     let font_bytes = include_bytes!("../../assets/fonts/bungee/Bungee-Regular.ttf");
+        //     let font = load_ttf_font_from_bytes(font_bytes).unwrap();
+        //     loading.text_font = Some(font);
+        //     progress += 1;
         } else if loading.levels.is_none() {
             loading.levels = Some(Levels::build()?);
             progress += 1;

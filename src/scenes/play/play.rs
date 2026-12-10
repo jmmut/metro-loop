@@ -10,28 +10,33 @@ use crate::logic::rails::Rails;
 use crate::render::{
     Animations, cell_top_left_coord, draw_line_thickness, draw_user_cell_constraint,
     draw_user_rail_constraints, render_cells, render_constraints, render_grid,
+    top_left_rail_intersection,
 };
 use crate::scenes::play::panel::Panel;
 use crate::theme::{Theme, new_text, render_text, render_tooltip};
 use crate::{
-    AnyError, BACKGROUND, BACKGROUND_2, CACHE_TEXTURE, DEFAULT_SHOW_SOLUTION, MAX_CELLS_COEF,
-    NextStage, SHOW_FPS, SHOW_SLIDER, STEP_GENERATION, STYLE, TEXT_STYLE, TOOLTIP_DELAY, TRIANGLE,
-    new_layout_v,
+    AnyError, BACKGROUND, BACKGROUND_2, BACKGROUND_TEXT_STYLE, CACHE_TEXTURE,
+    DEFAULT_SHOW_SOLUTION, MAX_CELLS_COEF, NEGATIVE_TEXT_STYLE, NextStage, SHOW_FPS, SHOW_SLIDER,
+    STATIC_RAIL, STEP_GENERATION, STYLE, TEXT_STYLE, TOOLTIP_DELAY, TRIANGLE, new_layout_v,
 };
 use juquad::PositionInPixels2d;
+use juquad::lazy::text::mq_measure_text;
 use juquad::lazy::{Interactable, Renderable, WidgetTrait, set_positions};
+use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Direction, Horizontal, Sense};
+use juquad::widgets::text::{MeasureText, TextRect};
 use macroquad::camera::{Camera2D, set_camera, set_default_camera};
 use macroquad::color::{Color, WHITE};
 use macroquad::input::{
     KeyCode, MouseButton, is_key_pressed, is_mouse_button_down, is_mouse_button_pressed,
     is_mouse_button_released, mouse_position,
 };
-use macroquad::math::{IVec2, Vec2, ivec2, vec2};
+use macroquad::math::{IVec2, Rect, Vec2, ivec2, vec2};
 use macroquad::miniquad::FilterMode;
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
-    RenderTarget, clear_background, draw_texture, get_fps, next_frame, screen_height, screen_width,
+    Font, RenderTarget, clear_background, draw_texture, draw_triangle, get_fps, next_frame,
+    screen_height, screen_width,
 };
 use macroquad::rand::rand;
 
@@ -317,7 +322,92 @@ fn refresh_static_texture(
         clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
     }
     panel.render_static(theme);
+    render_title(theme, state);
     render_grid_and_constraints(&theme, &state, animations);
+}
+
+fn render_title(theme: &Theme, state: &State) {
+    let grid_top_left = top_left_rail_intersection(0, 0, theme);
+    let tab_start = grid_top_left + vec2(theme.rail_width(), 0.0);
+    let anchor = Anchor::bottom_left_v(tab_start);
+    let text_rect = new_text_pad(
+        &state.game_track.get_title(),
+        anchor,
+        theme.font_size() * 1.25,
+        Some(&theme.resources.title_font()),
+        vec2(0.5, 0.5),
+        mq_measure_text,
+    );
+    render_text(&text_rect, &NEGATIVE_TEXT_STYLE);
+    let rect = text_rect.rect();
+    let corner_size = rect.h * 0.2;
+    draw_triangle(
+        rect.point(),
+        rect.point() + vec2(0.0, corner_size),
+        rect.point() + vec2(corner_size, 0.0),
+        BACKGROUND,
+    );
+    let right_corner = vec2(rect.right(), rect.bottom());
+    let right_corner_end = right_corner + vec2(rect.h * 2.5 / 4.0, 0.0);
+    draw_triangle(
+        right_corner,
+        right_corner - vec2(0.0, rect.h),
+        right_corner_end,
+        STATIC_RAIL,
+    );
+
+    // subtitle
+    let grid = &state.game_track.get_current().initial_grid;
+    // let grid_bottom_right = top_left_rail_intersection(grid.rows(), grid.columns(), theme);
+    let anchor = Anchor::bottom_left_v(right_corner_end);
+    let text_rect = new_text_pad(
+        &state.game_track.get_subtitle(),
+        anchor,
+        theme.font_size() * 1.0,
+        Some(&theme.resources.text_font()),
+        vec2(0.5, 0.5),
+        mq_measure_text,
+    );
+    render_text(&text_rect, &BACKGROUND_TEXT_STYLE);
+}
+
+/// pad will be multiplied by the reference height, e.g. pad can be (1, 0.75)
+pub fn new_text_pad(
+    text: &str,
+    position_pixels: Anchor,
+    font_size: f32,
+    font: Option<&Font>,
+    pad: Vec2,
+    measure_text: MeasureText,
+) -> TextRect {
+    // font_size doesn't seem to be in pixels across fonts
+    let reference_size = measure_text("Odp", font, font_size as u16, 1.0);
+    let reference_height = reference_size.height;
+    let pad = reference_height * pad;
+    let text_dimensions = measure_text(text, font, font_size as u16, 1.0);
+
+    let size = Vec2::new(
+        (text_dimensions.width + pad.x * 2.0).round(),
+        (reference_height + pad.y * 2.0).round(),
+    );
+    let top_left = position_pixels.get_top_left_pixel(size);
+
+    let rect = Rect::new(top_left.x, top_left.y, size.x, size.y);
+    TextRect {
+        text: text.to_string(),
+        rect,
+        font_size,
+        font: if let Some(font) = font {
+            Some(font.clone())
+        } else {
+            None
+        },
+        pad,
+        offset_y: text_dimensions.offset_y,
+        text_width: text_dimensions.width,
+        text_height: text_dimensions.height,
+        reference_height,
+    }
 }
 
 fn handle_cells_clicked(

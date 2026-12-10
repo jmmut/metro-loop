@@ -215,7 +215,7 @@ pub fn new_button(text: &str, anchor: Anchor, theme: &Theme) -> Button {
     text_rect.into()
 }
 pub fn new_button_min_size(text: &str, anchor: Anchor, theme: &Theme, width: f32) -> Button {
-    let font = Some(&theme.resources.font);
+    let font = Some(theme.resources.button_font());
     let font_size = theme.font_size();
     let reference_size = mq_measure_text("Odp", font, font_size as u16, 1.0);
     let reference_height = reference_size.height;
@@ -235,7 +235,7 @@ pub fn new_button_min_size(text: &str, anchor: Anchor, theme: &Theme, width: f32
         text: text.to_string(),
         rect,
         font_size,
-        font: Some(theme.resources.font.clone()),
+        font: Some(theme.resources.button_font().clone()),
         pad,
         offset_y: text_dimensions.offset_y,
         text_width: text_dimensions.width,
@@ -254,7 +254,7 @@ pub fn new_imm_button(text: &str, anchor: Anchor, theme: &Theme) -> (Rect, Inter
 pub fn labels_from_theme(theme: &Theme) -> LabelGroup {
     LabelGroup {
         font_size: 1.0,
-        font: Some(theme.resources.font.clone()),
+        font: Some(theme.resources.text_font().clone()),
         alignment: Horizontal::Center,
         direction: Direction::Bottom,
         anchor: Default::default(),
@@ -321,7 +321,7 @@ pub fn new_text(text: &str, anchor: Anchor, size_coef: f32, theme: &Theme) -> Te
         anchor,
         size_coef,
         &theme.layout,
-        Some(&theme.resources.font),
+        Some(&theme.resources.text_font()),
     )
 }
 pub fn new_text_unloaded(text: &str, anchor: Anchor, size_coef: f32, layout: &Layout) -> TextRect {
@@ -346,7 +346,7 @@ fn new_text_internal(
 pub fn new_text_group(anchor: Anchor, theme: &Theme) -> LabelGroup {
     LabelGroup::new_with_font(
         theme.font_size(),
-        Some(theme.resources.font.clone()),
+        Some(theme.resources.text_font().clone()),
         anchor,
     )
 }

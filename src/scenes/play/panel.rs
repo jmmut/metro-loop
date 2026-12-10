@@ -48,10 +48,10 @@ impl Panel {
         let button_margin_v = Vec2::splat(theme.button_margin());
         let _half_pad = vec2(theme.cell_pad() * 0.5, 0.0);
 
-        let level_name = game_track.current.to_string();
+        let level_name = game_track.get_title();
         let anchor_name = Anchor::from_top(panel_rect, Horizontal::Center, button_margin_v);
         let level_title = new_text(&level_name, anchor_name, 1.0, theme);
-        let level_subtitle = Tooltip::Hidden(game_track.get_current().subtitle.to_string());
+        let level_subtitle = Tooltip::Hidden(game_track.get_subtitle());
 
         // let anchor = Anchor::leftwards(level_title.rect(), Vertical::Center, _half_pad.x);
         let anchor = Anchor::leftwards(level_title.rect(), Vertical::Center, theme.cell_pad());

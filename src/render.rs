@@ -228,6 +228,14 @@ pub fn render_grid_pos(
         let right = top_left_rail_intersection(grid.rows(), i_column, theme);
         draw_line_thickness(left, right, theme.rail_width(), STATIC_RAIL);
     }
+    let center = top_left_rail_intersection(0, 0, theme);
+    draw_diamond(center, theme.rail_width());
+    let center = top_left_rail_intersection(0, grid.columns(), theme);
+    draw_diamond(center, theme.rail_width());
+    let center = top_left_rail_intersection(grid.rows(), 0, theme);
+    draw_diamond(center, theme.rail_width());
+    let center = top_left_rail_intersection(grid.rows(), grid.columns(), theme);
+    draw_diamond(center, theme.rail_width());
 
     // fix markers
     for i_row in 0..grid.rows() {
@@ -297,6 +305,17 @@ pub fn render_grid_pos(
             draw_intersection(grid, theme, animations, top_left, i_row, i_column);
         }
     }
+}
+
+fn draw_diamond(center: Vec2, diameter: f32) {
+    let rect = add_contour(
+        to_rect(center, Vec2::default()),
+        Vec2::splat(diameter * 0.5),
+    );
+    let top = vec2(center.x, rect.top());
+    let bottom = vec2(center.x, rect.bottom());
+    draw_triangle(top, bottom, vec2(rect.right(), center.y), STATIC_RAIL);
+    draw_triangle(top, bottom, vec2(rect.left(), center.y), STATIC_RAIL);
 }
 
 fn draw_intersection(
@@ -895,7 +914,7 @@ fn render_user_rail_blockade(
     );
 }
 
-fn top_left_rail_intersection(i_row: i32, i_column: i32, theme: &Theme) -> Vec2 {
+pub fn top_left_rail_intersection(i_row: i32, i_column: i32, theme: &Theme) -> Vec2 {
     cell_top_left(i_row, i_column, theme) - theme.cell_pad() * 0.5
 }
 

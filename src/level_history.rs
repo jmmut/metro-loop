@@ -185,6 +185,12 @@ impl GameTrack {
             false
         }
     }
+    pub fn get_title(&self) -> String {
+        self.current.to_string()
+    }
+    pub fn get_subtitle(&self) -> String {
+        self.get_current().subtitle.clone()
+    }
 }
 
 pub async fn generate_procedural(visualize: bool, theme: &Theme) -> Level {
@@ -219,10 +225,10 @@ impl Display for CurrentGame {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
             CurrentGame::Campaign { section, level } => {
-                write!(f, "Level {} - {}", section, level)
+                write!(f, "LVL {} // {}", section, level)
             }
             CurrentGame::Procedural => {
-                write!(f, "Randomly generated")
+                write!(f, "RANDOMLY GENERATED")
             }
         }
     }

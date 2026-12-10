@@ -43,7 +43,8 @@ pub async fn help(global_theme: &mut Theme) -> Result<NextStage, AnyError> {
     let theme = &mut Theme {
         resources: Resources {
             sounds: Sounds::new(Vec::new()),
-            font: global_theme.resources.font.clone(),
+            text_font: global_theme.resources.text_font.clone(),
+            title_font: global_theme.resources.title_font.clone(),
             levels: Levels {
                 sections: Vec::new(),
             },

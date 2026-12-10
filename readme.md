@@ -43,6 +43,17 @@ If that fails, you might need some system packages. If you're on linux, see how 
   - [ ] better sound balance. Higher music, lower effects.
 - [ ] center grid and panel on extreme aspect ratios
 
+### Acid reskin
+
+- [ ] main menu
+- [/] play
+  - [/] grid
+    - [ ] active blocks bands
+  - [ ] buttons
+  - [ ] satisfaction (blocked by ebi)
+- [ ] level selection (blocked by ebi)
+- [ ] help
+
 ### Minor
 
 - [/] Select difficulty (should have easy/medium/hard?)

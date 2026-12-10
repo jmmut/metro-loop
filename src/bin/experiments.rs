@@ -1,23 +1,31 @@
+use juquad::draw::draw_rect;
 use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::text::TextRect;
-use macroquad::color::{BLACK, GRAY};
+use macroquad::color::{BLACK, GRAY, WHITE};
+use macroquad::Error;
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::math::Rect;
-use macroquad::prelude::{Conf, clear_background, next_frame};
+use macroquad::prelude::{clear_background, next_frame, Conf, Material, MaterialParams, PipelineParams, UniformDesc, UniformType, load_material, ShaderSource, gl_use_material, screen_height, vec2, screen_width};
 use metro_loop::slider::Slider;
-use metro_loop::{
-    AnyError, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, STYLE,
-};
+use metro_loop::{AnyError, AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, STYLE};
+
+pub const TIME_NAME: &str= "time";
+
+const VERTEX: &'static str = include_str!("../shaders/vertex.glsl");
+const FRAGMENT: &'static str = include_str!("../shaders/fragment.glsl");
+
 
 #[macroquad::main(window_conf)]
-async fn main() -> Result<(), AnyError> {
+async fn main() -> AnyResult<()> {
     let mut current = 0.5;
     let rect = Rect::new(50.0, 20.0, 50.0, 15.0);
     let mut slider = Slider::new(0.0, 1.0, current, rect);
+    let material = init_shader()?;
     loop {
         if is_key_pressed(KeyCode::Escape) {
             break;
         }
+        let screen = vec2(screen_width(), screen_height());
         clear_background(GRAY);
         current = slider.interact();
         slider.render(&STYLE);
@@ -25,6 +33,11 @@ async fn main() -> Result<(), AnyError> {
         let anchor = Anchor::below(rect, Horizontal::Left, 10.0);
         TextRect::new(&format!("value: {}", current), anchor, 16.0).render_text(BLACK);
 
+        gl_use_material(&material);
+        
+        let rect = Rect::new(screen.x * 0.25, screen.y * 0.05, screen.x * 0.5, screen.y * 0.9);
+        draw_rect(rect, WHITE);
+        
         next_frame().await;
     }
     Ok(())
@@ -38,4 +51,46 @@ fn window_conf() -> Conf {
         high_dpi: true,
         ..Default::default()
     }
+}
+
+fn init_shader() -> AnyResult<Material> {
+    let params = MaterialParams {
+        pipeline_params: PipelineParams {
+            // depth_test: Comparison::LessOrEqual,  // enable z buffer
+            // depth_write: true,
+
+            // color_blend: alpha_blending(),   // enable alpha-blending
+            ..Default::default()
+        },
+        uniforms: vec![
+            UniformDesc::new(TIME_NAME, UniformType::Float1),
+        ],
+        textures: vec![],
+    };
+    let material = load_shader("experiments", VERTEX, FRAGMENT, params)?;
+    Ok(material)
+}
+
+fn load_shader(
+    name: &str,
+    vertex_code: &str,
+    fragment_code: &str,
+    material_params: MaterialParams,
+) -> AnyResult<Material> {
+    let loaded = load_material(
+        ShaderSource::Glsl {
+            vertex: vertex_code,
+            fragment: fragment_code,
+        },
+        material_params,
+    )
+    .map_err(|e| {
+        let mq_message = match e {
+            // Shader Error has a good specific formatting that is lost on Error::to_string.
+            Error::ShaderError(shader_error) => shader_error.to_string(),
+            _ => e.to_string(),
+        };
+        format!("Failed to compile shader '{}': {}", name, mq_message).into()
+    });
+    loaded
 }

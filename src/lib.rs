@@ -162,6 +162,7 @@ pub const RAIL_WIDTH: f32 = 5.0;
 pub const GRID_PAD: f32 = 60.0;
 
 pub type AnyError = Box<dyn std::error::Error>;
+pub type AnyResult<T> = Result<T, AnyError>;
 
 pub fn new_layout_v(screen: Vec2) -> Layout {
     new_layout(screen.x, screen.y)

@@ -1,10 +1,10 @@
 use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
-use juquad::interpolation::{Interpolation, smooth, smooth_cubic, smoother};
+use juquad::interpolation::{Interpolation, smooth, smoother};
 use macroquad::color::{GRAY, GREEN, MAGENTA, WHITE};
 use macroquad::math::{Rect, vec2};
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
-    Conf, KeyCode, Vec2, clear_background, draw_line, is_key_pressed, load_ttf_font_from_bytes,
+    Conf, KeyCode, Vec2, clear_background, is_key_pressed, load_ttf_font_from_bytes,
     next_frame, screen_height, screen_width,
 };
 use macroquad::rand::srand;
@@ -14,9 +14,9 @@ use metro_loop::scenes::loading_screen::Resources;
 use metro_loop::sound::Sounds;
 use metro_loop::theme::{Preferences, Theme};
 use metro_loop::{
-    AnyError, BACKGROUND, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH,
-    DISABLED_CELL, NextStage, PANEL_BACKGROUND, STARTING_LEVEL, STARTING_SECTION, color_average,
-    color_average_weight, new_layout, scenes, width_to_height_default,
+    AnyError, BACKGROUND, DEFAULT_WINDOW_TITLE,
+    DISABLED_CELL,
+    color_average_weight, new_layout, width_to_height_default,
 };
 
 const ANIMATION_PERIOD: f32 = 5.0;
@@ -42,7 +42,7 @@ async fn main() -> Result<(), AnyError> {
         layout,
         preferences,
     };
-    let mut game_track = GameTrack::new(0, 0, &theme.resources.levels)?;
+    let _game_track = GameTrack::new(0, 0, &theme.resources.levels)?;
 
     let mut stage = 0;
     let mut start = true;
@@ -107,7 +107,8 @@ async fn main() -> Result<(), AnyError> {
     Ok(())
 }
 
-fn plot_smooth(mut screen: Vec2) {
+#[allow(unused)]
+fn plot_smooth(screen: Vec2) {
     let pos = screen * 0.25;
     let size = Vec2::splat(screen.y * 0.5);
     draw_rect_lines(

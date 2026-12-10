@@ -2,6 +2,7 @@ use crate::logic::constraints::{Constraint, Satisfaction, matches_constraint_and
 use crate::logic::grid::{UserFix, get_cell, is_system_fixed};
 use crate::logic::intersection::{Crossing, Intersection};
 use crate::logic::pixel_grid::{Coord, option_equals_cell};
+use crate::scenes::help::virtual_rect;
 use crate::scenes::play::panel::SatisfactionType;
 use crate::theme::Theme;
 use crate::*;
@@ -11,7 +12,6 @@ use juquad::lazy::add_contour;
 use juquad::widgets::anchor::{Direction, Horizontal, Spot};
 use macroquad::prelude::*;
 use std::f64::consts::PI;
-use crate::scenes::help::virtual_rect;
 
 const RAIL_VARIATION: f32 = 2.0;
 const CONSTRAINT_FAIL_VARIATION: f32 = 2.0;
@@ -293,110 +293,100 @@ pub fn render_grid_pos(
             }
         }
     }
-    // intersections
     for i_row in 1..grid.intersections.rows() - 1 {
         for i_column in 1..grid.intersections.columns() - 1 {
-            let Intersection {
-                // right,
-                // left,
-                // below,
-                // above,
-                crossing,
-            } = grid.intersections.get(i_row, i_column);
-            let reachable = grid.reachable_rails.get_horiz(i_row, i_column)
-                || grid.reachable_rails.get_vert(i_row, i_column)
-                || grid.reachable_rails.get_vert(i_row - 1, i_column)
-                || grid.reachable_rails.get_horiz(i_row, i_column - 1);
-            let mut color = if reachable { RAIL } else { UNREACHABLE_RAIL };
-            let bottom_right = cell_top_left(i_row, i_column, theme) + top_left;
-            let top_left = bottom_right - theme.cell_pad();
-            let center = (bottom_right + top_left) * 0.5;
-            let center_rect = to_rect(center, Vec2::default());
-            let intersection_rect = add_contour(center_rect, Vec2::splat(theme.rail_width() * 0.5));
-            let gap_rect = add_contour(
-                center_rect,
-                Vec2::splat((theme.rail_width() + theme.rail_gap()) * 0.5),
-            );
-            let top_right = top_left + vec2(theme.cell_pad(), 0.0);
-            let bottom_left = top_left + vec2(0.0, theme.cell_pad());
+            draw_intersection(grid, theme, animations, top_left, i_row, i_column);
+        }
+    }
+}
 
-            let gap_top_left = vec2(gap_rect.left(), gap_rect.top());
-            let gap_top_right = vec2(gap_rect.right(), gap_rect.top());
-            let gap_bottom_left = vec2(gap_rect.left(), gap_rect.bottom());
-            let gap_bottom_right = vec2(gap_rect.right(), gap_rect.bottom());
+fn draw_intersection(
+    grid: &Grid,
+    theme: &Theme,
+    animations: &Animations,
+    top_left: PositionInPixels2d,
+    i_row: i32,
+    i_column: i32,
+) {
+    let Intersection {
+        // right,
+        // left,
+        // below,
+        // above,
+        crossing,
+    } = grid.intersections.get(i_row, i_column);
+    let reachable = grid.reachable_rails.get_horiz(i_row, i_column)
+        || grid.reachable_rails.get_vert(i_row, i_column)
+        || grid.reachable_rails.get_vert(i_row - 1, i_column)
+        || grid.reachable_rails.get_horiz(i_row, i_column - 1);
+    let mut color = if reachable { RAIL } else { UNREACHABLE_RAIL };
+    let bottom_right = cell_top_left(i_row, i_column, theme) + top_left;
+    let top_left = bottom_right - theme.cell_pad();
+    let center = (bottom_right + top_left) * 0.5;
+    let center_rect = to_rect(center, Vec2::default());
+    let intersection_rect = add_contour(center_rect, Vec2::splat(theme.rail_width() * 0.5));
+    let gap_rect = add_contour(
+        center_rect,
+        Vec2::splat((theme.rail_width() + theme.rail_gap()) * 0.5),
+    );
+    let top_right = top_left + vec2(theme.cell_pad(), 0.0);
+    let bottom_left = top_left + vec2(0.0, theme.cell_pad());
 
-            // let intersection_rect =
-            //     Rect::new(top_left.x, top_left.y, theme.cell_pad(), theme.cell_pad());
-            let mut color_border = RAIL_BORDER;
-            let animation = if reachable {
-                animations.get_rails()
-            } else {
-                animations.get_failed_rails()
-            };
-            if animation.is_enabled() {
-                let variation = animation.get_variation() * RAIL_VARIATION;
-                color = tweak_color(color, variation);
-                color_border = tweak_color(color_border, variation);
+    let gap_top_left = vec2(gap_rect.left(), gap_rect.top());
+    let gap_top_right = vec2(gap_rect.right(), gap_rect.top());
+    let gap_bottom_left = vec2(gap_rect.left(), gap_rect.bottom());
+    let gap_bottom_right = vec2(gap_rect.right(), gap_rect.bottom());
+
+    // let intersection_rect =
+    //     Rect::new(top_left.x, top_left.y, theme.cell_pad(), theme.cell_pad());
+    let mut color_border = RAIL_BORDER;
+    let animation = if reachable {
+        animations.get_rails()
+    } else {
+        animations.get_failed_rails()
+    };
+    if animation.is_enabled() {
+        let variation = animation.get_variation() * RAIL_VARIATION;
+        color = tweak_color(color, variation);
+        color_border = tweak_color(color_border, variation);
+    }
+    let rail_gap = theme.rail_gap();
+    let cover = |from, to| {
+        draw_line_thickness(from, to, theme.rail_gap(), color_border);
+    };
+    match crossing {
+        Crossing::None => {}
+        Crossing::Single => {
+            if !grid.reachable_rails.get_horiz(i_row, i_column) {
+                cover(gap_top_right, gap_bottom_right);
             }
-            let cover = |from, to| {
-                draw_line_thickness(from, to, theme.rail_gap(), color_border);
-            };
-            match crossing {
-                Crossing::None => {}
-                Crossing::Single => {
-                    if !grid.reachable_rails.get_horiz(i_row, i_column) {
-                        cover(gap_top_right, gap_bottom_right);
-                    }
-                    if !grid.reachable_rails.get_horiz(i_row, i_column - 1) {
-                        cover(gap_top_left, gap_bottom_left);
-                    }
-                    if !grid.reachable_rails.get_vert(i_row, i_column) {
-                        cover(gap_bottom_right, gap_bottom_left);
-                    }
-                    if !grid.reachable_rails.get_vert(i_row - 1, i_column) {
-                        cover(gap_top_right, gap_top_left);
-                    }
-                    draw_rect(intersection_rect, color)
-                }
-                Crossing::TopLeftToBottomRight => {
-                    draw_rect(intersection_rect, color);
-                    draw_line_v(top_left, bottom_right, color_border);
-                }
-                Crossing::TopRightToBottomLeft => {
-                    draw_rect(intersection_rect, color);
-                    draw_line_v(top_right, bottom_left, color_border);
-                }
-                Crossing::VerticalOnTop => {
-                    draw_rect(intersection_rect, color);
-                    draw_line_thickness(
-                        gap_top_right,
-                        gap_bottom_right,
-                        theme.rail_gap(),
-                        color_border,
-                    );
-                    draw_line_thickness(
-                        gap_top_left,
-                        gap_bottom_left,
-                        theme.rail_gap(),
-                        color_border,
-                    );
-                }
-                Crossing::HorizontalOnTop => {
-                    draw_rect(intersection_rect, color);
-                    draw_line_thickness(
-                        gap_top_right,
-                        gap_top_left,
-                        theme.rail_gap(),
-                        color_border,
-                    );
-                    draw_line_thickness(
-                        gap_bottom_right,
-                        gap_bottom_left,
-                        theme.rail_gap(),
-                        color_border,
-                    );
-                }
+            if !grid.reachable_rails.get_horiz(i_row, i_column - 1) {
+                cover(gap_top_left, gap_bottom_left);
             }
+            if !grid.reachable_rails.get_vert(i_row, i_column) {
+                cover(gap_bottom_right, gap_bottom_left);
+            }
+            if !grid.reachable_rails.get_vert(i_row - 1, i_column) {
+                cover(gap_top_right, gap_top_left);
+            }
+            draw_rect(intersection_rect, color)
+        }
+        Crossing::TopLeftToBottomRight | Crossing::TopRightToBottomLeft => {
+            cover(gap_top_right, gap_bottom_right);
+            cover(gap_top_left, gap_bottom_left);
+            cover(gap_bottom_right, gap_bottom_left);
+            cover(gap_top_right, gap_top_left);
+            draw_rect(intersection_rect, color);
+        }
+        Crossing::VerticalOnTop => {
+            draw_rect(intersection_rect, color);
+            draw_line_thickness(gap_top_right, gap_bottom_right, rail_gap, color_border);
+            draw_line_thickness(gap_top_left, gap_bottom_left, rail_gap, color_border);
+        }
+        Crossing::HorizontalOnTop => {
+            draw_rect(intersection_rect, color);
+            draw_line_thickness(gap_top_right, gap_top_left, rail_gap, color_border);
+            draw_line_thickness(gap_bottom_right, gap_bottom_left, rail_gap, color_border);
         }
     }
 }
@@ -408,7 +398,11 @@ pub fn draw_user_cell_constraint(
     i_column: i32,
     system_fixed: bool,
 ) {
-    let color = if system_fixed { FIX_MARKER } else { TRIANGLE };
+    let color = if system_fixed {
+        STATIC_RAIL
+    } else {
+        USER_FIX_MARKER
+    };
     let mut intersection = top_left_rail_intersection(i_row, i_column, theme);
     intersection += vec2(theme.cell_width(), theme.cell_height()) * 0.5;
     let rect = Rect::new(
@@ -420,11 +414,12 @@ pub fn draw_user_cell_constraint(
     draw_rect(rect, color);
     let thickness = 2.0;
     let border_rect = add_contour(rect, Vec2::splat(thickness * 0.5));
-    if !system_fixed {
-        draw_rect_lines(border_rect, thickness, DISABLED_CELL);
+    let color_bg = if system_fixed {
+        STATIC_RAIL_BORDER
     } else {
-        draw_rect_lines(border_rect, thickness, HOVERED_CELL);
-    }
+        USER_FIX_MARKER_BORDER
+    };
+    draw_rect_lines(border_rect, thickness, color_bg);
 }
 
 pub fn render_rail(render_rail: RenderRail, theme: &Theme, animation: &Animation) {
@@ -606,7 +601,7 @@ pub fn render_constraints_params(
             }
             Constraint::Blockade => {
                 let enabled = *get(&grid.cells, row, column);
-                
+
                 draw_blockade(
                     theme,
                     success,
@@ -703,8 +698,8 @@ fn draw_user_station(theme: &Theme, row: i32, column: i32, user_constraint: User
         draw_station(
             theme,
             false,
-            TRIANGLE,
-            TRIANGLE_BORDER,
+            USER_FIX_MARKER,
+            USER_FIX_MARKER_BORDER,
             start,
             length,
             false,
@@ -715,8 +710,8 @@ fn draw_user_station(theme: &Theme, row: i32, column: i32, user_constraint: User
         draw_station(
             theme,
             false,
-            TRIANGLE,
-            TRIANGLE_BORDER,
+            USER_FIX_MARKER,
+            USER_FIX_MARKER_BORDER,
             start + length,
             -length,
             false,
@@ -748,24 +743,23 @@ pub fn draw_station(
     let outer_right = right + diff * forward;
     let tip = mid + diff * forward;
     let outer_tip = mid + diff * forward * 2.0;
-    let how_many = if is_root {
-        4.0
-    } else {
-        2.0
-    };
-    let corner_left_back = left - how_many*forward*diff;
-    let corner_left_front = left + how_many*forward*diff;
-    let corner_right_back = right - how_many*forward*diff;
-    let corner_right_front = right + how_many*forward*diff;
+    let how_many = if is_root { 4.0 } else { 2.0 };
+    let corner_left_back = left - how_many * forward * diff;
+    let corner_left_front = left + how_many * forward * diff;
+    let corner_right_back = right - how_many * forward * diff;
+    let corner_right_front = right + how_many * forward * diff;
     let no_size = Vec2::default();
-    let rect = to_rect(corner_left_back, no_size).combine_with(
-        to_rect(corner_left_front, no_size)
-    ).combine_with(
-        to_rect(corner_right_back, no_size)
-    ).combine_with(
-        to_rect(corner_right_front, no_size)
+    let rect = to_rect(corner_left_back, no_size)
+        .combine_with(to_rect(corner_left_front, no_size))
+        .combine_with(to_rect(corner_right_back, no_size))
+        .combine_with(to_rect(corner_right_front, no_size));
+    let rect = add_contour(
+        rect,
+        vec2(
+            1.0 / arrow_smaller_than_cell_pad,
+            1.0 / arrow_smaller_than_cell_pad,
+        ),
     );
-    let rect = add_contour(rect, vec2(1.0 / arrow_smaller_than_cell_pad, 1.0 / arrow_smaller_than_cell_pad));
     draw_rect(rect, BACKGROUND);
     // let daltonic_distinction = if success { color } else { color_border };
 
@@ -830,7 +824,7 @@ pub fn draw_blockade(
     let forward_long = forward + direction * small_triangle_half_width * 0.5;
     let forward_peak = forward_long + direction * small_triangle_half_width * 0.5;
     let leftward = to_left * small_triangle_half_width * 0.5;
-    let leftward_gap = to_left * ( small_triangle_half_width * 0.5 - 1.0);
+    let leftward_gap = to_left * (small_triangle_half_width * 0.5 - 1.0);
     // let leftward_gap = to_left * theme.cell_pad() * 0.5;
     let al = mid + forward_long + leftward;
     let a = mid + forward + leftward;
@@ -913,8 +907,8 @@ fn render_user_rail_blockade(
     draw_blockade(
         theme,
         success,
-        RAIL,
-        TRIANGLE_BORDER,
+        USER_FIX_MARKER,
+        BACKGROUND,
         start,
         length,
         reverse.is_reverse(),

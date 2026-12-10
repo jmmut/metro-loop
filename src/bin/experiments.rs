@@ -1,22 +1,32 @@
 use juquad::draw::draw_rect;
 use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::text::TextRect;
-use macroquad::color::{BLACK, GRAY, WHITE};
 use macroquad::Error;
+use macroquad::color::{BLACK, GRAY, WHITE};
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::math::Rect;
-use macroquad::prelude::{clear_background, next_frame, Conf, Material, MaterialParams, PipelineParams, UniformDesc, UniformType, load_material, ShaderSource, gl_use_material, screen_height, vec2, screen_width};
+use macroquad::prelude::{
+    Conf, Material, MaterialParams, PipelineParams, ShaderSource, UniformDesc, UniformType,
+    clear_background, gl_use_material, load_material, next_frame, screen_height, screen_width,
+    vec2,
+};
 use metro_loop::slider::Slider;
-use metro_loop::{AnyError, AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, STYLE};
+use metro_loop::{
+    AnyError, AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, STYLE,
+};
 
-pub const TIME_NAME: &str= "time";
+pub const TIME_NAME: &str = "time";
 
 const VERTEX: &'static str = include_str!("../shaders/vertex.glsl");
 const FRAGMENT: &'static str = include_str!("../shaders/fragment.glsl");
 
-
 #[macroquad::main(window_conf)]
-async fn main() -> AnyResult<()> {
+async fn main() {
+    if let Err(e) = fallible_main().await {
+        println!("Error: {}", e)
+    }
+}
+async fn fallible_main() -> AnyResult<()> {
     let mut current = 0.5;
     let rect = Rect::new(50.0, 20.0, 50.0, 15.0);
     let mut slider = Slider::new(0.0, 1.0, current, rect);
@@ -34,10 +44,15 @@ async fn main() -> AnyResult<()> {
         TextRect::new(&format!("value: {}", current), anchor, 16.0).render_text(BLACK);
 
         gl_use_material(&material);
-        
-        let rect = Rect::new(screen.x * 0.25, screen.y * 0.05, screen.x * 0.5, screen.y * 0.9);
+
+        let rect = Rect::new(
+            screen.x * 0.25,
+            screen.y * 0.05,
+            screen.y * 0.9,
+            screen.y * 0.9,
+        );
         draw_rect(rect, WHITE);
-        
+
         next_frame().await;
     }
     Ok(())
@@ -62,9 +77,7 @@ fn init_shader() -> AnyResult<Material> {
             // color_blend: alpha_blending(),   // enable alpha-blending
             ..Default::default()
         },
-        uniforms: vec![
-            UniformDesc::new(TIME_NAME, UniformType::Float1),
-        ],
+        uniforms: vec![UniformDesc::new(TIME_NAME, UniformType::Float1)],
         textures: vec![],
     };
     let material = load_shader("experiments", VERTEX, FRAGMENT, params)?;

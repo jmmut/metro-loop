@@ -922,7 +922,12 @@ pub fn top_left_rail_intersection(i_row: i32, i_column: i32, theme: &Theme) -> V
     top_left_rail_intersection_pos(i_row, i_column, theme, vec2(0.0, 0.0))
 }
 
-fn top_left_rail_intersection_pos(i_row: i32, i_column: i32, theme: &Theme, top_left: Vec2) -> Vec2 {
+fn top_left_rail_intersection_pos(
+    i_row: i32,
+    i_column: i32,
+    theme: &Theme,
+    top_left: Vec2,
+) -> Vec2 {
     cell_top_left(i_row, i_column, theme) - theme.cell_pad() * 0.5 + top_left
 }
 

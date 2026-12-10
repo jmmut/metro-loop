@@ -225,7 +225,12 @@ impl Display for CurrentGame {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
             CurrentGame::Campaign { section, level } => {
-                write!(f, "LVL {} // {}", to_letter_number(*section), to_letter_number(*level))
+                write!(
+                    f,
+                    "LVL {} // {}",
+                    to_letter_number(*section),
+                    to_letter_number(*level)
+                )
             }
             CurrentGame::Procedural => {
                 write!(f, "RANDOMLY GENERATED")
@@ -246,6 +251,8 @@ fn to_letter_number(n: i32) -> String {
         7 => "SEVEN".to_string(),
         8 => "EIGHT".to_string(),
         9 => "NINE".to_string(),
-        _ => {panic!("this function only supports single digits, not {}", n)}
+        _ => {
+            panic!("this function only supports single digits, not {}", n)
+        }
     }
 }

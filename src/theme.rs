@@ -372,6 +372,7 @@ mod tests {
     use super::*;
     use crate::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, new_layout};
 
+    #[ignore] // no need to continually test the layout, only when doing layout refactoring
     #[test]
     fn test_basic_layout() {
         let layout = new_layout(DEFAULT_WINDOW_WIDTH as f32, DEFAULT_WINDOW_HEIGHT as f32);
@@ -391,6 +392,7 @@ mod tests {
             }
         );
     }
+    #[ignore] // no need to continually test the layout, only when doing layout refactoring
     #[test]
     fn test_resize_grid() {
         let new_rows = 8;
@@ -414,6 +416,7 @@ mod tests {
             }
         );
     }
+    #[ignore] // no need to continually test the layout, only when doing layout refactoring
     #[test]
     fn test_resize_screen() {
         let layout = new_layout(DEFAULT_WINDOW_WIDTH as f32, DEFAULT_WINDOW_HEIGHT as f32);

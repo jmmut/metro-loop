@@ -2,7 +2,6 @@ use crate::logic::constraints::{Constraint, Satisfaction, matches_constraint_and
 use crate::logic::grid::{UserFix, get_cell, is_system_fixed};
 use crate::logic::intersection::{Crossing, Intersection};
 use crate::logic::pixel_grid::{Coord, option_equals_cell};
-use crate::scenes::help::virtual_rect;
 use crate::scenes::play::panel::SatisfactionType;
 use crate::theme::Theme;
 use crate::*;
@@ -329,8 +328,6 @@ fn draw_intersection(
         center_rect,
         Vec2::splat((theme.rail_width() + theme.rail_gap()) * 0.5),
     );
-    let top_right = top_left + vec2(theme.cell_pad(), 0.0);
-    let bottom_left = top_left + vec2(0.0, theme.cell_pad());
 
     let gap_top_left = vec2(gap_rect.left(), gap_rect.top());
     let gap_top_right = vec2(gap_rect.right(), gap_rect.top());
@@ -454,7 +451,6 @@ pub fn draw_rail(start: Vec2, end: Vec2, theme: &Theme, reachable: bool, animati
         start,
         end,
         theme,
-        reachable,
         if reachable { RAIL } else { UNREACHABLE_RAIL },
         animation,
     )
@@ -464,25 +460,24 @@ pub fn draw_rail_color(
     start: Vec2,
     end: Vec2,
     theme: &Theme,
-    reachable: bool,
     mut color: Color,
     animation: &Animation,
 ) {
-    let mut color_border = RAIL_BORDER;
+    // let mut color_border = RAIL_BORDER;
     if animation.is_enabled() {
         let variation = animation.get_variation() * RAIL_VARIATION;
         color = tweak_color(color, variation);
-        color_border = tweak_color(color_border, variation);
+        // color_border = tweak_color(color_border, variation);
     }
     draw_line(start.x, start.y, end.x, end.y, theme.rail_width(), color);
-    let direction = (end - start).normalize();
-    let border_start = start + direction * theme.cell_pad() * 0.5;
-    let leftwards = vec2(direction.y, -direction.x);
-    let left_border_start = border_start + leftwards * (theme.cell_pad() * 0.5 + 0.5);
-    let right_border_start = border_start - leftwards * (theme.cell_pad() * 0.5 + 0.5);
-    let border_end = end - direction * theme.cell_pad() * 0.5;
-    let left_border_end = border_end + leftwards * (theme.cell_pad() * 0.5 + 0.5);
-    let right_border_end = border_end - leftwards * (theme.cell_pad() * 0.5 + 0.5);
+    // let direction = (end - start).normalize();
+    // let border_start = start + direction * theme.cell_pad() * 0.5;
+    // let leftwards = vec2(direction.y, -direction.x);
+    // let left_border_start = border_start + leftwards * (theme.cell_pad() * 0.5 + 0.5);
+    // let right_border_start = border_start - leftwards * (theme.cell_pad() * 0.5 + 0.5);
+    // let border_end = end - direction * theme.cell_pad() * 0.5;
+    // let left_border_end = border_end + leftwards * (theme.cell_pad() * 0.5 + 0.5);
+    // let right_border_end = border_end - leftwards * (theme.cell_pad() * 0.5 + 0.5);
     // draw_line_thickness(left_border_start, left_border_end, theme.rail_gap() * 0.5, color_border);
     // draw_line_thickness(right_border_start, right_border_end, theme.rail_gap() * 0.5, color_border);
 
@@ -497,23 +492,6 @@ pub fn draw_rail_color(
     //         leftwards,
     //     );
     // }
-}
-
-fn calculate_and_draw_triangle(
-    theme: &Theme,
-    color: Color,
-    color_border: Color,
-    start: Vec2,
-    length: Vec2,
-    direction: Vec2,
-    leftwards: Vec2,
-) {
-    let mid = start + length * 0.5;
-    let triangle_half_width = length.length() * theme.small_triangle_half_width();
-    let left = mid + leftwards * triangle_half_width;
-    let right = mid - leftwards * triangle_half_width;
-    let tip = mid + triangle_half_width * direction;
-    draw_bordered_triangle(left, right, tip, color, color_border);
 }
 
 pub fn render_constraints(
@@ -798,11 +776,11 @@ pub fn draw_blockade(
     theme: &Theme,
     success: bool,
     color: Color,
-    color_border: Color,
+    _color_border: Color,
     start: Vec2,
     length: Vec2,
     reverse: bool,
-    enabled: bool,
+    _enabled: bool,
     reachable: bool,
 ) {
     // let mid = start + length * 0.5;

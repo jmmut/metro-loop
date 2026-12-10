@@ -62,10 +62,10 @@ pub async fn help(global_theme: &mut Theme) -> Result<NextStage, AnyError> {
             theme.layout = new_layout_v(screen).resize_grid(HELP_ROWS, HELP_COLUMNS);
         }
         let panel = Rect::new(
-            theme.grid_pad(),
-            theme.grid_pad(),
-            screen.x - 2.0 * theme.grid_pad(),
-            screen.y - 2.0 * theme.grid_pad(),
+            theme.button_margin(),
+            theme.button_margin(),
+            screen.x - 2.0 * theme.button_margin(),
+            screen.y - 2.0 * theme.button_margin(),
         );
         clear_background(BACKGROUND);
         draw_rect(panel, PANEL_BACKGROUND);

@@ -219,22 +219,22 @@ pub fn render_grid_pos(
 ) {
     // base rail grid
     for i_row in 0..=grid.rows() {
-        let left = top_left_rail_intersection(i_row, 0, theme);
-        let right = top_left_rail_intersection(i_row, grid.columns(), theme);
+        let left = top_left_rail_intersection_pos(i_row, 0, theme, top_left);
+        let right = top_left_rail_intersection_pos(i_row, grid.columns(), theme, top_left);
         draw_line_thickness(left, right, theme.rail_width(), STATIC_RAIL);
     }
     for i_column in 0..=grid.columns() {
-        let left = top_left_rail_intersection(0, i_column, theme);
-        let right = top_left_rail_intersection(grid.rows(), i_column, theme);
+        let left = top_left_rail_intersection_pos(0, i_column, theme, top_left);
+        let right = top_left_rail_intersection_pos(grid.rows(), i_column, theme, top_left);
         draw_line_thickness(left, right, theme.rail_width(), STATIC_RAIL);
     }
-    let center = top_left_rail_intersection(0, 0, theme);
+    let center = top_left_rail_intersection_pos(0, 0, theme, top_left);
     draw_diamond(center, theme.rail_width());
-    let center = top_left_rail_intersection(0, grid.columns(), theme);
+    let center = top_left_rail_intersection_pos(0, grid.columns(), theme, top_left);
     draw_diamond(center, theme.rail_width());
-    let center = top_left_rail_intersection(grid.rows(), 0, theme);
+    let center = top_left_rail_intersection_pos(grid.rows(), 0, theme, top_left);
     draw_diamond(center, theme.rail_width());
-    let center = top_left_rail_intersection(grid.rows(), grid.columns(), theme);
+    let center = top_left_rail_intersection_pos(grid.rows(), grid.columns(), theme, top_left);
     draw_diamond(center, theme.rail_width());
 
     // fix markers
@@ -919,7 +919,11 @@ fn render_user_rail_blockade(
 }
 
 pub fn top_left_rail_intersection(i_row: i32, i_column: i32, theme: &Theme) -> Vec2 {
-    cell_top_left(i_row, i_column, theme) - theme.cell_pad() * 0.5
+    top_left_rail_intersection_pos(i_row, i_column, theme, vec2(0.0, 0.0))
+}
+
+fn top_left_rail_intersection_pos(i_row: i32, i_column: i32, theme: &Theme, top_left: Vec2) -> Vec2 {
+    cell_top_left(i_row, i_column, theme) - theme.cell_pad() * 0.5 + top_left
 }
 
 pub fn cell_top_left_coord(coord: Coord, theme: &Theme) -> Vec2 {

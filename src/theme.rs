@@ -152,7 +152,7 @@ impl Theme {
         sw - self.grid_pad() * 3.0 - self.default_width()
     }
     pub fn button_margin(&self) -> f32 {
-        self.grid_pad()
+        self.grid_pad() * 0.5
     }
     pub fn button_panel_rect(&self, grid: &Grid) -> Rect {
         Rect::new(

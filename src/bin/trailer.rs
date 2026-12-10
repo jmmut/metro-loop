@@ -24,8 +24,10 @@ const ANIMATION_PERIOD: f32 = 5.0;
 async fn main() -> Result<(), AnyError> {
     srand(4381433); // reproducible
 
-    let font_bytes = include_bytes!("../../assets/fonts/TitilliumWeb-SemiBold.ttf");
-    let font = load_ttf_font_from_bytes(font_bytes)?;
+    let text_font_bytes = include_bytes!("../../assets/fonts/TitilliumWeb-SemiBold.ttf");
+    let title_font_bytes = include_bytes!("../../assets/fonts/lemon_milk/LEMONMILK-Bold.otf");
+    let text_font = load_ttf_font_from_bytes(text_font_bytes)?;
+    let title_font = load_ttf_font_from_bytes(title_font_bytes)?;
     let (sw, sh) = (screen_width(), screen_height());
     let layout = new_layout(sw, sh);
     let preferences = Preferences::new();
@@ -33,7 +35,8 @@ async fn main() -> Result<(), AnyError> {
     let sounds = Sounds::new_disabled();
     let resources = Resources {
         sounds,
-        font,
+        text_font,
+        title_font,
         levels,
     };
     let mut theme = Theme {

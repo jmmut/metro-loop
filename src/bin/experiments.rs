@@ -16,6 +16,7 @@ use metro_loop::{
 };
 
 pub const TIME_NAME: &str = "time";
+pub const VALUE_NAME: &str = "value";
 
 const VERTEX: &'static str = include_str!("../shaders/vertex.glsl");
 const FRAGMENT: &'static str = include_str!("../shaders/fragment.glsl");
@@ -27,9 +28,9 @@ async fn main() {
     }
 }
 async fn fallible_main() -> AnyResult<()> {
-    let mut current = 0.5;
-    let rect = Rect::new(50.0, 20.0, 50.0, 15.0);
-    let mut slider = Slider::new(0.0, 1.0, current, rect);
+    let mut current = 1.0;
+    let rect = Rect::new(screen_width() * 0.03, 20.0, screen_width() * 0.2, 15.0);
+    let mut slider = Slider::new(0.0, 2.0, current, rect);
     let material = init_shader()?;
     loop {
         if is_key_pressed(KeyCode::Escape) {
@@ -44,6 +45,7 @@ async fn fallible_main() -> AnyResult<()> {
         TextRect::new(&format!("value: {}", current), anchor, 16.0).render_text(BLACK);
 
         gl_use_material(&material);
+        material.set_uniform(VALUE_NAME, slider.current);
 
         let rect = Rect::new(
             screen.x * 0.25,
@@ -77,7 +79,8 @@ fn init_shader() -> AnyResult<Material> {
             // color_blend: alpha_blending(),   // enable alpha-blending
             ..Default::default()
         },
-        uniforms: vec![UniformDesc::new(TIME_NAME, UniformType::Float1)],
+        uniforms: vec![UniformDesc::new(TIME_NAME, UniformType::Float1),
+                       UniformDesc::new(VALUE_NAME, UniformType::Float1)],
         textures: vec![],
     };
     let material = load_shader("experiments", VERTEX, FRAGMENT, params)?;

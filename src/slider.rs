@@ -49,7 +49,7 @@ impl Slider {
             }
         };
         self.interaction = interaction;
-        self.render_pos = Some(render_pos.clamp(self.min, self.max));
+        self.render_pos = Some(render_pos.clamp(0.0, 1.0));
         self.current = range * self.render_pos.unwrap() + self.min;
         self.current
     }

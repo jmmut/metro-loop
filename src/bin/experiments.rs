@@ -20,7 +20,7 @@ pub const TIME_NAME: &str = "time";
 pub const VALUE_NAME: &str = "value";
 
 const VERTEX: &'static str = include_str!("../shaders/vertex.glsl");
-const FRAGMENT: &'static str = include_str!("../shaders/fragment.glsl");
+const FRAGMENT: &'static str = include_str!("../shaders/bands.frag.glsl");
 
 #[macroquad::main(window_conf)]
 async fn main() {

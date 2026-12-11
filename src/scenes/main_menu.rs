@@ -28,7 +28,8 @@ use std::f32::consts::PI;
 const MAIN_MENU_CAMPAIGN_STYLE: Style = get_main_menu_style(SUCCESS);
 const MAIN_MENU_OPTIONS_STYLE: Style = get_main_menu_style(USER_FIX_MARKER);
 const MAIN_MENU_EXIT_STYLE: Style = get_main_menu_style(FAILING);
-const JULIA_POS: Vec2 = vec2(-0.08827681, 0.8681079);
+
+const OPTIONS_SPEED: f64 = 0.05;
 const JULIA_POSITIONS: &[Vec2] = &[
     vec2(0.27218938, 0.003968239),
     vec2(0.27066445, 0.0050890446),
@@ -44,6 +45,7 @@ const JULIA_POSITIONS: &[Vec2] = &[
     vec2(0.066450596, 0.62595415),
     vec2(-0.05024314, 0.6615776),
     vec2(-0.076175034, 0.65648854),
+    vec2(-0.08827681, 0.8681079),
     vec2(-0.17666125, 0.8142494),
     vec2(-0.22528362, 0.8142494),
     vec2(-0.2285251, 0.71246815),
@@ -265,7 +267,11 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         render_text(&exit_text, state_style);
 
         if is_key_pressed(KeyCode::P) {
-            println!("animation position {}", animation);
+            let (start, end, f) = pinpoint_animation_stage(&julia_positions, animation_duration);
+            println!(
+                "animation position {}, between {} and {}, at {}",
+                animation, start, end, f
+            );
         }
         if is_key_pressed(KeyCode::R) {
             animation_duration = 0.0;
@@ -310,11 +316,7 @@ fn update_texture(
         *animation_duration += current_time - previous_time;
         *animation_duration = *animation_duration % 10000.0;
     }
-    let t_1 = *animation_duration;
-    let t = (t_1 * 0.05 % julia_positions.len() as f64) as f32;
-    let start = t.floor() as usize;
-    let end = ((t + 1.0).floor() % julia_positions.len() as f32) as usize;
-    let f = t.fract();
+    let (start, end, f) = pinpoint_animation_stage(julia_positions, *animation_duration);
 
     // println!("start {}, end {}, f {}", start, end, f);
     let interp = Interpolation::new(julia_positions[start], julia_positions[end]);
@@ -336,6 +338,18 @@ fn update_texture(
     draw_rect(to_rect(vec2(0.0, 0.0), texture.texture.size()), WHITE);
     gl_use_default_material();
     set_default_camera();
+}
+
+fn pinpoint_animation_stage(
+    julia_positions: &Vec<Vec2>,
+    animation_duration: f64,
+) -> (usize, usize, f32) {
+    let t_1 = animation_duration;
+    let t = (t_1 * OPTIONS_SPEED % julia_positions.len() as f64) as f32;
+    let start = t.floor() as usize;
+    let end = ((t + 1.0).floor() % julia_positions.len() as f32) as usize;
+    let f = t.fract();
+    (start, end, f)
 }
 
 fn get_options_size(panel_size: SizeInPixels2d) -> Vec2 {

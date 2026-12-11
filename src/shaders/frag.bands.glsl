@@ -35,6 +35,11 @@ vec2 hash_(vec3 p) {
 }
 void main() {
     vec2 distorted_coords = uv;
+    float theta = time * 0.1;
+    distorted_coords = vec2(
+            dot(uv, vec2(-sin(theta), cos(theta))),
+            dot(uv, vec2(cos(theta), sin(theta)))
+    );
     vec2 noise = vec2(0.0);
 //    vec2 a = vec2(noise1(uv) + 0.5);
 //    vec2 sins = sin(distorted_coords * 1.0 * REVOLUTION);

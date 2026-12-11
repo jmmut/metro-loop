@@ -1,4 +1,4 @@
-use crate::render::draw_line_thickness;
+use crate::render::{draw_line_thickness, render_cross_style, render_tick_style};
 use crate::scenes::help::virtual_rect;
 use crate::slider::Slider;
 use crate::theme::{
@@ -50,6 +50,7 @@ pub async fn options(theme: &mut Theme) -> Result<NextStage, AnyError> {
         let rows_str = format!("Rows in procedural levels: {}", current);
         let current = theme.preferred_columns();
         let columns_str = format!("Columns in procedural levels: {}", current);
+        let bands_str = "Animated blocks".to_string();
         let current = theme.volume();
         let volume_str = if stopped(current) {
             "Audio volume: stopped".to_string()
@@ -65,12 +66,18 @@ pub async fn options(theme: &mut Theme) -> Result<NextStage, AnyError> {
                 ..labels_from_theme(theme)
             },
         );
-        let [font_size_text, rows_text, columns_text, volume_text] =
-            group.create([font_size_str, rows_str, columns_str, volume_str]);
+        let [
+            font_size_text,
+            rows_text,
+            columns_text,
+            bands_text,
+            volume_text,
+        ] = group.create([font_size_str, rows_str, columns_str, bands_str, volume_str]);
 
         change_font_ui(theme, &font_size_text);
         change_rows(theme, &rows_text);
         change_columns(theme, &columns_text);
+        change_bands(theme, &bands_text);
         interact_volume(&mut volume, theme, volume_text);
 
         let anchor_point = vec2(panel.center().x, panel.bottom() - theme.button_margin());
@@ -115,6 +122,21 @@ fn change_columns(theme: &mut Theme, text_rect: &TextRect) {
     let new = inc_dec(theme, text_rect, current, 1);
     let new = new.clamp(3, 51);
     *theme.preferred_columns_mut() = new;
+}
+fn change_bands(theme: &mut Theme, text_rect: &TextRect) {
+    let current = theme.preferences.bands;
+    let anchor = Anchor::rightwards(text_rect.rect(), Vertical::Center, theme.cell_pad());
+    let (rect_button, interaction) = next_icon_button(text_rect, virtual_rect(anchor));
+    if interaction.is_clicked() {
+        theme.preferences.bands = !current;
+    }
+    render_text(&text_rect, &TEXT_STYLE);
+    let state_style = STYLE.choose(interaction);
+    if current {
+        render_tick_style(rect_button, theme, state_style);
+    } else {
+        render_cross_style(rect_button, theme, state_style);
+    }
 }
 fn change_volume(theme: &mut Theme, anchor_point: Vec2) -> Slider {
     let current = theme.volume();

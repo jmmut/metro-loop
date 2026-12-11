@@ -1007,34 +1007,79 @@ pub fn draw_bordered_triangle(p_1: Vec2, p_2: Vec2, p_3: Vec2, color: Color, bor
 }
 
 pub fn render_tick(rect: Rect, theme: &Theme) -> Rect {
+    render_tick_style(
+        rect,
+        theme,
+        &StateStyle {
+            bg_color: TEXT_STYLE.bg_color,
+            text_color: SUCCESS,
+            border_color: SUCCESS_DARK,
+        },
+    )
+}
+
+pub fn render_tick_style(rect: Rect, theme: &Theme, state_style: &StateStyle) -> Rect {
     // draw_rect(rect, SUCCESS_DARK);
     // draw_rect_lines(rect, 2.0, TEXT_STYLE.bg_color);
-    draw_rect(rect, TEXT_STYLE.bg_color);
-    draw_rect_lines(rect, 2.0, SUCCESS_DARK);
+    draw_rect(rect, state_style.bg_color);
+    draw_rect_lines(rect, 2.0, state_style.border_color);
     let start = rect.point() + rect.size() * 0.25;
     let mid = rect.point() + rect.size() * 0.5;
     let end = rect.point() + rect.size() * 0.75;
-    draw_line(start.x, mid.y, mid.x, end.y, theme.cell_pad(), SUCCESS);
+    draw_line(
+        start.x,
+        mid.y,
+        mid.x,
+        end.y,
+        theme.cell_pad(),
+        state_style.text_color,
+    );
     draw_line(
         mid.x - theme.cell_pad() * 0.5,
         end.y,
         end.x,
         start.y,
         theme.cell_pad(),
-        SUCCESS,
+        state_style.text_color,
     );
     rect
 }
 
 pub fn render_cross(rect: Rect, theme: &Theme) -> Rect {
+    render_cross_style(
+        rect,
+        theme,
+        &StateStyle {
+            bg_color: TEXT_STYLE.bg_color,
+            text_color: SUCCESS,
+            border_color: SUCCESS_DARK,
+        },
+    )
+}
+
+pub fn render_cross_style(rect: Rect, theme: &Theme, state_style: &StateStyle) -> Rect {
     // draw_rect(rect, FAILING_DARK);
     // draw_rect_lines(rect, 2.0, TEXT_STYLE.bg_color);
-    draw_rect(rect, TEXT_STYLE.bg_color);
-    draw_rect_lines(rect, 2.0, FAILING_DARK);
+    draw_rect(rect, state_style.bg_color);
+    draw_rect_lines(rect, 2.0, state_style.border_color);
     let start = rect.point() + rect.size() * 0.25;
     let end = rect.point() + rect.size() * 0.75;
-    draw_line(start.x, start.y, end.x, end.y, theme.cell_pad(), FAILING);
-    draw_line(start.x, end.y, end.x, start.y, theme.cell_pad(), FAILING);
+    draw_line(
+        start.x,
+        start.y,
+        end.x,
+        end.y,
+        theme.cell_pad(),
+        state_style.text_color,
+    );
+    draw_line(
+        start.x,
+        end.y,
+        end.x,
+        start.y,
+        theme.cell_pad(),
+        state_style.text_color,
+    );
     rect
 }
 

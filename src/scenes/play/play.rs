@@ -83,7 +83,11 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
     let mut slider_value = render_target_scale;
     let render_target = reset_render_target_opt(screen.x, screen.y, render_target_scale);
     let grid_size = grid_size_intersection(theme, &state.solution());
-    let mut bands_texture = reset_render_target(grid_size.x, grid_size.y, render_target_scale);
+    let mut bands_texture = if theme.preferences.bands {
+        reset_render_target_opt(grid_size.x, grid_size.y, render_target_scale)
+    } else {
+        None
+    };
     let mut refresh_render = true;
     let mut resize = false;
     let mut debug_mouse = None;
@@ -156,7 +160,7 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
             cells,
             &hovered_cell,
             theme,
-            Some(&bands_texture),
+            bands_texture.as_ref(),
             SizeInPixels2d::new(0.0, 0.0),
         );
         if let Some(render_target) = &render_target {
@@ -197,30 +201,32 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
 }
 
 fn update_texture(
-    texture: &mut RenderTarget,
+    texture: &mut Option<RenderTarget>,
     shader: &mut Material,
     state: &mut State,
     elapsed_in_shader: &mut f32,
     time_since_last_frame: f32,
 ) {
-    if let Some(satisfaction) = state.cached_satisfaction
-        && satisfaction.success()
-    {
-        *elapsed_in_shader += time_since_last_frame;
+    if let Some(texture) = texture {
+        if let Some(satisfaction) = state.cached_satisfaction
+            && satisfaction.success()
+        {
+            *elapsed_in_shader += time_since_last_frame;
+        }
+        set_camera(&Camera2D {
+            target: texture.texture.size() * 0.5,
+            zoom: vec2(2.0, -2.0) / texture.texture.size(),
+            render_target: Some(texture.clone()),
+            ..Default::default()
+        });
+        clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
+        gl_use_material(&shader);
+        shader.set_uniform(VALUE_NAME, 1.0_f32);
+        shader.set_uniform(TIME_NAME, *elapsed_in_shader * 0.5);
+        draw_rect(to_rect(vec2(0.0, 0.0), texture.texture.size()), WHITE);
+        gl_use_default_material();
+        set_default_camera();
     }
-    set_camera(&Camera2D {
-        target: texture.texture.size() * 0.5,
-        zoom: vec2(2.0, -2.0) / texture.texture.size(),
-        render_target: Some(texture.clone()),
-        ..Default::default()
-    });
-    clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
-    gl_use_material(&shader);
-    shader.set_uniform(VALUE_NAME, 1.0_f32);
-    shader.set_uniform(TIME_NAME, *elapsed_in_shader * 0.5);
-    draw_rect(to_rect(vec2(0.0, 0.0), texture.texture.size()), WHITE);
-    gl_use_default_material();
-    set_default_camera();
 }
 
 async fn handle_panel_ui<'a>(

@@ -6,11 +6,10 @@ use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::math::Rect;
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
-    Conf, Vec2,
-    clear_background, gl_use_material, mouse_position, next_frame, screen_height,
+    Conf, Vec2, clear_background, gl_use_material, mouse_position, next_frame, screen_height,
     screen_width, vec2,
 };
-use metro_loop::shaders::{init_julia_shader, POSITION_NAME, ASPECT_NAME};
+use metro_loop::shaders::{ASPECT_NAME, POSITION_NAME, init_julia_shader};
 use metro_loop::slider::Slider;
 use metro_loop::{
     AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, STYLE,

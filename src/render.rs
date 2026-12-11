@@ -5,10 +5,10 @@ use crate::logic::pixel_grid::{Coord, option_equals_cell};
 use crate::scenes::play::panel::SatisfactionType;
 use crate::theme::Theme;
 use crate::*;
-use juquad::PositionInPixels2d;
 use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
 use juquad::lazy::add_contour;
 use juquad::widgets::anchor::{Direction, Horizontal, Spot};
+use juquad::{PositionInPixels2d, SizeInPixels2d};
 use macroquad::prelude::*;
 use std::f64::consts::PI;
 
@@ -183,28 +183,67 @@ pub fn render_cells_pos(
     theme: &Theme,
     top_left: PositionInPixels2d,
 ) {
+    render_cells_pos_texture(grid, hovered_cell, theme, None, top_left)
+}
+pub fn render_cells_pos_texture(
+    grid: &Grid,
+    hovered_cell: &Option<Coord>,
+    theme: &Theme,
+    texture: Option<&RenderTarget>,
+    top_left: PositionInPixels2d,
+) {
+    // if let Some(texture) = texture {
+    //     let params = DrawTextureParams {
+    //         dest_size: None,
+    //         source:None,
+    //         rotation: 0.0, // TODO rotate bands?
+    //         pivot: None,
+    //         ..DrawTextureParams::default()
+    //     };
+    //     draw_texture_ex(&texture.texture, 0.0, 0.0, MAGENTA, params);
+    //     return;
+    // }
+    // 
     for i_row in 0..grid.rows() {
         for i_column in 0..grid.columns() {
-            let color = if option_equals_cell(hovered_cell, Coord::new_i(i_row, i_column))
-                && !get(&grid.fixed_cells, i_row, i_column)
-            {
-                HOVERED_CELL
+            if let Some(texture) = texture {
+                
+                // println!("texture size: {}", texture.texture.size());
+                // println!("screen size: {}", vec2(screen_width(), screen_height()));
+                let grid_start = Vec2::splat(-theme.grid_pad() + theme.cell_pad());
+                let source_pos = top_left_rail_intersection_pos(i_row, i_column, theme, grid_start);
+                let source = Some(to_rect(source_pos, theme.cell_size()));
+                let params = DrawTextureParams {
+                    dest_size: None,
+                    source,
+                    rotation: 0.0, // TODO rotate bands?
+                    pivot: None,
+                    ..DrawTextureParams::default()
+                };
+                let cell_pos = cell_top_left(i_row, i_column, theme);
+                draw_texture_ex(&texture.texture, cell_pos.x, cell_pos.y, WHITE, params)
             } else {
-                let current_cell = *get_cell(grid, i_row, i_column);
-                if current_cell {
-                    ENABLED_CELL
+                let color = if option_equals_cell(hovered_cell, Coord::new_i(i_row, i_column))
+                    && !get(&grid.fixed_cells, i_row, i_column)
+                {
+                    HOVERED_CELL
                 } else {
-                    DISABLED_CELL
-                }
-            };
-            let cell_pos = cell_top_left(i_row, i_column, theme);
-            draw_rectangle(
-                top_left.x + cell_pos.x,
-                top_left.y + cell_pos.y,
-                theme.cell_width(),
-                theme.cell_height(),
-                color,
-            );
+                    let current_cell = *get_cell(grid, i_row, i_column);
+                    if current_cell {
+                        ENABLED_CELL
+                    } else {
+                        DISABLED_CELL
+                    }
+                };
+                let cell_pos = cell_top_left(i_row, i_column, theme);
+                draw_rectangle(
+                    top_left.x + cell_pos.x,
+                    top_left.y + cell_pos.y,
+                    theme.cell_width(),
+                    theme.cell_height(),
+                    color,
+                );
+            }
         }
     }
 }
@@ -952,6 +991,10 @@ pub fn cell_top_left(i_row: i32, i_column: i32, theme: &Theme) -> Vec2 {
     let x = theme.grid_pad() + i_column as f32 * (theme.cell_width() + theme.cell_pad());
     let y = theme.grid_pad() + i_row as f32 * (theme.cell_height() + theme.cell_pad());
     vec2(x, y)
+}
+pub fn grid_size_intersection(theme: &Theme, grid: &Grid) -> SizeInPixels2d {
+    (vec2(theme.cell_width(), theme.cell_height()) + theme.cell_pad())
+        * vec2(grid.columns() as f32, grid.rows() as f32)
 }
 pub fn cell_center_coord(coord: Coord, theme: &Theme) -> Vec2 {
     let top_left = cell_top_left_coord(coord, theme);

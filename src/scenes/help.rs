@@ -10,7 +10,7 @@ use crate::theme::{
     Theme, new_button, new_text, render_button, render_disablable_button, render_text,
 };
 use crate::{
-    AnyError, BACKGROUND, DISABLED_CELL, ENABLED_CELL, FAILING, FAILING_DARK, NextStage,
+    AnyError, AnyResult, BACKGROUND, DISABLED_CELL, ENABLED_CELL, FAILING, FAILING_DARK, NextStage,
     PANEL_BACKGROUND, SUCCESS, SUCCESS_DARK, TEXT_STYLE, new_layout_v,
 };
 use juquad::SizeInPixels2d;
@@ -39,7 +39,7 @@ pub struct Ui {
     next: Button,
 }
 
-pub async fn help(global_theme: &mut Theme) -> Result<NextStage, AnyError> {
+pub async fn help(global_theme: &mut Theme) -> AnyResult<NextStage> {
     let theme = &mut Theme {
         resources: Resources {
             sounds: Sounds::new(Vec::new()),
@@ -48,6 +48,7 @@ pub async fn help(global_theme: &mut Theme) -> Result<NextStage, AnyError> {
             levels: Levels {
                 sections: Vec::new(),
             },
+            shaders: global_theme.resources.shaders.clone(),
         },
         layout: global_theme.layout.clone(),
         preferences: global_theme.preferences,

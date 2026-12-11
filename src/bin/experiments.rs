@@ -16,6 +16,7 @@ use metro_loop::{
     AnyError, AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, STYLE,
 };
 use std::f32::consts::PI;
+use metro_loop::shaders::init_julia_shader;
 
 pub const TIME_NAME: &str = "time";
 pub const VALUE_NAME: &str = "value";
@@ -128,65 +129,4 @@ fn get_mouse_position(screen: Vec2) -> Vec2 {
     let position_minus_1_to_1 = position_in_pixels / screen * 2.0 - 1.0;
 
     position_minus_1_to_1
-}
-fn init_bands_shader() -> AnyResult<Material> {
-    let params = MaterialParams {
-        pipeline_params: PipelineParams {
-            // depth_test: Comparison::LessOrEqual,  // enable z buffer
-            // depth_write: true,
-
-            // color_blend: alpha_blending(),   // enable alpha-blending
-            ..Default::default()
-        },
-        uniforms: vec![
-            UniformDesc::new(TIME_NAME, UniformType::Float1),
-            UniformDesc::new(VALUE_NAME, UniformType::Float1),
-        ],
-        textures: vec![],
-    };
-    let material = load_shader("bands", VERTEX, FRAG_BANDS, params)?;
-    Ok(material)
-}
-
-fn init_julia_shader() -> AnyResult<Material> {
-    let params = MaterialParams {
-        pipeline_params: PipelineParams {
-            // depth_test: Comparison::LessOrEqual,  // enable z buffer
-            // depth_write: true,
-
-            // color_blend: alpha_blending(),   // enable alpha-blending
-            ..Default::default()
-        },
-        uniforms: vec![
-            UniformDesc::new(POSITION_NAME, UniformType::Float2),
-            UniformDesc::new(ASPECT_NAME, UniformType::Float1),
-        ],
-        textures: vec![],
-    };
-    let material = load_shader("julia", VERTEX, FRAG_JULIA, params)?;
-    Ok(material)
-}
-
-fn load_shader(
-    name: &str,
-    vertex_code: &str,
-    fragment_code: &str,
-    material_params: MaterialParams,
-) -> AnyResult<Material> {
-    let loaded = load_material(
-        ShaderSource::Glsl {
-            vertex: vertex_code,
-            fragment: fragment_code,
-        },
-        material_params,
-    )
-    .map_err(|e| {
-        let mq_message = match e {
-            // Shader Error has a good specific formatting that is lost on Error::to_string.
-            Error::ShaderError(shader_error) => shader_error.to_string(),
-            _ => e.to_string(),
-        };
-        format!("Failed to compile shader '{}': {}", name, mq_message).into()
-    });
-    loaded
 }

@@ -3,14 +3,19 @@ use macroquad::prelude::{Conf, next_frame};
 use macroquad::rand::srand;
 use metro_loop::level_history::GameTrack;
 use metro_loop::{
-    AnyError, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, NextStage,
-    STARTING_LEVEL, STARTING_SECTION, scenes,
+    AnyError, AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH,
+    NextStage, STARTING_LEVEL, STARTING_SECTION, scenes,
 };
 use std::fmt::Display;
 use std::str::FromStr;
 
 #[macroquad::main(window_conf)]
-async fn main() -> Result<(), AnyError> {
+async fn main() {
+    if let Err(e) = fallible_main().await {
+        println!("Error: {}", e)
+    }
+}
+async fn fallible_main() -> AnyResult<()> {
     let seed = now() as u64;
     srand(seed);
 

@@ -9,34 +9,37 @@ use crate::logic::pixel_grid::{CellSpot, Coord, manhattan_distance};
 use crate::logic::rails::Rails;
 use crate::render::{
     Animations, cell_top_left_coord, draw_line_thickness, draw_user_cell_constraint,
-    draw_user_rail_constraints, render_cells, render_constraints, render_grid,
-    top_left_rail_intersection,
+    draw_user_rail_constraints, grid_size_intersection, render_cells, render_cells_pos_texture,
+    render_constraints, render_grid, top_left_rail_intersection,
 };
 use crate::scenes::play::panel::Panel;
+use crate::shaders::{TIME_NAME, VALUE_NAME};
 use crate::theme::{Theme, new_text, render_text, render_tooltip};
 use crate::{
     AnyError, BACKGROUND, BACKGROUND_2, BACKGROUND_TEXT_STYLE, CACHE_TEXTURE,
     DEFAULT_SHOW_SOLUTION, MAX_CELLS_COEF, NEGATIVE_TEXT_STYLE, NextStage, SHOW_FPS, SHOW_SLIDER,
     STATIC_RAIL, STEP_GENERATION, STYLE, TEXT_STYLE, TOOLTIP_DELAY, TRIANGLE, new_layout_v,
 };
-use juquad::PositionInPixels2d;
 use juquad::lazy::text::mq_measure_text;
 use juquad::lazy::{Interactable, Renderable, WidgetTrait, set_positions};
 use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Direction, Horizontal, Sense};
 use juquad::widgets::text::{MeasureText, TextRect};
+use juquad::{PositionInPixels2d, SizeInPixels2d};
+use juquad::draw::{draw_rect, to_rect};
 use macroquad::camera::{Camera2D, set_camera, set_default_camera};
 use macroquad::color::{Color, WHITE};
 use macroquad::input::{
     KeyCode, MouseButton, is_key_pressed, is_mouse_button_down, is_mouse_button_pressed,
     is_mouse_button_released, mouse_position,
 };
+use macroquad::material::Material;
 use macroquad::math::{IVec2, Rect, Vec2, ivec2, vec2};
 use macroquad::miniquad::FilterMode;
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
-    Font, RenderTarget, clear_background, draw_texture, draw_triangle, get_fps, next_frame,
-    screen_height, screen_width,
+    Font, RenderTarget, clear_background, draw_texture, draw_triangle, get_fps,
+    gl_use_default_material, gl_use_material, next_frame, screen_height, screen_width,
 };
 use macroquad::rand::rand;
 
@@ -78,7 +81,9 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
 
     let mut render_target_scale = 1.0;
     let mut slider_value = render_target_scale;
-    let render_target = reset_render_target(screen.x, screen.y, render_target_scale);
+    let render_target = reset_render_target_opt(screen.x, screen.y, render_target_scale);
+    let grid_size = grid_size_intersection(theme, &state.solution());
+    let mut bands_texture = reset_render_target(grid_size.x, grid_size.y, render_target_scale);
     let mut refresh_render = true;
     let mut resize = false;
     let mut debug_mouse = None;
@@ -116,6 +121,8 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
             &mut refresh_render,
         );
 
+        update_texture(&mut bands_texture, &mut theme.resources.shaders.bands);
+
         if refresh_render || !CACHE_TEXTURE {
             refresh_static_texture(
                 screen,
@@ -130,11 +137,18 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
             set_default_camera();
         }
         clear_background(BACKGROUND);
-        if state.showing_solution {
-            render_cells(state.solution(), &hovered_cell, theme);
+        let cells = if state.showing_solution {
+            state.solution()
         } else {
-            render_cells(state.in_progress(), &hovered_cell, theme);
-        }
+            state.in_progress()
+        };
+        render_cells_pos_texture(
+            cells,
+            &hovered_cell,
+            theme,
+            Some(&bands_texture),
+            SizeInPixels2d::new(0.0, 0.0),
+        );
         if let Some(render_target) = &render_target {
             draw_texture(&render_target.texture, 0., 0., WHITE);
         }
@@ -170,6 +184,22 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
         }
         next_frame().await
     }
+}
+
+fn update_texture(texture: &mut RenderTarget, shader: &mut Material) {
+    set_camera(&Camera2D {
+        target: texture.texture.size() * 0.5,
+        zoom: vec2(2.0, -2.0) / texture.texture.size(),
+        render_target: Some(texture.clone()),
+        ..Default::default()
+    });
+    clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
+    gl_use_material(&shader);
+    shader.set_uniform(VALUE_NAME, 1.0 as f32);
+    shader.set_uniform(TIME_NAME, 0.1 * (now() % 10000.0) as f32);
+    draw_rect(to_rect(vec2(0.0, 0.0), texture.texture.size()), WHITE);
+    gl_use_default_material();
+    set_default_camera();
 }
 
 async fn handle_panel_ui<'a>(
@@ -716,17 +746,21 @@ fn setup<'a>(theme: &mut Theme, game_track: &'a mut GameTrack) -> (State<'a>, Pa
     (state, panel)
 }
 
-fn reset_render_target(sw: f32, sh: f32, render_target_scale: f32) -> Option<RenderTarget> {
+fn reset_render_target_opt(sw: f32, sh: f32, render_target_scale: f32) -> Option<RenderTarget> {
     if CACHE_TEXTURE {
-        let render_target = macroquad::prelude::render_target(
-            (sw * render_target_scale) as u32,
-            (sh * render_target_scale) as u32,
-        );
-        render_target.texture.set_filter(FilterMode::Nearest);
-        Some(render_target)
+        Some(reset_render_target(sw, sh, render_target_scale))
     } else {
         None
     }
+}
+
+fn reset_render_target(sw: f32, sh: f32, render_target_scale: f32) -> RenderTarget {
+    let render_target = macroquad::prelude::render_target(
+        (sw * render_target_scale) as u32,
+        (sh * render_target_scale) as u32,
+    );
+    render_target.texture.set_filter(FilterMode::Nearest);
+    render_target
 }
 
 pub async fn generate_grid(visualize: bool, theme: &Theme) -> Grid {

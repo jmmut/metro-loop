@@ -1,4 +1,5 @@
 use crate::levels::Levels;
+use crate::shaders::Materials;
 use crate::sound::Sounds;
 use crate::theme::{Preferences, Theme, new_text_unloaded, render_text};
 use crate::{
@@ -25,6 +26,7 @@ pub struct Resources {
     pub title_font: Font,
     pub text_font: Font,
     pub levels: Levels,
+    pub shaders: Materials,
     // textures
 }
 impl Resources {
@@ -38,7 +40,6 @@ impl Resources {
         &self.text_font
     }
 }
-
 trait ResourceLoaderTrait {
     fn get_progress(&self) -> Progress;
 }
@@ -60,11 +61,13 @@ impl<SoundLoader> TryFrom<Loading<SoundLoader>> for Resources {
                 title_font: Some(title_font),
                 text_font: Some(text_font),
                 levels: Some(levels),
+                shaders: Some(shaders),
             } => Ok(Resources {
                 sounds,
                 title_font,
                 text_font,
                 levels,
+                shaders,
             }),
             _ => Err(format!(
                 "logic error: tried to convert to Resources from an incomplete Loading: {:?}",
@@ -88,10 +91,19 @@ struct Loading<SoundLoader> {
     pub title_font: Option<Font>,
     pub text_font: Option<Font>,
     pub levels: Option<Levels>,
+    pub shaders: Option<Materials>,
 }
 impl<S> Debug for Loading<S> {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{:?}", self)
+        write!(
+            f,
+            "sounds: {:?}, title font loaded? {}, text font loaded? {}, levels loaded? {}, shaders loaded? {} ",
+            self.sounds,
+            self.title_font.is_some(),
+            self.text_font.is_some(),
+            self.levels.is_some(),
+            self.shaders.is_some()
+        )
     }
 }
 enum LoadingSounds<SoundLoader> {
@@ -209,12 +221,14 @@ pub async fn loading_screen(sound_enabled: bool) -> Result<Theme, AnyError> {
         + 1 // title font
         + 1 // text font
         + 1 // levels
+        + 1 // shaders
         ;
     let mut loading = Loading {
         sounds: loading_sounds,
         title_font: None,
         text_font: None,
         levels: None,
+        shaders: None,
     };
     let mut progress = 0;
     loop {
@@ -256,6 +270,9 @@ pub async fn loading_screen(sound_enabled: bool) -> Result<Theme, AnyError> {
         //     progress += 1;
         } else if loading.levels.is_none() {
             loading.levels = Some(Levels::build()?);
+            progress += 1;
+        } else if loading.shaders.is_none() {
+            loading.shaders = Some(Materials::load()?);
             progress += 1;
         } else {
             let resources: Resources = loading.try_into()?;

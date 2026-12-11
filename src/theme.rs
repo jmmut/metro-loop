@@ -10,7 +10,7 @@ use juquad::widgets::button_group::{ButtonGroup, Direction, LabelGroup};
 use juquad::widgets::text::TextRect;
 use juquad::widgets::{Interaction, StateStyle};
 use macroquad::math::{Rect, Vec2, f32};
-use macroquad::prelude::Font;
+use macroquad::prelude::{Font, vec2};
 
 pub struct Theme {
     pub resources: Resources,
@@ -110,6 +110,9 @@ impl Theme {
     }
     pub fn cell_height(&self) -> f32 {
         self.layout.cell_height
+    }
+    pub fn cell_size(&self) -> Vec2 {
+        vec2(self.cell_width(), self.cell_height())
     }
     pub fn grid_pad(&self) -> f32 {
         self.layout.grid_pad

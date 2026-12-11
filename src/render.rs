@@ -203,38 +203,13 @@ pub fn render_cells_pos_texture(
     //     draw_texture_ex(&texture.texture, 0.0, 0.0, MAGENTA, params);
     //     return;
     // }
-    // 
+    //
     for i_row in 0..grid.rows() {
         for i_column in 0..grid.columns() {
-            if let Some(texture) = texture {
-                
-                // println!("texture size: {}", texture.texture.size());
-                // println!("screen size: {}", vec2(screen_width(), screen_height()));
-                let grid_start = Vec2::splat(-theme.grid_pad() + theme.cell_pad());
-                let source_pos = top_left_rail_intersection_pos(i_row, i_column, theme, grid_start);
-                let source = Some(to_rect(source_pos, theme.cell_size()));
-                let params = DrawTextureParams {
-                    dest_size: None,
-                    source,
-                    rotation: 0.0, // TODO rotate bands?
-                    pivot: None,
-                    ..DrawTextureParams::default()
-                };
-                let cell_pos = cell_top_left(i_row, i_column, theme);
-                draw_texture_ex(&texture.texture, cell_pos.x, cell_pos.y, WHITE, params)
-            } else {
-                let color = if option_equals_cell(hovered_cell, Coord::new_i(i_row, i_column))
-                    && !get(&grid.fixed_cells, i_row, i_column)
-                {
-                    HOVERED_CELL
-                } else {
-                    let current_cell = *get_cell(grid, i_row, i_column);
-                    if current_cell {
-                        ENABLED_CELL
-                    } else {
-                        DISABLED_CELL
-                    }
-                };
+            if option_equals_cell(hovered_cell, Coord::new_i(i_row, i_column))
+                && !get(&grid.fixed_cells, i_row, i_column)
+            {
+                let color = HOVERED_CELL;
                 let cell_pos = cell_top_left(i_row, i_column, theme);
                 draw_rectangle(
                     top_left.x + cell_pos.x,
@@ -243,7 +218,40 @@ pub fn render_cells_pos_texture(
                     theme.cell_height(),
                     color,
                 );
-            }
+            } else {
+                let current_cell = *get_cell(grid, i_row, i_column);
+                if current_cell {
+                    if let Some(texture) = texture {
+                        // println!("texture size: {}", texture.texture.size());
+                        // println!("screen size: {}", vec2(screen_width(), screen_height()));
+                        let grid_start = Vec2::splat(-theme.grid_pad() + theme.cell_pad());
+                        let source_pos =
+                            top_left_rail_intersection_pos(i_row, i_column, theme, grid_start);
+                        let source = Some(to_rect(source_pos, theme.cell_size()));
+                        let params = DrawTextureParams {
+                            dest_size: None,
+                            source,
+                            rotation: 0.0, // TODO rotate bands?
+                            pivot: None,
+                            ..DrawTextureParams::default()
+                        };
+                        let cell_pos = cell_top_left(i_row, i_column, theme);
+                        draw_texture_ex(&texture.texture, cell_pos.x, cell_pos.y, WHITE, params)
+                    } else {
+                        let color = ENABLED_CELL;
+                        let cell_pos = cell_top_left(i_row, i_column, theme);
+                        draw_rectangle(
+                            top_left.x + cell_pos.x,
+                            top_left.y + cell_pos.y,
+                            theme.cell_width(),
+                            theme.cell_height(),
+                            color,
+                        );
+                    }
+                } else {
+                    // currently disabled is same color as background so no need to draw
+                }
+            };
         }
     }
 }

@@ -11,12 +11,12 @@ use macroquad::prelude::{
     clear_background, gl_use_material, load_material, mouse_position, next_frame, screen_height,
     screen_width, vec2,
 };
+use metro_loop::shaders::init_julia_shader;
 use metro_loop::slider::Slider;
 use metro_loop::{
     AnyError, AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, STYLE,
 };
 use std::f32::consts::PI;
-use metro_loop::shaders::init_julia_shader;
 
 pub const TIME_NAME: &str = "time";
 pub const VALUE_NAME: &str = "value";

@@ -20,13 +20,13 @@ use crate::{
     DEFAULT_SHOW_SOLUTION, MAX_CELLS_COEF, NEGATIVE_TEXT_STYLE, NextStage, SHOW_FPS, SHOW_SLIDER,
     STATIC_RAIL, STEP_GENERATION, STYLE, TEXT_STYLE, TOOLTIP_DELAY, TRIANGLE, new_layout_v,
 };
+use juquad::draw::{draw_rect, to_rect};
 use juquad::lazy::text::mq_measure_text;
 use juquad::lazy::{Interactable, Renderable, WidgetTrait, set_positions};
 use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Direction, Horizontal, Sense};
 use juquad::widgets::text::{MeasureText, TextRect};
 use juquad::{PositionInPixels2d, SizeInPixels2d};
-use juquad::draw::{draw_rect, to_rect};
 use macroquad::camera::{Camera2D, set_camera, set_default_camera};
 use macroquad::color::{Color, WHITE};
 use macroquad::input::{

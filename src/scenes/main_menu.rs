@@ -9,8 +9,9 @@ use juquad::SizeInPixels2d;
 use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
-use juquad::interpolation::{Interpolation, smooth, smoother};
+use juquad::interpolation::{Interpolation, smoother};
 use juquad::lazy::text::mq_measure_text;
+use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button::Button;
 use juquad::widgets::{StateStyle, Style, interact};
@@ -101,7 +102,7 @@ impl From<[Button; 3]> for Buttons {
 }
 pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
     let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
-    let mut screen = Vec2::default();
+    let mut previous_screen = Vec2::default();
     let mut julia_texture = None;
     let mut animate = false;
     let julia_positions = get_julia_positions();
@@ -114,12 +115,10 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
     let phi = (1.0 + 5.0_f64.sqrt()) * 0.5;
     loop {
         let current_time = now();
-        let new_screen = vec2(screen_width(), screen_height());
-        let panel_size = Vec2::splat(new_screen.x.min(new_screen.y)) - 2.0 * theme.button_margin();
-        let panel_pos = vec2(
-            new_screen.x * 0.5 - panel_size.x * 0.5,
-            theme.button_margin(),
-        );
+        let screen = vec2(screen_width(), screen_height());
+        theme.layout = new_layout(screen.x, screen.y);
+        let panel_size = Vec2::splat(screen.x.min(screen.y)) - 2.0 * theme.button_margin();
+        let panel_pos = vec2(screen.x * 0.5 - panel_size.x * 0.5, theme.button_margin());
         let panel = to_rect(panel_pos, panel_size);
 
         let button_margin = panel_size.x * 0.02;
@@ -140,9 +139,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
             panel.size().y - button_margin - campaign_rect.h,
         ));
 
-        if new_screen != screen {
-            screen = new_screen;
-            theme.layout = new_layout(screen.x, screen.y);
+        if screen != previous_screen {
             julia_texture = if theme.preferences.bands {
                 let options_size = get_options_size(panel_size);
                 Some(reset_render_target(options_size, 1.0))
@@ -151,6 +148,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
             };
             campaign_image = Image::gen_image_color((campaign_rect.w) as u16, 1, WHITE);
         }
+        previous_screen = screen;
         if let Some(texture) = &julia_texture {
             update_texture(
                 &texture,
@@ -231,22 +229,30 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         );
         draw_rect_lines(campaign_rect, 2.0, state_style.border_color);
         let anchor = Anchor::from_top(campaign_rect, Horizontal::Left, button_margin_v);
-        let campaign_text = new_text_pad(
+        let pad = vec2(0.0, 0.5);
+        let mut campaign_text = new_text_pad(
             "CAMPAIGN",
             anchor,
             2.0 * theme.font_size(),
             Some(&theme.resources.title_font),
-            vec2(0.0, 0.5),
+            pad,
             mq_measure_text,
         );
-        render_text(
-            &campaign_text,
-            &StateStyle {
-                bg_color: TRANSPARENT,
-                text_color: state_style.text_color,
-                border_color: TRANSPARENT,
-            },
-        );
+        let text_height_repetition = campaign_text.rect().h - theme.font_size() * 0.75;
+        let times = ((campaign_rect.h - pad.y) / text_height_repetition).floor() as i32;
+        let mut color = state_style.text_color;
+        for _ in 0..times {
+            render_text(
+                &campaign_text,
+                &StateStyle {
+                    bg_color: TRANSPARENT,
+                    text_color: color,
+                    border_color: TRANSPARENT,
+                },
+            );
+            color.a -= 1.0 / times as f32;
+            campaign_text.rect.y += text_height_repetition;
+        }
 
         ////////////////////// exit
         let interaction = interact(exit_rect, &input);

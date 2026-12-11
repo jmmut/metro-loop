@@ -5,6 +5,7 @@ use macroquad::Error;
 use macroquad::color::{BLACK, GRAY, WHITE};
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::math::Rect;
+use macroquad::miniquad::date::now;
 use macroquad::prelude::{
     Conf, Material, MaterialParams, PipelineParams, ShaderSource, UniformDesc, UniformType,
     clear_background, gl_use_material, load_material, next_frame, screen_height, screen_width,
@@ -46,6 +47,7 @@ async fn fallible_main() -> AnyResult<()> {
 
         gl_use_material(&material);
         material.set_uniform(VALUE_NAME, slider.current);
+        material.set_uniform(TIME_NAME, 0.1 * (now() %10000.0) as f32);
 
         let rect = Rect::new(
             screen.x * 0.25,

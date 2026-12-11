@@ -6,6 +6,7 @@ varying vec2 uv;
 
 uniform sampler2D Texture;
 uniform float value;
+uniform float time;
 
 const float REVOLUTION = 2.0 * 3.14159265;
 
@@ -18,10 +19,15 @@ vec2 smoother_2(vec2 start, vec2 end, float t) {
     t = t * t * t * (6.0 * t * t - 15.0 * t + 10.0);
     return mix(start, end, t);
 }
-vec2 hash_(vec2 p) {
+vec3 smoother_3(vec3 start, vec3 end, float t) {
+    t = t * t * t * (6.0 * t * t - 15.0 * t + 10.0);
+    return mix(start, end, t);
+}
+vec2 hash_(vec3 p) {
     return vec2(
-            fract((p.x  + p.y * p.x  * 659746.0 + p.x * p.x * p.x *305173.0+ p.y * p.y * 173233.0 + value)/10000.0),
-            fract((p.x  + p.y * p.x  * 659746.0 + p.x * p.x  *305173.0+ p.y * p.y * p.y* 173233.0 + value)/10000.0));
+            fract((p.x  + p.y * p.x * 659746.0  + p.x * p.x * p.x * 305173.0  + p.y * p.y * 173233.0  + p.z * p.z * 34343.0 + value)/10000.0),
+            fract((p.x  + p.y * p.x * 659746.0  + p.x * p.x * 305173.0  + p.y * p.y * p.y * 173233.0  + p.z * p.z * 34343.0 + value)/10000.0)
+    );
 }
 void main() {
     vec2 distorted_coords = uv;
@@ -37,10 +43,17 @@ void main() {
 //    noise = distorted_coords;
 //    vec2 p = distorted_coords + vec2(1.2, 1.1);
     float grid = 10.0;
-    vec2 p_0_0 = floor(((distorted_coords * grid) ) )+ vec2(2.0, 0.0) + vec2(0.0, 0.0);
-    vec2 p_0_1 = floor(((distorted_coords * grid) ) )+ vec2(2.0, 0.0) + vec2(0.0, 1.0);
-    vec2 p_1_0 = floor(((distorted_coords * grid) ) )+ vec2(2.0, 0.0) + vec2(1.0, 0.0);
-    vec2 p_1_1 = floor(((distorted_coords * grid) ) )+ vec2(2.0, 0.0) + vec2(1.0, 1.0);
+    float time_periodicity = 1000.0;
+    float t = floor(mod(time, time_periodicity));
+    float t_1 = floor(mod(time + 1.0, time_periodicity));
+    vec3 p_0_0 = vec3(floor(((distorted_coords * grid) ) )+ vec2(2.0, 0.0) + vec2(0.0, 0.0), t);
+    vec3 p_0_1 = vec3(floor(((distorted_coords * grid) ) )+ vec2(2.0, 0.0) + vec2(0.0, 1.0), t);
+    vec3 p_1_0 = vec3(floor(((distorted_coords * grid) ) )+ vec2(2.0, 0.0) + vec2(1.0, 0.0), t);
+    vec3 p_1_1 = vec3(floor(((distorted_coords * grid) ) )+ vec2(2.0, 0.0) + vec2(1.0, 1.0), t);
+    vec3 p_0_0_1 = vec3(floor(((distorted_coords * grid) ) )+ vec2(2.0, 0.0) + vec2(0.0, 0.0), t_1);
+    vec3 p_0_1_1 = vec3(floor(((distorted_coords * grid) ) )+ vec2(2.0, 0.0) + vec2(0.0, 1.0), t_1);
+    vec3 p_1_0_1 = vec3(floor(((distorted_coords * grid) ) )+ vec2(2.0, 0.0) + vec2(1.0, 0.0), t_1);
+    vec3 p_1_1_1 = vec3(floor(((distorted_coords * grid) ) )+ vec2(2.0, 0.0) + vec2(1.0, 1.0), t_1);
     vec2 f = fract(distorted_coords * grid);
 //    vec2 p_0_0 = floor(((distorted_coords * grid+ vec2(0.618, 1.618))+ vec2(1.0, 1.0) ) ) + vec2(0.0, 0.0);
 //    vec2 p_0_1 = floor(((distorted_coords * grid+ vec2(0.618, 1.618))+ vec2(1.0, 1.0) ) ) + vec2(0.0, 1.0);
@@ -51,6 +64,10 @@ void main() {
     vec2 noise_0_1 = hash_(p_0_1);
     vec2 noise_1_0 = hash_(p_1_0);
     vec2 noise_1_1 = hash_(p_1_1);
+    vec2 noise_0_0_1 = hash_(p_0_0_1);
+    vec2 noise_0_1_1 = hash_(p_0_1_1);
+    vec2 noise_1_0_1 = hash_(p_1_0_1);
+    vec2 noise_1_1_1 = hash_(p_1_1_1);
 //    vec2 noise_0_0 = (floor(distorted_coords * 5.0)+ vec2(0.0, 0.0)) / 5.0;
 //    vec2 noise_0_1 = (floor(distorted_coords * 5.0)+ vec2(0.0, 1.0)) / 5.0;
 //    vec2 noise_1_0 = (floor(distorted_coords * 5.0)+ vec2(1.0, 0.0)) / 5.0;
@@ -59,8 +76,13 @@ void main() {
     
     vec2 interp_x_0 = smoother_2(noise_0_0, noise_0_1, f.y);
     vec2 interp_x_1 = smoother_2(noise_1_0, noise_1_1, f.y);
-    vec2 interp = smoother_2(interp_x_0, interp_x_1, f.x);
+    vec2 interp_0 = smoother_2(interp_x_0, interp_x_1, f.x);
 
+    vec2 interp_x_0_1 = smoother_2(noise_0_0_1, noise_0_1_1, f.y);
+    vec2 interp_x_1_1 = smoother_2(noise_1_0_1, noise_1_1_1, f.y);
+    vec2 interp_1 = smoother_2(interp_x_0_1, interp_x_1_1, f.x);
+
+    vec2 interp = smoother_2(interp_0, interp_1, fract(time));
 //    vec2 interp_x_0 = mix(noise_0_0, noise_0_1, f.y);
 //    vec2 interp_x_1 = mix(noise_1_0, noise_1_1, f.y);
 //    vec2 interp = mix(interp_x_0, interp_x_1, f.x);

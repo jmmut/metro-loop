@@ -1,31 +1,21 @@
 use juquad::draw::draw_rect;
 use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::text::TextRect;
-use macroquad::Error;
 use macroquad::color::{BLACK, GRAY, WHITE};
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::math::Rect;
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
-    Conf, Material, MaterialParams, PipelineParams, ShaderSource, UniformDesc, UniformType, Vec2,
-    clear_background, gl_use_material, load_material, mouse_position, next_frame, screen_height,
+    Conf, Vec2,
+    clear_background, gl_use_material, mouse_position, next_frame, screen_height,
     screen_width, vec2,
 };
-use metro_loop::shaders::init_julia_shader;
+use metro_loop::shaders::{init_julia_shader, POSITION_NAME, ASPECT_NAME};
 use metro_loop::slider::Slider;
 use metro_loop::{
-    AnyError, AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, STYLE,
+    AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, STYLE,
 };
 use std::f32::consts::PI;
-
-pub const TIME_NAME: &str = "time";
-pub const VALUE_NAME: &str = "value";
-const POSITION_NAME: &str = "position";
-const ASPECT_NAME: &str = "aspect_ratio";
-
-const VERTEX: &'static str = include_str!("../shaders/vertex.glsl");
-const FRAG_BANDS: &'static str = include_str!("../shaders/frag.bands.glsl");
-const FRAG_JULIA: &'static str = include_str!("../shaders/frag.julia.glsl");
 
 #[macroquad::main(window_conf)]
 async fn main() {

@@ -17,6 +17,7 @@ use metro_loop::{
     AnyError, BACKGROUND, DEFAULT_WINDOW_TITLE, DISABLED_CELL, color_average_weight, new_layout,
     width_to_height_default,
 };
+use metro_loop::shaders::Materials;
 
 const ANIMATION_PERIOD: f32 = 5.0;
 
@@ -33,11 +34,13 @@ async fn main() -> Result<(), AnyError> {
     let preferences = Preferences::new();
     let levels = Levels::build_from(RAW_TRAILER_LEVELS)?;
     let sounds = Sounds::new_disabled();
+    let shaders = Materials::load()?;
     let resources = Resources {
         sounds,
         text_font,
         title_font,
         levels,
+        shaders,
     };
     let mut theme = Theme {
         resources,

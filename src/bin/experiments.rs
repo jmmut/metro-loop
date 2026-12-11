@@ -1,4 +1,3 @@
-use std::f32::consts::PI;
 use juquad::draw::draw_rect;
 use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::text::TextRect;
@@ -7,11 +6,16 @@ use macroquad::color::{BLACK, GRAY, WHITE};
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::math::Rect;
 use macroquad::miniquad::date::now;
-use macroquad::prelude::{clear_background, gl_use_material, load_material, next_frame, screen_height, screen_width, vec2, Conf, Material, MaterialParams, PipelineParams, ShaderSource, UniformDesc, UniformType, Vec2, mouse_position};
+use macroquad::prelude::{
+    Conf, Material, MaterialParams, PipelineParams, ShaderSource, UniformDesc, UniformType, Vec2,
+    clear_background, gl_use_material, load_material, mouse_position, next_frame, screen_height,
+    screen_width, vec2,
+};
 use metro_loop::slider::Slider;
 use metro_loop::{
     AnyError, AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, STYLE,
 };
+use std::f32::consts::PI;
 
 pub const TIME_NAME: &str = "time";
 pub const VALUE_NAME: &str = "value";
@@ -56,9 +60,7 @@ async fn fallible_main() -> AnyResult<()> {
             modify = !modify;
         }
         if is_key_pressed(KeyCode::A) {
-            if animate {
-                
-            }
+            if animate {}
             animate = !animate;
         }
         let screen = vec2(screen_width(), screen_height());
@@ -86,11 +88,16 @@ async fn fallible_main() -> AnyResult<()> {
             animation_duration += now() - previous_now;
             animation_duration = animation_duration % 10000.0;
             let t = animation_duration;
-            let t = (t %10000.0 * 0.01) as f32;
+            let t = (t % 10000.0 * 0.01) as f32;
             let revolutions = 2.0 * PI;
             let t = t * revolutions;
-            animation = vec2((14.0 * t).sin(), (15.0 * t).sin()) * 0.01 ;
-            let anim_rect = Rect::new(screen.x * 0.1 + animation.x*1000.0, screen.y * 0.5 + animation.y*1000.0, 10.0, 10.0);
+            animation = vec2((14.0 * t).sin(), (15.0 * t).sin()) * 0.01;
+            let anim_rect = Rect::new(
+                screen.x * 0.1 + animation.x * 1000.0,
+                screen.y * 0.5 + animation.y * 1000.0,
+                10.0,
+                10.0,
+            );
             // let anim_rect = Rect::new(screen.x * 0.1, screen.y * 0.5, 10.0, 10.0);
             draw_rect(anim_rect, WHITE);
         }
@@ -118,8 +125,7 @@ fn window_conf() -> Conf {
 
 fn get_mouse_position(screen: Vec2) -> Vec2 {
     let position_in_pixels = Vec2::from(mouse_position());
-    let position_minus_1_to_1 =
-        position_in_pixels / screen * 2.0 - 1.0;
+    let position_minus_1_to_1 = position_in_pixels / screen * 2.0 - 1.0;
 
     position_minus_1_to_1
 }
@@ -132,8 +138,10 @@ fn init_bands_shader() -> AnyResult<Material> {
             // color_blend: alpha_blending(),   // enable alpha-blending
             ..Default::default()
         },
-        uniforms: vec![UniformDesc::new(TIME_NAME, UniformType::Float1),
-                       UniformDesc::new(VALUE_NAME, UniformType::Float1)],
+        uniforms: vec![
+            UniformDesc::new(TIME_NAME, UniformType::Float1),
+            UniformDesc::new(VALUE_NAME, UniformType::Float1),
+        ],
         textures: vec![],
     };
     let material = load_shader("bands", VERTEX, FRAG_BANDS, params)?;
@@ -149,8 +157,10 @@ fn init_julia_shader() -> AnyResult<Material> {
             // color_blend: alpha_blending(),   // enable alpha-blending
             ..Default::default()
         },
-        uniforms: vec![UniformDesc::new(POSITION_NAME, UniformType::Float2),
-                       UniformDesc::new(ASPECT_NAME, UniformType::Float1)],
+        uniforms: vec![
+            UniformDesc::new(POSITION_NAME, UniformType::Float2),
+            UniformDesc::new(ASPECT_NAME, UniformType::Float1),
+        ],
         textures: vec![],
     };
     let material = load_shader("julia", VERTEX, FRAG_JULIA, params)?;

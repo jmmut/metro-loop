@@ -69,6 +69,13 @@ If that fails, you might need some system packages. If you're on linux, see how 
 - [-] separate the menu button out in a subpanel (would take too much space?)
 - [ ] contrasting font for the title?
 
+## other ideas
+
+- [ ] meta puzzle: the level selector is a puzzle too
+- [ ] toroidal levels
+- [ ] use spiral shader on a grid
+
+
 ## Unsolved problems
 
 - [ ] didn't see level was solved

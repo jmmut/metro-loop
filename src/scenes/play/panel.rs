@@ -440,7 +440,7 @@ impl SatisfactionPanel {
                 // draw_rail_color(start, start + width, theme, false, RAIL);
                 draw_line_thickness(start, start + width, theme.cell_pad(), BACKGROUND);
                 let (color, color_border) =
-                    get_success_color(Constraint::Station(Sense::Forwards), station_success);
+                    get_success_color(Constraint::Station(Sense::Forwards), station_success, true);
                 draw_station(
                     theme,
                     station_success,
@@ -452,7 +452,8 @@ impl SatisfactionPanel {
                     false,
                 );
 
-                let (color, color_border) = get_success_color(Constraint::Blockade, bridge_success);
+                let (color, color_border) =
+                    get_success_color(Constraint::Blockade, bridge_success, true);
                 let icon_size = station_rect.size();
                 let margin_x = vec2(icon_size.x * 0.375, 0.0);
                 let anchor = Anchor::top_right_v(bridge_rect.point() - margin_x);

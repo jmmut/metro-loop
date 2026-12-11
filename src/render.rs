@@ -538,7 +538,8 @@ pub fn render_constraints_params(
         let (success, reversed_rail, reachable) =
             matches_constraint_and_reachable(grid, constraint);
         let constraint_render = constraint.type_();
-        let (mut color, mut color_border) = get_success_color(constraint_render, success);
+        let (mut color, mut color_border) =
+            get_success_color(constraint_render, success, reachable);
         let animation = match (&constraint_render, success) {
             (Constraint::Blockade, true) => animations.get_bridges(),
             (Constraint::Blockade, false) => animations.get_failed_bridges(),
@@ -650,7 +651,11 @@ fn tweak_color(color: Color, variation: f32) -> Color {
     )
 }
 
-pub fn get_success_color(constraint_render: Constraint, success: bool) -> (Color, Color) {
+pub fn get_success_color(
+    constraint_render: Constraint,
+    success: bool,
+    reachable: bool,
+) -> (Color, Color) {
     match constraint_render {
         Constraint::Station(_) => {
             if success {
@@ -662,8 +667,10 @@ pub fn get_success_color(constraint_render: Constraint, success: bool) -> (Color
         Constraint::Blockade => {
             if success {
                 (STATIC_RAIL, RAIL_BORDER)
-            } else {
+            } else if reachable {
                 (SUCCESS, SUCCESS_DARK)
+            } else {
+                (FAILING, FAILING_DARK)
             }
         }
     }
@@ -727,8 +734,8 @@ pub fn draw_station(
     reachable: bool,
     is_root: bool,
 ) {
-    let arrow_smaller_than_cell_pad = 0.8;
-    let half_width: f32 = theme.cell_pad() * 0.5 * arrow_smaller_than_cell_pad;
+    // let arrow_smaller_than_cell_pad = 0.8;
+    let half_width: f32 = theme.cell_pad() * 0.5 - 1.0;
     let forward_1 = half_width * 0.6; // 1 = 45 degrees, 0.5 = 67.5
     let forward_2 = half_width * 0.4; // horizontal thick of arrows
     let forward_3 = half_width * 0.6; // horizontal thick of gaps
@@ -754,13 +761,7 @@ pub fn draw_station(
         .combine_with(to_rect(corner_left_front, no_size))
         .combine_with(to_rect(corner_right_back, no_size))
         .combine_with(to_rect(corner_right_front, no_size));
-    let rect = add_contour(
-        rect,
-        vec2(
-            1.0 / arrow_smaller_than_cell_pad,
-            1.0 / arrow_smaller_than_cell_pad,
-        ),
-    );
+    let rect = add_contour(rect, vec2(1.0, 1.0));
     draw_rect(rect, BACKGROUND);
     // let daltonic_distinction = if success { color } else { color_border };
 
@@ -806,26 +807,29 @@ pub fn draw_blockade(
     _enabled: bool,
     reachable: bool,
 ) {
-    // let mid = start + length * 0.5;
-    // let length_scalar = length.length();
-    // let mut direction = length.normalize();
-    // let to_left = vec2(direction.y, -direction.x);
-    // let half_width: f32 = theme.cell_pad() * 0.5 * 0.9;
-    // let trail = 2.0 * half_width;
-    // let forward_long = direction * (length_scalar * 0.5 - 2.0 * trail);
-    // let forward = forward_long - direction * (2.0 * half_width);
-    // let leftward = to_left * half_width;
-    // let leftward_gap = to_left * (theme.cell_pad() * 0.5);
-
     let mid = start + length * 0.5;
+    let length_scalar = length.length();
     let mut direction = length.normalize();
     let to_left = vec2(direction.y, -direction.x);
-    let small_triangle_half_width: f32 = length.length() * theme.small_triangle_half_width();
-    let forward = direction * small_triangle_half_width * 1.5;
-    let forward_long = forward + direction * small_triangle_half_width * 0.5;
-    let forward_peak = forward_long + direction * small_triangle_half_width * 0.5;
-    let leftward = to_left * small_triangle_half_width * 0.5;
-    let leftward_gap = to_left * (small_triangle_half_width * 0.5 - 1.0);
+    let half_width: f32 = theme.cell_pad() * 0.5 - 1.0;
+    let trail = half_width * 0.75;
+    let forward_peak = direction * (length_scalar * 0.5 - theme.cell_pad() * 0.5);
+    let forward_long = forward_peak - direction * trail;
+    let forward = forward_long - direction * (length_scalar * 0.1);
+    let almost_forward = forward - forward.normalize();
+    let leftward = to_left * half_width;
+    let leftward_gap = to_left * (theme.cell_pad() * 0.5);
+    let leftward_gap = to_left * half_width;
+
+    // let mid = start + length * 0.5;
+    // let mut direction = length.normalize();
+    // let to_left = vec2(direction.y, -direction.x);
+    // let small_triangle_half_width: f32 = theme.cell_pad() * 0.5;
+    // let forward = direction * small_triangle_half_width * 1.5;
+    // let forward_long = forward + direction * small_triangle_half_width * 0.5;
+    // let forward_peak = forward_long + direction * small_triangle_half_width * 0.5;
+    // let leftward = to_left * small_triangle_half_width * 0.5;
+    // let leftward_gap = to_left * (small_triangle_half_width * 0.5 - 1.0);
     // let leftward_gap = to_left * theme.cell_pad() * 0.5;
     let al = mid + forward_long + leftward;
     let a = mid + forward + leftward;
@@ -850,6 +854,15 @@ pub fn draw_blockade(
             mid + forward - leftward_gap,
             mid - forward + leftward_gap,
             mid - forward - leftward_gap,
+        ],
+        BACKGROUND_2,
+    );
+    draw_triangles(
+        &[
+            mid + almost_forward + leftward_gap,
+            mid + almost_forward - leftward_gap,
+            mid - almost_forward + leftward_gap,
+            mid - almost_forward - leftward_gap,
         ],
         center_color,
     );

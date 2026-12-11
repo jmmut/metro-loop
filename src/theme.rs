@@ -332,7 +332,7 @@ pub fn new_text(text: &str, anchor: Anchor, size_coef: f32, theme: &Theme) -> Te
 pub fn new_text_unloaded(text: &str, anchor: Anchor, size_coef: f32, layout: &Layout) -> TextRect {
     new_text_internal(text, anchor, size_coef, layout, None)
 }
-fn new_text_internal(
+pub fn new_text_internal(
     text: &str,
     anchor: Anchor,
     size_coef: f32,

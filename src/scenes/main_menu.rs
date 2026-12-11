@@ -1,13 +1,15 @@
-use crate::scenes::play::reset_render_target;
+use crate::scenes::play::{new_text_pad, reset_render_target};
 use crate::shaders::{ASPECT_NAME, POSITION_NAME};
-use crate::theme::Theme;
+use crate::theme::{Theme, new_text_internal, render_text};
 use crate::{
-    AnyError, BACKGROUND, FAILING, NextStage, STYLE, SUCCESS, USER_FIX_MARKER, new_layout,
+    AnyError, BACKGROUND, FAILING, HOVERED_CELL, NextStage, STATIC_RAIL, STYLE, SUCCESS,
+    USER_FIX_MARKER, new_layout,
 };
 use juquad::SizeInPixels2d;
 use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
+use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button::Button;
 use juquad::widgets::{Style, interact};
@@ -17,8 +19,8 @@ use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::material::{gl_use_default_material, gl_use_material};
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
-    Color, RenderTarget, Vec2, clear_background, draw_texture, next_frame, screen_height,
-    screen_width, vec2,
+    Color, RenderTarget, TextParams, Vec2, clear_background, draw_text_ex, draw_texture,
+    next_frame, screen_height, screen_width, vec2,
 };
 use std::f32::consts::PI;
 
@@ -35,6 +37,9 @@ const fn get_main_menu_style(color: Color) -> Style {
     style.pressed.text_color = BACKGROUND;
     style.pressed.bg_color = color;
     style.pressed.border_color = color;
+    style.at_rest.text_color = STATIC_RAIL;
+    style.at_rest.bg_color = HOVERED_CELL;
+    style.at_rest.border_color = STATIC_RAIL;
     style
 }
 
@@ -107,6 +112,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         // draw_rect(panel, DARKGRAY);
 
         let button_margin = panel_size.x * 0.02;
+        let button_margin_v = vec2(button_margin, button_margin);
 
         let options_anchor = Anchor::from_right(panel, Vertical::Center, Vec2::default());
         let options_rect = options_anchor.get_rect(get_options_size(panel.size()));
@@ -121,12 +127,25 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
                 &texture.texture,
                 options_rect.x,
                 options_rect.y,
-                state_style.border_color,
+                state_style.bg_color,
             )
         } else {
             draw_rect(options_rect, state_style.bg_color);
         }
         draw_rect_lines(options_rect, 2.0, state_style.border_color);
+        draw_text_ex(
+            "SETTINGS",
+            options_rect.center().x,
+            options_rect.y + button_margin,
+            TextParams {
+                font: Some(&theme.resources.title_font),
+                font_size: (theme.font_size() * 3.0) as u16,
+                font_scale: 1.0,
+                font_scale_aspect: 1.0,
+                rotation: PI * 0.5,
+                color: state_style.text_color,
+            },
+        );
 
         let campaign_anchor = Anchor::from_top(panel, Horizontal::Left, Vec2::default());
         let campaign_rect = campaign_anchor.get_rect(vec2(
@@ -140,6 +159,16 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         let state_style = MAIN_MENU_CAMPAIGN_STYLE.choose(interaction);
         draw_rect(campaign_rect, state_style.bg_color);
         draw_rect_lines(campaign_rect, 2.0, state_style.border_color);
+        let anchor = Anchor::from_top(campaign_rect, Horizontal::Left, button_margin_v);
+        let campaign_text = new_text_pad(
+            "CAMPAIGN",
+            anchor,
+            2.0 * theme.font_size(),
+            Some(&theme.resources.title_font),
+            vec2(0.0, 0.5),
+            mq_measure_text,
+        );
+        render_text(&campaign_text, state_style);
 
         let exit_anchor = Anchor::below(campaign_rect, Horizontal::Left, button_margin);
         let exit_rect = exit_anchor.get_rect(vec2(
@@ -153,24 +182,16 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         let state_style = MAIN_MENU_EXIT_STYLE.choose(interaction);
         draw_rect(exit_rect, state_style.bg_color);
         draw_rect_lines(exit_rect, 2.0, state_style.border_color);
-        // let anchor = Anchor::center_v(panel.center());
-        // let labels = new_button_group_generic(
-        //     theme,
-        //     LabelGroup {
-        //         font_size: 1.5,
-        //         anchor,
-        //         pad_x: Some(theme.button_margin() * 4.0),
-        //         ..labels_from_theme(theme)
-        //     },
-        // );
-        // let mut buttons: Buttons = labels.create(["CAMPAIGN", "OPTIONS", "QUIT"]).into();
-        //
-        // if buttons.campaign.interact().is_clicked() {
-        //     return Ok(NextStage::LevelSelector);
-        // }
-        // if buttons.options.interact().is_clicked() {
-        //     return Ok(NextStage::Options);
-        // }
+        let anchor = Anchor::from_right(exit_rect, Vertical::Center, button_margin_v);
+        let exit_text = new_text_internal(
+            "EXIT",
+            anchor,
+            1.5,
+            &theme.layout,
+            Some(&theme.resources.title_font),
+        );
+        render_text(&exit_text, state_style);
+
         if is_key_pressed(KeyCode::Escape)
         // || buttons.quit.interact().is_clicked()
         {

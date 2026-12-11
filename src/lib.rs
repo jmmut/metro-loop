@@ -56,8 +56,8 @@ pub const DEFAULT_VOLUME: f32 = 0.0;
 pub const TOOLTIP_DELAY: f64 = 2.5;
 
 pub const TRANSPARENT: Color = Color::new(0.0, 0.0, 0.0, 0.0);
-// pub const BACKGROUND: Color = BLACK;
-pub const BACKGROUND: Color = Color::new(0.1, 0.1, 0.1, 1.00);
+pub const BACKGROUND: Color = BLACK;
+// pub const BACKGROUND: Color = Color::new(0.1, 0.1, 0.1, 1.00);
 // pub const BACKGROUND: Color = DARKDARKGRAY;
 pub const BACKGROUND_2: Color = color_average_weight(BACKGROUND, GRAY, 0.5);
 pub const PANEL_BACKGROUND: Color = DISABLED_CELL;

@@ -10,7 +10,7 @@ use crate::theme::{
     Theme, new_button, new_text, render_button, render_disablable_button, render_text,
 };
 use crate::{
-    AnyError, AnyResult, BACKGROUND, DISABLED_CELL, ENABLED_CELL, FAILING, FAILING_DARK, NextStage,
+    AnyResult, BACKGROUND, DISABLED_CELL, ENABLED_CELL, FAILING, FAILING_DARK, NextStage,
     PANEL_BACKGROUND, SUCCESS, SUCCESS_DARK, TEXT_STYLE, new_layout_v,
 };
 use juquad::SizeInPixels2d;

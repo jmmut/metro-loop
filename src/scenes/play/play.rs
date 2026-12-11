@@ -9,7 +9,7 @@ use crate::logic::pixel_grid::{CellSpot, Coord, manhattan_distance};
 use crate::logic::rails::Rails;
 use crate::render::{
     Animations, cell_top_left_coord, draw_line_thickness, draw_user_cell_constraint,
-    draw_user_rail_constraints, grid_size_intersection, render_cells, render_cells_pos_texture,
+    draw_user_rail_constraints, grid_size_intersection, render_cells_pos_texture,
     render_constraints, render_grid, top_left_rail_intersection,
 };
 use crate::scenes::play::panel::Panel;
@@ -88,11 +88,15 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
     let mut resize = false;
     let mut debug_mouse = None;
     let mut animations = Animations::new_disabled();
+    let mut elapsed_in_shader = 0.0;
+    let mut previous_time = now();
 
     let mut right_click_pressed = None;
     loop {
         render_target_scale = slider_value;
-        let now = now();
+        let current_time = now();
+        let time_since_previous_frame = (current_time - previous_time) as f32;
+        previous_time = current_time;
         let new_screen = vec2(screen_width(), screen_height());
         if new_screen != screen || resize {
             screen = new_screen;
@@ -101,7 +105,7 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
         }
 
         let (pos, hovered_cell) = handle_events(
-            now,
+            current_time,
             &theme,
             &mut state,
             &mut refresh_render,
@@ -112,16 +116,22 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
         if refresh_render || !CACHE_TEXTURE {
             update_panel_if_solved(&theme, &mut state, &mut panel);
         }
-        state.ui.update(now);
+        state.ui.update(current_time);
         let active_tooltips = panel.active_tooltips();
         animations.update_render(
-            now,
+            current_time,
             &state.cached_satisfaction,
             &active_tooltips,
             &mut refresh_render,
         );
 
-        update_texture(&mut bands_texture, &mut theme.resources.shaders.bands);
+        update_texture(
+            &mut bands_texture,
+            &mut theme.resources.shaders.bands,
+            &mut state,
+            &mut elapsed_in_shader,
+            time_since_previous_frame,
+        );
 
         if refresh_render || !CACHE_TEXTURE {
             refresh_static_texture(
@@ -186,7 +196,18 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
     }
 }
 
-fn update_texture(texture: &mut RenderTarget, shader: &mut Material) {
+fn update_texture(
+    texture: &mut RenderTarget,
+    shader: &mut Material,
+    state: &mut State,
+    elapsed_in_shader: &mut f32,
+    time_since_last_frame: f32,
+) {
+    if let Some(satisfaction) = state.cached_satisfaction
+        && satisfaction.success()
+    {
+        *elapsed_in_shader += time_since_last_frame;
+    }
     set_camera(&Camera2D {
         target: texture.texture.size() * 0.5,
         zoom: vec2(2.0, -2.0) / texture.texture.size(),
@@ -195,8 +216,8 @@ fn update_texture(texture: &mut RenderTarget, shader: &mut Material) {
     });
     clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
     gl_use_material(&shader);
-    shader.set_uniform(VALUE_NAME, 1.0 as f32);
-    shader.set_uniform(TIME_NAME, 0.1 * (now() % 10000.0) as f32);
+    shader.set_uniform(VALUE_NAME, 1.0_f32);
+    shader.set_uniform(TIME_NAME, *elapsed_in_shader * 0.5);
     draw_rect(to_rect(vec2(0.0, 0.0), texture.texture.size()), WHITE);
     gl_use_default_material();
     set_default_camera();
@@ -387,7 +408,7 @@ fn render_title(theme: &Theme, state: &State) {
     );
 
     // subtitle
-    let grid = &state.game_track.get_current().initial_grid;
+    // let grid = &state.game_track.get_current().initial_grid;
     // let grid_bottom_right = top_left_rail_intersection(grid.rows(), grid.columns(), theme);
     let anchor = Anchor::bottom_left_v(right_corner_end);
     let text_rect = new_text_pad(

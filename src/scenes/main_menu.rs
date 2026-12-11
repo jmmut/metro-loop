@@ -9,6 +9,7 @@ use juquad::SizeInPixels2d;
 use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
+use juquad::interpolation::{smooth, smoother, Interpolation};
 use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button::Button;
@@ -28,6 +29,39 @@ const MAIN_MENU_CAMPAIGN_STYLE: Style = get_main_menu_style(SUCCESS);
 const MAIN_MENU_OPTIONS_STYLE: Style = get_main_menu_style(USER_FIX_MARKER);
 const MAIN_MENU_EXIT_STYLE: Style = get_main_menu_style(FAILING);
 const JULIA_POS: Vec2 = vec2(-0.08827681, 0.8681079);
+const JULIA_POSITIONS: &[Vec2] = &[
+    vec2(0.27218938, 0.003968239),
+    vec2(0.27066445, 0.0050890446),
+    vec2(0.28402364, 0.0119047165),
+    vec2(0.3212222, 0.03999996),
+    vec2(0.359375, 0.093780875),
+    vec2(0.38087523, 0.16793895),
+    vec2(0.38087523, 0.3053435),
+    vec2(0.36466777, 0.31043255),
+    vec2(0.33437502, 0.42152023),
+    vec2(0.2868719, 0.48346055),
+    vec2(0.15721238, 0.59033084),
+    vec2(0.066450596, 0.62595415),
+    vec2(-0.05024314, 0.6615776),
+    vec2(-0.076175034, 0.65648854),
+    vec2(-0.17666125, 0.8142494),
+    vec2(-0.22528362, 0.8142494),
+    vec2(-0.2285251, 0.71246815),
+    vec2(-0.2479741, 0.65648854),
+    vec2(-0.35818475, 0.6310433),
+    vec2(-0.41653162, 0.5852417),
+    vec2(-0.465154, 0.54961836),
+    vec2(-0.5137763, 0.58015263),
+    vec2(-0.55915725, 0.4681934),
+    vec2(-0.6337115, 0.40712464),
+    vec2(-0.6920583, 0.3256997),
+    vec2(-0.74392223, 0.3053435),
+    vec2(-0.74716365, 0.15267181),
+    vec2(-0.74392223, 0.12722647),
+    vec2(-0.74716365, 0.09160304),
+    vec2(-0.7504052, 0.061068654),
+    // vec2(-0.83792543, 0.0),
+];
 
 const fn get_main_menu_style(color: Color) -> Style {
     let mut style = STYLE;
@@ -74,9 +108,10 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         None
     };
     let mut animate = false;
-    let mut animation = Vec2::default();
+    let julia_positions = get_julia_positions();
+    let mut animation = julia_positions[0];
     let mut previous_time = now();
-    let mut animation_duration = 0.0;
+    let mut animation_duration = 10.0;
     loop {
         let current_time = now();
         let new_screen = vec2(screen_width(), screen_height());
@@ -102,6 +137,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
                 previous_time,
                 current_time,
                 panel_size,
+                &julia_positions,
                 &theme,
                 &mut animation,
                 &mut animation_duration,
@@ -192,6 +228,12 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         );
         render_text(&exit_text, state_style);
 
+        if is_key_pressed(KeyCode::P) {
+            println!("animation position {}", animation);
+        }
+        if is_key_pressed(KeyCode::R) {
+            animation_duration = 0.0;
+        }
         if is_key_pressed(KeyCode::Escape)
         // || buttons.quit.interact().is_clicked()
         {
@@ -206,12 +248,24 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
     }
 }
 
+fn get_julia_positions() -> Vec<Vec2> {
+    let mut result = Vec::new();
+    for i in 0..JULIA_POSITIONS.len() {
+        result.push(JULIA_POSITIONS[i]);
+    }
+    for i in (0..(JULIA_POSITIONS.len() - 2)).rev() {
+        result.push(JULIA_POSITIONS[i] * vec2(1.0, -1.0));
+    }
+    result
+}
+
 fn update_texture(
     texture: &RenderTarget,
     animate: bool,
     previous_time: f64,
     current_time: f64,
     panel_size: Vec2,
+    julia_positions: &Vec<Vec2>,
     theme: &Theme,
     animation: &mut Vec2,
     animation_duration: &mut f64,
@@ -219,12 +273,17 @@ fn update_texture(
     if animate {
         *animation_duration += current_time - previous_time;
         *animation_duration = *animation_duration % 10000.0;
-        let t = *animation_duration;
-        let t = (t % 10000.0 * 0.01) as f32;
-        let revolutions = 2.0 * PI;
-        let t = t * revolutions;
-        *animation = vec2((14.0 * t).sin(), (15.0 * t).sin()) * 0.01;
     }
+    let t_1 = *animation_duration;
+    let t = (t_1 * 0.05 % julia_positions.len() as f64) as f32;
+    let start = t.floor() as usize;
+    let end = ((t + 1.0).floor() % julia_positions.len() as f32) as usize;
+    let f = t.fract();
+
+    // println!("start {}, end {}, f {}", start, end, f);
+    let interp = Interpolation::new(julia_positions[start], julia_positions[end]);
+    let new_animation = interp.at(smoother(f));
+    *animation = new_animation;
 
     let shader = &theme.resources.shaders.julia;
     set_camera(&Camera2D {
@@ -235,7 +294,7 @@ fn update_texture(
     });
     clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
     gl_use_material(&shader);
-    shader.set_uniform(POSITION_NAME, JULIA_POS + *animation);
+    shader.set_uniform(POSITION_NAME, *animation);
     let options_size = get_options_size(panel_size);
     shader.set_uniform(ASPECT_NAME, options_size.x / options_size.y);
     draw_rect(to_rect(vec2(0.0, 0.0), texture.texture.size()), WHITE);

@@ -3,25 +3,25 @@ use crate::shaders::{ASPECT_NAME, POSITION_NAME};
 use crate::theme::{Theme, new_text_internal, render_text};
 use crate::{
     AnyError, BACKGROUND, FAILING, HOVERED_CELL, NextStage, STATIC_RAIL, STYLE, SUCCESS,
-    USER_FIX_MARKER, new_layout,
+    TRANSPARENT, USER_FIX_MARKER, new_layout,
 };
 use juquad::SizeInPixels2d;
 use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
-use juquad::interpolation::{smooth, smoother, Interpolation};
+use juquad::interpolation::{Interpolation, smooth, smoother};
 use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button::Button;
-use juquad::widgets::{Style, interact};
+use juquad::widgets::{StateStyle, Style, interact};
 use macroquad::camera::{Camera2D, set_camera, set_default_camera};
 use macroquad::color::WHITE;
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::material::{gl_use_default_material, gl_use_material};
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
-    Color, RenderTarget, TextParams, Vec2, clear_background, draw_text_ex, draw_texture,
-    next_frame, screen_height, screen_width, vec2,
+    Color, DrawTextureParams, Image, RenderTarget, TextParams, Texture2D, Vec2, clear_background,
+    draw_text_ex, draw_texture, draw_texture_ex, next_frame, screen_height, screen_width, vec2,
 };
 use std::f32::consts::PI;
 
@@ -99,37 +99,56 @@ impl From<[Button; 3]> for Buttons {
 }
 pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
     let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
-    let mut screen = vec2(screen_width(), screen_height());
-    let mut panel_size = Vec2::splat(screen.x.min(screen.y)) - 2.0 * theme.button_margin();
-    let mut julia_texture = if theme.preferences.bands {
-        let options_size = get_options_size(panel_size);
-        Some(reset_render_target(options_size, 1.0))
-    } else {
-        None
-    };
+    let mut screen = Vec2::default();
+    let mut julia_texture = None;
     let mut animate = false;
     let julia_positions = get_julia_positions();
     let mut animation = julia_positions[0];
     let mut previous_time = now();
     let mut animation_duration = 10.0;
+
+    let mut campaign_image = Image::gen_image_color(1, 1, BACKGROUND);
+    let mut sample = 0.5_f64;
+    let phi = (1.0 + 5.0_f64.sqrt()) * 0.5;
     loop {
         let current_time = now();
         let new_screen = vec2(screen_width(), screen_height());
+        let panel_size = Vec2::splat(new_screen.x.min(new_screen.y)) - 2.0 * theme.button_margin();
+        let panel_pos = vec2(
+            new_screen.x * 0.5 - panel_size.x * 0.5,
+            theme.button_margin(),
+        );
+        let panel = to_rect(panel_pos, panel_size);
+
+        let button_margin = panel_size.x * 0.02;
+        let button_margin_v = vec2(button_margin, button_margin);
+
+        let options_anchor = Anchor::from_right(panel, Vertical::Center, Vec2::default());
+        let options_rect = options_anchor.get_rect(get_options_size(panel.size()));
+
+        let campaign_anchor = Anchor::from_top(panel, Horizontal::Left, Vec2::default());
+        let campaign_rect = campaign_anchor.get_rect(vec2(
+            panel.size().x - options_rect.w - button_margin,
+            panel.size().y * 0.8,
+        ));
+
+        let exit_anchor = Anchor::below(campaign_rect, Horizontal::Left, button_margin);
+        let exit_rect = exit_anchor.get_rect(vec2(
+            campaign_rect.w,
+            panel.size().y - button_margin - campaign_rect.h,
+        ));
+
         if new_screen != screen {
             screen = new_screen;
             theme.layout = new_layout(screen.x, screen.y);
-            panel_size = Vec2::splat(screen.x.min(screen.y)) - 2.0 * theme.button_margin();
             julia_texture = if theme.preferences.bands {
                 let options_size = get_options_size(panel_size);
                 Some(reset_render_target(options_size, 1.0))
             } else {
                 None
             };
+            campaign_image = Image::gen_image_color((campaign_rect.w) as u16, 1, WHITE);
         }
-        let panel_size = Vec2::splat(screen.x.min(screen.y)) - 2.0 * theme.button_margin();
-        let panel_pos = vec2(screen.x * 0.5 - panel_size.x * 0.5, theme.button_margin());
-        let panel = to_rect(panel_pos, panel_size);
-
         if let Some(texture) = &julia_texture {
             update_texture(
                 &texture,
@@ -147,11 +166,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         clear_background(BACKGROUND);
         // draw_rect(panel, DARKGRAY);
 
-        let button_margin = panel_size.x * 0.02;
-        let button_margin_v = vec2(button_margin, button_margin);
-
-        let options_anchor = Anchor::from_right(panel, Vertical::Center, Vec2::default());
-        let options_rect = options_anchor.get_rect(get_options_size(panel.size()));
+        ////////////////////// options
         let interaction = interact(options_rect, &input);
         if interaction.is_clicked() {
             return Ok(NextStage::Options);
@@ -183,17 +198,35 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
             },
         );
 
-        let campaign_anchor = Anchor::from_top(panel, Horizontal::Left, Vec2::default());
-        let campaign_rect = campaign_anchor.get_rect(vec2(
-            panel.size().x - options_rect.w - button_margin,
-            panel.size().y * 0.8,
-        ));
+        ////////////////// campaign
         let interaction = interact(campaign_rect, &input);
         if interaction.is_clicked() {
             return Ok(NextStage::LevelSelector);
         }
+        if interaction.is_hovered() {
+            let pixels = campaign_image.get_image_data_mut();
+            for pixel in pixels {
+                pixel[0] = pixel[0].max(1) - 1;
+                pixel[1] = pixel[1].max(1) - 1;
+                pixel[2] = pixel[2].max(1) - 1;
+            }
+            let pixel_x =
+                (campaign_image.width as f32 * sample as f32) as u32 % campaign_image.width as u32;
+            campaign_image.set_pixel(pixel_x, 0, WHITE);
+            sample = (sample + phi).fract();
+        }
         let state_style = MAIN_MENU_CAMPAIGN_STYLE.choose(interaction);
-        draw_rect(campaign_rect, state_style.bg_color);
+        // draw_rect(campaign_rect, state_style.bg_color);
+        draw_texture_ex(
+            &Texture2D::from_image(&campaign_image),
+            campaign_rect.x,
+            campaign_rect.y,
+            state_style.bg_color,
+            DrawTextureParams {
+                dest_size: Some(campaign_rect.size()),
+                ..DrawTextureParams::default()
+            },
+        );
         draw_rect_lines(campaign_rect, 2.0, state_style.border_color);
         let anchor = Anchor::from_top(campaign_rect, Horizontal::Left, button_margin_v);
         let campaign_text = new_text_pad(
@@ -204,13 +237,16 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
             vec2(0.0, 0.5),
             mq_measure_text,
         );
-        render_text(&campaign_text, state_style);
+        render_text(
+            &campaign_text,
+            &StateStyle {
+                bg_color: TRANSPARENT,
+                text_color: state_style.text_color,
+                border_color: TRANSPARENT,
+            },
+        );
 
-        let exit_anchor = Anchor::below(campaign_rect, Horizontal::Left, button_margin);
-        let exit_rect = exit_anchor.get_rect(vec2(
-            campaign_rect.w,
-            panel.size().y - button_margin - campaign_rect.h,
-        ));
+        ////////////////////// exit
         let interaction = interact(exit_rect, &input);
         if interaction.is_clicked() {
             return Ok(NextStage::Quit);

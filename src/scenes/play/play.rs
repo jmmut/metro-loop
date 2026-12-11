@@ -81,10 +81,10 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
 
     let mut render_target_scale = 1.0;
     let mut slider_value = render_target_scale;
-    let render_target = reset_render_target_opt(screen.x, screen.y, render_target_scale);
+    let render_target = reset_render_target_opt(screen, render_target_scale);
     let grid_size = grid_size_intersection(theme, &state.solution());
     let mut bands_texture = if theme.preferences.bands {
-        reset_render_target_opt(grid_size.x, grid_size.y, render_target_scale)
+        Some(reset_render_target(grid_size, render_target_scale))
     } else {
         None
     };
@@ -773,18 +773,21 @@ fn setup<'a>(theme: &mut Theme, game_track: &'a mut GameTrack) -> (State<'a>, Pa
     (state, panel)
 }
 
-fn reset_render_target_opt(sw: f32, sh: f32, render_target_scale: f32) -> Option<RenderTarget> {
+pub fn reset_render_target_opt(
+    size: SizeInPixels2d,
+    render_target_scale: f32,
+) -> Option<RenderTarget> {
     if CACHE_TEXTURE {
-        Some(reset_render_target(sw, sh, render_target_scale))
+        Some(reset_render_target(size, render_target_scale))
     } else {
         None
     }
 }
 
-fn reset_render_target(sw: f32, sh: f32, render_target_scale: f32) -> RenderTarget {
+pub fn reset_render_target(size: SizeInPixels2d, render_target_scale: f32) -> RenderTarget {
     let render_target = macroquad::prelude::render_target(
-        (sw * render_target_scale) as u32,
-        (sh * render_target_scale) as u32,
+        (size.x * render_target_scale) as u32,
+        (size.y * render_target_scale) as u32,
     );
     render_target.texture.set_filter(FilterMode::Nearest);
     render_target

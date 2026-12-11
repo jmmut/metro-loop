@@ -50,7 +50,7 @@ pub async fn options(theme: &mut Theme) -> Result<NextStage, AnyError> {
         let rows_str = format!("Rows in procedural levels: {}", current);
         let current = theme.preferred_columns();
         let columns_str = format!("Columns in procedural levels: {}", current);
-        let bands_str = "Animated blocks".to_string();
+        let bands_str = "Animated textures".to_string();
         let current = theme.volume();
         let volume_str = if stopped(current) {
             "Audio volume: stopped".to_string()

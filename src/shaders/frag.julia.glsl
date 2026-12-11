@@ -5,8 +5,7 @@ varying vec4 color;
 varying vec2 uv;
 
 uniform sampler2D Texture;
-uniform float position_x;
-uniform float position_y;
+uniform vec2 position;
 uniform float aspect_ratio;
 
 const int max_iterations = 100;
@@ -35,10 +34,9 @@ int iterate(vec2 z, vec2 c) {
 int mandelbrot_float_precision(vec2 uv) {
     // float zoom = 4.0;
     // float zoom = 2.0;
-    float zoom = (position_y + 1.0)* 2.0;
+    float zoom = (position.y + 1.0)* 2.0;
     
     vec2 zoomed_uv = vec2((uv.x - 0.5)*zoom - 0.7, (uv.y- 0.5)*zoom - 0.298);
-    vec2 position = vec2(position_x, position_y);
 
     vec2 z = vec2(0.0, 0.0);
     vec2 c = zoomed_uv;
@@ -46,10 +44,10 @@ int mandelbrot_float_precision(vec2 uv) {
 }
 
 int julia_float_precision(vec2 uv) {
-    float zoom = 4.0;
+    float zoom = 1.0;
 
+    uv.x = uv.x * aspect_ratio + 0.5 - 0.5*aspect_ratio;
     vec2 zoomed_uv = vec2((uv.x - 0.5)*zoom, (uv.y- 0.5)*zoom);
-    vec2 position = vec2(position_x, position_y);
 
     vec2 z = zoomed_uv;
     vec2 c = position;

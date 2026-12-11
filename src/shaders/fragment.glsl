@@ -19,6 +19,10 @@ vec2 smoother_2(vec2 start, vec2 end, float t) {
     t = t * t * t * (6.0 * t * t - 15.0 * t + 10.0);
     return mix(start, end, t);
 }
+vec2 smooth_2(vec2 start, vec2 end, float t) {
+    t = t * t * (3.0 - 2.0 * t);
+    return mix(start, end, t);
+}
 vec3 smoother_3(vec3 start, vec3 end, float t) {
     t = t * t * t * (6.0 * t * t - 15.0 * t + 10.0);
     return mix(start, end, t);
@@ -46,6 +50,7 @@ void main() {
     float time_periodicity = 1000.0;
     float t = floor(mod(time, time_periodicity));
     float t_1 = floor(mod(time + 1.0, time_periodicity));
+    // TODO: mix dimensions. now there are noticeable vertical lines and also the animation starts and stop in all places at the same time.
     vec3 p_0_0 = vec3(floor(((distorted_coords * grid) ) )+ vec2(2.0, 0.0) + vec2(0.0, 0.0), t);
     vec3 p_0_1 = vec3(floor(((distorted_coords * grid) ) )+ vec2(2.0, 0.0) + vec2(0.0, 1.0), t);
     vec3 p_1_0 = vec3(floor(((distorted_coords * grid) ) )+ vec2(2.0, 0.0) + vec2(1.0, 0.0), t);
@@ -82,7 +87,7 @@ void main() {
     vec2 interp_x_1_1 = smoother_2(noise_1_0_1, noise_1_1_1, f.y);
     vec2 interp_1 = smoother_2(interp_x_0_1, interp_x_1_1, f.x);
 
-    vec2 interp = smoother_2(interp_0, interp_1, fract(time));
+    vec2 interp = smooth_2(interp_0, interp_1, fract(time));
 //    vec2 interp_x_0 = mix(noise_0_0, noise_0_1, f.y);
 //    vec2 interp_x_1 = mix(noise_1_0, noise_1_1, f.y);
 //    vec2 interp = mix(interp_x_0, interp_x_1, f.x);

@@ -504,7 +504,8 @@ fn draw_lower_envelope(
         ];
         draw_triangles(&vertices, color);
 
-        let rect = anchor_top.get_rect(vec2(small_side, content_size.y * 0.5));
+        let corner_rect = anchor_top.get_rect(vec2(small_side, content_size.y * 0.5));
+        let rect = corner_rect;
         // draw_rect(rect, color);
         let vertices = [
             vec2(rect.right(), rect.top() /* + rect.w*/),
@@ -514,8 +515,8 @@ fn draw_lower_envelope(
         ];
         draw_triangles(&vertices, color);
 
-        let rect = Anchor::top_right_v(rect.point())
-            .get_rect(vec2(rect.x - central_rect.right(), content_size.y * 0.5));
+        let rect = Anchor::top_left(central_rect.right(), central_rect.top())
+            .get_rect(vec2(small_side, content_size.y * 0.5));
         // draw_rect(rect, color);
         let vertices = [
             vec2(rect.right(), rect.top()),
@@ -524,6 +525,10 @@ fn draw_lower_envelope(
             vec2(rect.left(), rect.bottom()),
         ];
         draw_triangles(&vertices, color);
+
+        let rect = Anchor::rightwards(rect, Vertical::Top, 0.0)
+            .get_rect(vec2(corner_rect.left() - rect.right(), small_side));
+        draw_rect(rect, color);
 
         let rect = Anchor::top_right_v(central_rect.point()).get_rect(vec2(small_side, small_side));
         // draw_rect(rect, color);

@@ -274,13 +274,16 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         }
         let state_style = MAIN_MENU_EXIT_STYLE.choose(interaction);
         draw_rect(exit_rect, state_style.bg_color);
-        draw_rect_lines(exit_rect, 2.0, state_style.border_color);
 
         let pad = Vec2::splat(theme.font_size() * 0.5);
         let triangles_color =
             color_average_weight(state_style.text_color, state_style.bg_color, 0.5);
-        let corner = draw_envelope(exit_rect, triangles_color, vec2(1.0, 1.0), theme);
-
+        let envelope_pad = vec2(1.0, 1.0);
+        let (side, small_side) = envelope_sides(theme);
+        let corner = vec2(
+            exit_rect.right(), /*- envelope_pad.x - side*/
+            exit_rect.bottom() - envelope_pad.y - small_side,
+        );
         let anchor = Anchor::leftwards_v(empty_rect(corner), Vertical::Bottom, pad);
         // let mut exit_text = new_text_internal(
         //     "EXIT",
@@ -297,16 +300,24 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
             Vec2::default(),
             mq_measure_text,
         );
+        draw_upper_envelope(
+            exit_rect,
+            triangles_color,
+            envelope_pad,
+            exit_text.size(),
+            theme,
+        );
         let right = exit_text.rect().right();
-        let mut offset = exit_elapsed as f32 * EXIT_SPEED;
+        let initial_offset = exit_rect.right() - right;
+        let offset = exit_elapsed as f32 * EXIT_SPEED;
         let exits_margin = theme.font_size();
         let offset_reduction = exit_text.rect().w + exits_margin;
-        if offset > exit_rect.w - button_margin {
-            offset -= offset_reduction;
+        exit_text.rect.x -= offset + exit_text.rect.w + exits_margin * 0.5;
+        if exit_text.rect.right() < exit_rect.x {
+            exit_text.rect.x -= offset_reduction;
             exit_elapsed -= (offset_reduction / EXIT_SPEED) as f64;
         }
-        exit_text.rect.x -= offset;
-        while exit_text.rect().right() <= right {
+        while exit_text.rect().right() <= exit_rect.right() {
             render_text(
                 &exit_text,
                 &StateStyle {
@@ -317,6 +328,23 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
             );
             exit_text.rect.x += offset_reduction;
         }
+        let anchor = Anchor::top_right(exit_rect.right(), exit_text.rect().y - 2.0);
+        let rect = anchor.get_rect(exit_text.rect().size() + vec2(1.0, 0.0));
+        draw_rect(rect, state_style.bg_color);
+        let anchor = Anchor::top_right(exit_rect.left(), exit_text.rect().y - 2.0);
+        draw_rect(
+            anchor.get_rect(exit_text.rect().size() + vec2(exits_margin, 0.0)),
+            BACKGROUND,
+        );
+        let _corner = draw_lower_envelope(
+            exit_rect,
+            triangles_color,
+            envelope_pad,
+            exit_text.size(),
+            theme,
+        );
+
+        draw_rect_lines(exit_rect, 2.0, state_style.border_color);
 
         if is_key_pressed(KeyCode::P) {
             let (start, end, f) = pinpoint_animation_stage(&julia_positions, animation_duration);
@@ -343,49 +371,28 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
 }
 
 // returns the point where content can do Anchor::bottom_right(p).
-fn draw_envelope(exit_rect: Rect, color: Color, pad: Vec2, theme: &Theme) -> Vec2 {
+fn draw_upper_envelope(
+    exit_rect: Rect,
+    color: Color,
+    pad: Vec2,
+    coverage_size: Vec2,
+    theme: &Theme,
+) {
+    let (side, small_side) = envelope_sides(theme);
     let should_draw = theme.preferences.texture_animations;
-
-    let anchor_top = Anchor::from_right(exit_rect, Vertical::Top, pad);
-    // let mut anchor_bottom = Anchor::from_right(exit_rect, Vertical::Bottom, pad);
-    let side = theme.font_size() * 1.5;
-    let small_side = side * 0.5;
-
-    let rect = anchor_top.get_rect(vec2(small_side, exit_rect.h * 0.5));
-    // draw_rect(rect, color);
-    let slope_corner = vec2(rect.right(), rect.bottom() - small_side);
-    let vertices = [
-        vec2(rect.right(), rect.top()),
-        vec2(rect.left(), rect.top()),
-        slope_corner,
-        vec2(rect.left(), rect.bottom()),
-    ];
     if should_draw {
-        draw_triangles(&vertices, color);
-    }
-
-    let top_right = rect.point() + vec2(0.0, small_side);
-    let bottom_left = vec2(top_right.x - small_side, exit_rect.bottom() - pad.y);
-    let rect = empty_rect(top_right).combine_with(empty_rect(bottom_left));
-    // let rect = Anchor::top_right_v(rect.point() + vec2(0.0, small_side))
-    //     .get_rect(vec2(small_side, exit_rect.bottom() - pad.y));
-    let result = vec2(rect.left(), rect.bottom() - small_side);
-    if should_draw {
-        let vertices = [
-            vec2(rect.right(), rect.top()),
-            vec2(rect.left(), rect.top() + small_side),
-            vec2(rect.right(), rect.bottom() - small_side),
-            vec2(rect.left(), rect.bottom()),
-        ];
-        draw_triangles(&vertices, color);
-
-        draw_rect(
-            Anchor::leftwards(rect, Vertical::Bottom, 0.0)
-                .get_rect(vec2(exit_rect.w * 0.5, small_side)),
-            color,
+        let content_size = exit_rect.size() - 2.0 * pad;
+        let anchor_top = Anchor::from_right(exit_rect, Vertical::Top, pad);
+        let anchor = Anchor::chain(
+            Horizontal::Right,
+            Vertical::Top,
+            anchor_top,
+            vec2(coverage_size.x - pad.x, 0.0) * 0.5,
         );
-
-        let rect = anchor_top.get_rect(vec2(exit_rect.w * 0.2, small_side));
+        let rect = anchor.get_rect(vec2(
+            (coverage_size.x * 1.5).min(content_size.x - coverage_size.x),
+            small_side,
+        ));
         draw_rect(rect, color);
         let triangle_size = vec2(side * 2.0, side * 1.0);
         let triangle_start = rect.left() + small_side;
@@ -436,7 +443,103 @@ fn draw_envelope(exit_rect: Rect, color: Color, pad: Vec2, theme: &Theme) -> Vec
             // }
         }
     }
-    result
+}
+fn draw_lower_envelope(
+    exit_rect: Rect,
+    color: Color,
+    pad: Vec2,
+    coverage_size: Vec2,
+    theme: &Theme,
+) {
+    let should_draw = theme.preferences.texture_animations;
+    if should_draw {
+        let content_size = exit_rect.size() - 2.0 * pad;
+        let anchor_top = Anchor::from_right(exit_rect, Vertical::Top, pad);
+        let ref_point = vec2(
+            exit_rect.right() - coverage_size.x,
+            exit_rect.bottom() - pad.y,
+        )
+        .round();
+        let (side, small_side) = envelope_sides(theme);
+        let center_to_ref = ref_point.x - exit_rect.center().x;
+        if center_to_ref > 0.0 {
+            let size = vec2(center_to_ref, small_side);
+            let rect = Anchor::bottom_right_v(ref_point).get_rect(size);
+            // draw_rect(rect, color);
+            let vertices = [
+                vec2(rect.right(), rect.top()),
+                vec2(rect.left() - rect.h, rect.top()),
+                vec2(rect.right(), rect.bottom()),
+                vec2(rect.left(), rect.bottom()),
+            ];
+            draw_triangles(&vertices, color);
+        }
+        let rect = Anchor::bottom_left_v(ref_point)
+            .get_rect(vec2(coverage_size.x - small_side, content_size.y));
+        // draw_rect(rect, color);
+        let vertices = [
+            vec2(rect.right(), rect.top()),
+            vec2(rect.left(), rect.top()),
+            vec2(rect.right(), rect.bottom() - rect.w),
+            vec2(rect.left(), rect.bottom()),
+        ];
+        draw_triangles(&vertices, color);
+        let rect = anchor_top.get_rect(vec2(small_side, rect.h - rect.w));
+        // draw_rect(rect, color);
+        let vertices = [
+            vec2(rect.right(), rect.top() + small_side),
+            vec2(rect.left(), rect.top()),
+            vec2(rect.right(), rect.bottom() + rect.w * 0.0),
+            vec2(rect.left(), rect.bottom()),
+        ];
+        draw_triangles(&vertices, color);
+    }
+    //
+    // let anchor_top = Anchor::from_right(exit_rect, Vertical::Top, pad);
+    // // let mut anchor_bottom = Anchor::from_right(exit_rect, Vertical::Bottom, pad);
+    // let (side, small_side) = envelope_sides(theme);
+    //
+    // let rect = anchor_top.get_rect(vec2(side, exit_rect.h * 0.5));
+    // // draw_rect(rect, color);
+    // let slope_corner = vec2(rect.right(), rect.bottom() - side);
+    // let vertices = [
+    //     vec2(rect.right(), rect.top()),
+    //     vec2(rect.left(), rect.top()),
+    //     slope_corner,
+    //     vec2(rect.left(), rect.bottom()),
+    // ];
+    // if should_draw {
+    //     // draw_triangles(&vertices, color);
+    // }
+    //
+    // let top_right = rect.point() + vec2(0.0, small_side);
+    // let bottom_left = vec2(top_right.x - side, exit_rect.bottom() - pad.y);
+    // let rect = empty_rect(top_right).combine_with(empty_rect(bottom_left));
+    // // let rect = Anchor::top_right_v(rect.point() + vec2(0.0, small_side))
+    // //     .get_rect(vec2(small_side, exit_rect.bottom() - pad.y));
+    // let result = vec2(rect.left(), rect.bottom() - side);
+    // if should_draw {
+    //     let vertices = [
+    //         vec2(rect.right(), rect.top()),
+    //         vec2(rect.left(), rect.top() + side),
+    //         vec2(rect.right(), rect.bottom() - small_side),
+    //         vec2(rect.left(), rect.bottom()),
+    //     ];
+    //     // draw_triangles(&vertices, color);
+    //
+    //     // draw_rect(
+    //     //     Anchor::leftwards(rect, Vertical::Bottom, 0.0)
+    //     //         .get_rect(vec2(exit_rect.w * 0.5, small_side)),
+    //     //     color,
+    //     // );
+    // }
+    // result
+}
+
+fn envelope_sides(theme: &Theme) -> (f32, f32) {
+    let side = theme.font_size() * 1.5;
+    let small_side = side * 0.5;
+    (side, small_side)
 }
 
 fn get_julia_positions() -> Vec<Vec2> {

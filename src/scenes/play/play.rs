@@ -83,7 +83,7 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
     let mut slider_value = render_target_scale;
     let render_target = reset_render_target_opt(screen, render_target_scale);
     let grid_size = grid_size_intersection(theme, &state.solution());
-    let mut bands_texture = if theme.preferences.bands {
+    let mut bands_texture = if theme.preferences.texture_animations {
         Some(reset_render_target(grid_size, render_target_scale))
     } else {
         None

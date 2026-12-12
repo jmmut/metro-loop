@@ -1,9 +1,10 @@
+use crate::render::draw_triangles;
 use crate::scenes::play::{new_text_pad, reset_render_target};
 use crate::shaders::{ASPECT_NAME, POSITION_NAME};
 use crate::theme::{Theme, new_text_internal, render_text};
 use crate::{
     AnyError, BACKGROUND, FAILING, HOVERED_CELL, NextStage, STATIC_RAIL, STYLE, SUCCESS,
-    TRANSPARENT, USER_FIX_MARKER, new_layout,
+    TRANSPARENT, USER_FIX_MARKER, color_average_weight, new_layout,
 };
 use juquad::SizeInPixels2d;
 use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
@@ -16,7 +17,7 @@ use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button::Button;
 use juquad::widgets::{StateStyle, Style, interact};
 use macroquad::camera::{Camera2D, set_camera, set_default_camera};
-use macroquad::color::WHITE;
+use macroquad::color::{BLACK, WHITE};
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::material::{gl_use_default_material, gl_use_material};
 use macroquad::miniquad::date::now;
@@ -30,6 +31,7 @@ const MAIN_MENU_CAMPAIGN_STYLE: Style = get_main_menu_style(SUCCESS);
 const MAIN_MENU_OPTIONS_STYLE: Style = get_main_menu_style(USER_FIX_MARKER);
 const MAIN_MENU_EXIT_STYLE: Style = get_main_menu_style(FAILING);
 
+const EXIT_SPEED: f32 = 100.0;
 const OPTIONS_SPEED: f64 = 0.05;
 const JULIA_POSITIONS: &[Vec2] = &[
     vec2(0.27218938, 0.003968239),
@@ -100,6 +102,7 @@ impl From<[Button; 3]> for Buttons {
         }
     }
 }
+
 pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
     let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
     let mut previous_screen = Vec2::default();
@@ -113,8 +116,11 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
     let mut campaign_image = Image::gen_image_color(1, 1, BACKGROUND);
     let mut sample = 0.5_f64;
     let phi = (1.0 + 5.0_f64.sqrt()) * 0.5;
+
+    let mut exit_elapsed = 0.0;
     loop {
         let current_time = now();
+        let delta_time = current_time - previous_time;
         let screen = vec2(screen_width(), screen_height());
         theme.layout = new_layout(screen.x, screen.y);
         let panel_size = Vec2::splat(screen.x.min(screen.y)) - 2.0 * theme.button_margin();
@@ -140,7 +146,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         ));
 
         if screen != previous_screen {
-            julia_texture = if theme.preferences.bands {
+            julia_texture = if theme.preferences.texture_animations {
                 let options_size = get_options_size(panel_size);
                 Some(reset_render_target(options_size, 1.0))
             } else {
@@ -153,8 +159,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
             update_texture(
                 &texture,
                 animate,
-                previous_time,
-                current_time,
+                delta_time,
                 panel_size,
                 &julia_positions,
                 &theme,
@@ -203,7 +208,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         if interaction.is_clicked() {
             return Ok(NextStage::LevelSelector);
         }
-        if interaction.is_hovered() {
+        if interaction.is_hovered() && theme.preferences.texture_animations {
             let pixels = campaign_image.get_image_data_mut();
             for pixel in pixels {
                 pixel[0] = pixel[0].max(1) - 1;
@@ -216,17 +221,20 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
             sample = (sample + phi).fract();
         }
         let state_style = MAIN_MENU_CAMPAIGN_STYLE.choose(interaction);
-        // draw_rect(campaign_rect, state_style.bg_color);
-        draw_texture_ex(
-            &Texture2D::from_image(&campaign_image),
-            campaign_rect.x,
-            campaign_rect.y,
-            state_style.bg_color,
-            DrawTextureParams {
-                dest_size: Some(campaign_rect.size()),
-                ..DrawTextureParams::default()
-            },
-        );
+        if theme.preferences.texture_animations {
+            draw_texture_ex(
+                &Texture2D::from_image(&campaign_image),
+                campaign_rect.x,
+                campaign_rect.y,
+                state_style.bg_color,
+                DrawTextureParams {
+                    dest_size: Some(campaign_rect.size()),
+                    ..DrawTextureParams::default()
+                },
+            );
+        } else {
+            draw_rect(campaign_rect, state_style.bg_color);
+        }
         draw_rect_lines(campaign_rect, 2.0, state_style.border_color);
         let anchor = Anchor::from_top(campaign_rect, Horizontal::Left, button_margin_v);
         let pad = vec2(0.0, 0.5);
@@ -259,18 +267,95 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         if interaction.is_clicked() {
             return Ok(NextStage::Quit);
         }
+        if interaction.is_hovered() && theme.preferences.texture_animations {
+            exit_elapsed += delta_time;
+        }
         let state_style = MAIN_MENU_EXIT_STYLE.choose(interaction);
         draw_rect(exit_rect, state_style.bg_color);
         draw_rect_lines(exit_rect, 2.0, state_style.border_color);
+
+        let pad = Vec2::splat(theme.font_size() * 0.5);
+        let mut anchor_top = Anchor::from_right(exit_rect, Vertical::Top, pad);
+        let mut anchor_bottom = Anchor::from_right(exit_rect, Vertical::Bottom, pad);
+        let triangle_size = Vec2::splat(theme.font_size() * 1.0) * vec2(2.0, 1.0);
+        let times = if theme.preferences.texture_animations {
+            ((exit_rect.w - 2.0 * pad.x) / triangle_size.x).floor() as i32
+        } else {
+            0
+        };
+        let triangles_color =
+            color_average_weight(state_style.text_color, state_style.bg_color, 0.8);
+        for _ in 0..times {
+            {
+                let rect = anchor_top.get_rect(triangle_size);
+                let first = vec2(rect.right(), rect.top());
+                let second = vec2(rect.center().x, rect.top());
+                let third = vec2(rect.center().x, rect.bottom());
+                let forth = vec2(rect.left(), rect.bottom());
+                let vertices = [first, second, third, forth];
+                draw_triangles(&vertices, triangles_color);
+                anchor_top = Anchor::top_right_v(rect.point());
+            }
+
+            {
+                let rect = anchor_bottom.get_rect(triangle_size);
+                let first = vec2(rect.right(), rect.top());
+                let second = vec2(rect.center().x, rect.top());
+                let third = vec2(rect.center().x, rect.bottom());
+                let forth = vec2(rect.left(), rect.bottom());
+                let vertices = [first, second, third, forth];
+                draw_triangles(&vertices, triangles_color);
+                anchor_bottom = Anchor::top_right_v(rect.point());
+            }
+
+            // {
+            //     let rect = anchor_bottom.get_rect(triangle_size);
+            //     let first = vec2(rect.right(), rect.bottom());
+            //     let second = vec2(rect.center().x, rect.bottom());
+            //     let third = vec2(rect.center().x, rect.top());
+            //     let forth = vec2(rect.left(), rect.top());
+            //     let vertices = [first, second, third, forth];
+            //     draw_triangles(&vertices, triangles_color);
+            //     anchor_bottom = Anchor::top_right_v(forth);
+            // }
+        }
+
         let anchor = Anchor::from_right(exit_rect, Vertical::Center, button_margin_v);
-        let exit_text = new_text_internal(
+        // let mut exit_text = new_text_internal(
+        //     "EXIT",
+        //     anchor,
+        //     1.5,
+        //     &theme.layout,
+        //     Some(&theme.resources.title_font),
+        // );
+        let mut exit_text = new_text_pad(
             "EXIT",
             anchor,
-            1.5,
-            &theme.layout,
+            1.5 * theme.font_size(),
             Some(&theme.resources.title_font),
+            Vec2::default(),
+            mq_measure_text,
         );
-        render_text(&exit_text, state_style);
+        let right = exit_text.rect().right();
+        let mut offset = exit_elapsed as f32 * EXIT_SPEED;
+        let exits_margin = theme.font_size();
+        let offset_reduction = exit_text.rect().w + exits_margin;
+        if offset > exit_rect.w - button_margin {
+            offset -= offset_reduction;
+            exit_elapsed -= (offset_reduction / EXIT_SPEED) as f64;
+        }
+        exit_text.rect.x -= offset;
+        while exit_text.rect().right() <= right {
+            render_text(
+                &exit_text,
+                &StateStyle {
+                    bg_color: TRANSPARENT,
+                    text_color: state_style.text_color,
+                    border_color: TRANSPARENT,
+                },
+            );
+            exit_text.rect.x += offset_reduction;
+        }
 
         if is_key_pressed(KeyCode::P) {
             let (start, end, f) = pinpoint_animation_stage(&julia_positions, animation_duration);
@@ -280,7 +365,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
             );
         }
         if is_key_pressed(KeyCode::R) {
-            animation_duration = 0.0;
+            return Ok(NextStage::MainMenu);
         }
         if is_key_pressed(KeyCode::Escape)
         // || buttons.quit.interact().is_clicked()
@@ -310,8 +395,7 @@ fn get_julia_positions() -> Vec<Vec2> {
 fn update_texture(
     texture: &RenderTarget,
     animate: bool,
-    previous_time: f64,
-    current_time: f64,
+    delta_time: f64,
     panel_size: Vec2,
     julia_positions: &Vec<Vec2>,
     theme: &Theme,
@@ -319,7 +403,7 @@ fn update_texture(
     animation_duration: &mut f64,
 ) {
     if animate {
-        *animation_duration += current_time - previous_time;
+        *animation_duration += delta_time;
         *animation_duration = *animation_duration % 10000.0;
     }
     let (start, end, f) = pinpoint_animation_stage(julia_positions, *animation_duration);

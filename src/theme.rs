@@ -22,7 +22,7 @@ pub struct Theme {
 pub struct Preferences {
     pub rows: i32,
     pub columns: i32,
-    pub bands: bool,
+    pub texture_animations: bool,
 }
 
 impl Preferences {
@@ -30,7 +30,7 @@ impl Preferences {
         Self {
             rows: NUM_ROWS,
             columns: NUM_COLUMNS,
-            bands: true,
+            texture_animations: true,
         }
     }
 }

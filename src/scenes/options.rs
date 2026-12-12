@@ -124,11 +124,11 @@ fn change_columns(theme: &mut Theme, text_rect: &TextRect) {
     *theme.preferred_columns_mut() = new;
 }
 fn change_bands(theme: &mut Theme, text_rect: &TextRect) {
-    let current = theme.preferences.bands;
+    let current = theme.preferences.texture_animations;
     let anchor = Anchor::rightwards(text_rect.rect(), Vertical::Center, theme.cell_pad());
     let (rect_button, interaction) = next_icon_button(text_rect, virtual_rect(anchor));
     if interaction.is_clicked() {
-        theme.preferences.bands = !current;
+        theme.preferences.texture_animations = !current;
     }
     render_text(&text_rect, &TEXT_STYLE);
     let state_style = STYLE.choose(interaction);

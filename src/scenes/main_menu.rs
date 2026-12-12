@@ -1,7 +1,8 @@
 use crate::render::draw_triangles;
+use crate::scenes::help::empty_rect;
 use crate::scenes::play::{new_text_pad, reset_render_target};
 use crate::shaders::{ASPECT_NAME, POSITION_NAME};
-use crate::theme::{Theme, new_text_internal, render_text};
+use crate::theme::{Theme, render_text};
 use crate::{
     AnyError, BACKGROUND, FAILING, HOVERED_CELL, NextStage, STATIC_RAIL, STYLE, SUCCESS,
     TRANSPARENT, USER_FIX_MARKER, color_average_weight, new_layout,
@@ -17,13 +18,14 @@ use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button::Button;
 use juquad::widgets::{StateStyle, Style, interact};
 use macroquad::camera::{Camera2D, set_camera, set_default_camera};
-use macroquad::color::{BLACK, WHITE};
+use macroquad::color::WHITE;
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::material::{gl_use_default_material, gl_use_material};
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
-    Color, DrawTextureParams, Image, RenderTarget, TextParams, Texture2D, Vec2, clear_background,
-    draw_text_ex, draw_texture, draw_texture_ex, next_frame, screen_height, screen_width, vec2,
+    Color, DrawTextureParams, Image, Rect, RenderTarget, TextParams, Texture2D, Vec2,
+    clear_background, draw_text_ex, draw_texture, draw_texture_ex, next_frame, screen_height,
+    screen_width, vec2,
 };
 use std::f32::consts::PI;
 
@@ -275,52 +277,11 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         draw_rect_lines(exit_rect, 2.0, state_style.border_color);
 
         let pad = Vec2::splat(theme.font_size() * 0.5);
-        let mut anchor_top = Anchor::from_right(exit_rect, Vertical::Top, pad);
-        let mut anchor_bottom = Anchor::from_right(exit_rect, Vertical::Bottom, pad);
-        let triangle_size = Vec2::splat(theme.font_size() * 1.0) * vec2(2.0, 1.0);
-        let times = if theme.preferences.texture_animations {
-            ((exit_rect.w - 2.0 * pad.x) / triangle_size.x).floor() as i32
-        } else {
-            0
-        };
         let triangles_color =
             color_average_weight(state_style.text_color, state_style.bg_color, 0.8);
-        for _ in 0..times {
-            {
-                let rect = anchor_top.get_rect(triangle_size);
-                let first = vec2(rect.right(), rect.top());
-                let second = vec2(rect.center().x, rect.top());
-                let third = vec2(rect.center().x, rect.bottom());
-                let forth = vec2(rect.left(), rect.bottom());
-                let vertices = [first, second, third, forth];
-                draw_triangles(&vertices, triangles_color);
-                anchor_top = Anchor::top_right_v(rect.point());
-            }
+        let corner = draw_envelope(exit_rect, triangles_color, pad, theme);
 
-            {
-                let rect = anchor_bottom.get_rect(triangle_size);
-                let first = vec2(rect.right(), rect.top());
-                let second = vec2(rect.center().x, rect.top());
-                let third = vec2(rect.center().x, rect.bottom());
-                let forth = vec2(rect.left(), rect.bottom());
-                let vertices = [first, second, third, forth];
-                draw_triangles(&vertices, triangles_color);
-                anchor_bottom = Anchor::top_right_v(rect.point());
-            }
-
-            // {
-            //     let rect = anchor_bottom.get_rect(triangle_size);
-            //     let first = vec2(rect.right(), rect.bottom());
-            //     let second = vec2(rect.center().x, rect.bottom());
-            //     let third = vec2(rect.center().x, rect.top());
-            //     let forth = vec2(rect.left(), rect.top());
-            //     let vertices = [first, second, third, forth];
-            //     draw_triangles(&vertices, triangles_color);
-            //     anchor_bottom = Anchor::top_right_v(forth);
-            // }
-        }
-
-        let anchor = Anchor::from_right(exit_rect, Vertical::Center, button_margin_v);
+        let anchor = Anchor::leftwards_v(empty_rect(corner), Vertical::Bottom, pad);
         // let mut exit_text = new_text_internal(
         //     "EXIT",
         //     anchor,
@@ -379,6 +340,103 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         previous_time = current_time;
         next_frame().await;
     }
+}
+
+// returns the point where content can do Anchor::bottom_right(p).
+fn draw_envelope(exit_rect: Rect, color: Color, pad: Vec2, theme: &Theme) -> Vec2 {
+    let should_draw = theme.preferences.texture_animations;
+
+    let  anchor_top = Anchor::from_right(exit_rect, Vertical::Top, pad);
+    // let mut anchor_bottom = Anchor::from_right(exit_rect, Vertical::Bottom, pad);
+    let side = theme.font_size() * 1.0;
+    let small_side = side * 0.5;
+
+    let rect = anchor_top.get_rect(vec2(small_side, exit_rect.h * 0.5));
+    // draw_rect(rect, color);
+    let slope_corner = vec2(rect.right(), rect.bottom() - small_side);
+    let vertices = [
+        vec2(rect.right(), rect.top()),
+        vec2(rect.left(), rect.top()),
+        slope_corner,
+        vec2(rect.left(), rect.bottom()),
+    ];
+    if should_draw {
+        draw_triangles(&vertices, color);
+    }
+
+    let top_right = rect.point() + vec2(0.0, small_side);
+    let bottom_left = vec2(top_right.x - small_side, exit_rect.bottom() - pad.y);
+    let rect = empty_rect(top_right).combine_with(empty_rect(bottom_left));
+    // let rect = Anchor::top_right_v(rect.point() + vec2(0.0, small_side))
+    //     .get_rect(vec2(small_side, exit_rect.bottom() - pad.y));
+    let result = vec2(rect.left(), rect.bottom() - small_side);
+    if should_draw {
+        let vertices = [
+            vec2(rect.right(), rect.top()),
+            vec2(rect.left(), rect.top() + small_side),
+            vec2(rect.right(), rect.bottom() - small_side),
+            vec2(rect.left(), rect.bottom()),
+        ];
+        draw_triangles(&vertices, color);
+
+        draw_rect(
+            Anchor::leftwards(rect, Vertical::Bottom, 0.0)
+                .get_rect(vec2(exit_rect.w * 0.5, small_side)),
+            color,
+        );
+
+        let rect = anchor_top.get_rect(vec2(exit_rect.w * 0.2, small_side));
+        draw_rect(rect, color);
+        let triangle_size = vec2(side * 2.0, side * 1.0);
+        let triangle_start = rect.left() + small_side;
+        let times = ((triangle_start - exit_rect.x - pad.x) / triangle_size.x).floor() as i32;
+        let mut anchor = Anchor::top_right(triangle_start, exit_rect.y + pad.y);
+        for i in 0..times {
+            {
+                let is_last_one = i == times - 1;
+                let rect = anchor.get_rect(triangle_size);
+                let rect = if is_last_one {
+                    rect.combine_with(empty_rect(exit_rect.point() + pad))
+                } else {
+                    rect
+                };
+                let first = vec2(rect.right(), rect.top());
+                let second = if is_last_one {
+                    rect.point()
+                } else {
+                    vec2(rect.center().x, rect.top())
+                };
+                let third = vec2(rect.right() - side, rect.bottom());
+                let forth = vec2(rect.left(), rect.bottom());
+                let vertices = [first, second, third, forth];
+                draw_triangles(&vertices, color);
+                anchor = Anchor::top_right_v(rect.point());
+            }
+
+            // {
+            //     let rect = anchor_bottom.get_rect(triangle_size);
+            //     let first = vec2(rect.right(), rect.top());
+            //     let second = vec2(rect.center().x, rect.top());
+            //     let third = vec2(rect.center().x, rect.bottom());
+            //     let forth = vec2(rect.left(), rect.bottom());
+            //     let vertices = [first, second, third, forth];
+            //     draw_triangles(&vertices, color);
+            //     anchor_bottom = Anchor::top_right_v(rect.point());
+            // }
+
+            // {
+            //     let rect = anchor_bottom.get_rect(triangle_size);
+            //     let first = vec2(rect.right(), rect.bottom());
+            //     let second = vec2(rect.center().x, rect.bottom());
+            //     let third = vec2(rect.center().x, rect.top());
+            //     let forth = vec2(rect.left(), rect.top());
+            //     let vertices = [first, second, third, forth];
+            //     draw_triangles(&vertices, triangles_color);
+            //     anchor_bottom = Anchor::top_right_v(forth);
+            // }
+        }
+    }
+    result
 }
 
 fn get_julia_positions() -> Vec<Vec2> {

@@ -14,7 +14,7 @@ use crate::{
     PANEL_BACKGROUND, SUCCESS, SUCCESS_DARK, TEXT_STYLE, new_layout_v,
 };
 use juquad::SizeInPixels2d;
-use juquad::draw::draw_rect;
+use juquad::draw::{draw_rect, to_rect};
 use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button::Button;
@@ -595,6 +595,9 @@ pub fn grid_render_size(
 }
 pub fn virtual_rect(anchor: Anchor) -> Rect {
     anchor.get_rect(SizeInPixels2d::new(0.0, 0.0))
+}
+pub fn empty_rect(position: Vec2) -> Rect {
+    to_rect(position, Vec2::default())
 }
 pub fn render_lines(
     lines: &[&str],

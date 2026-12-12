@@ -278,8 +278,8 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
 
         let pad = Vec2::splat(theme.font_size() * 0.5);
         let triangles_color =
-            color_average_weight(state_style.text_color, state_style.bg_color, 0.8);
-        let corner = draw_envelope(exit_rect, triangles_color, pad, theme);
+            color_average_weight(state_style.text_color, state_style.bg_color, 0.5);
+        let corner = draw_envelope(exit_rect, triangles_color, vec2(1.0, 1.0), theme);
 
         let anchor = Anchor::leftwards_v(empty_rect(corner), Vertical::Bottom, pad);
         // let mut exit_text = new_text_internal(
@@ -346,9 +346,9 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
 fn draw_envelope(exit_rect: Rect, color: Color, pad: Vec2, theme: &Theme) -> Vec2 {
     let should_draw = theme.preferences.texture_animations;
 
-    let  anchor_top = Anchor::from_right(exit_rect, Vertical::Top, pad);
+    let anchor_top = Anchor::from_right(exit_rect, Vertical::Top, pad);
     // let mut anchor_bottom = Anchor::from_right(exit_rect, Vertical::Bottom, pad);
-    let side = theme.font_size() * 1.0;
+    let side = theme.font_size() * 1.5;
     let small_side = side * 0.5;
 
     let rect = anchor_top.get_rect(vec2(small_side, exit_rect.h * 0.5));

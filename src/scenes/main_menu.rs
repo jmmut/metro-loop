@@ -125,12 +125,13 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         let delta_time = current_time - previous_time;
         let screen = vec2(screen_width(), screen_height());
         theme.layout = new_layout(screen.x, screen.y);
-        let panel_size = Vec2::splat(screen.x.min(screen.y)) - 2.0 * theme.button_margin();
-        let panel_pos = vec2(screen.x * 0.5 - panel_size.x * 0.5, theme.button_margin());
-        let panel = to_rect(panel_pos, panel_size);
 
-        let button_margin = panel_size.x * 0.02;
+        let button_margin = theme.button_margin() * 0.5;
         let button_margin_v = vec2(button_margin, button_margin);
+
+        let panel_size = Vec2::splat(screen.x.min(screen.y)) - 2.0 * button_margin;
+        let panel_pos = vec2(screen.x * 0.5 - panel_size.x * 0.5, button_margin);
+        let panel = to_rect(panel_pos, panel_size);
 
         let options_anchor = Anchor::from_right(panel, Vertical::Center, Vec2::default());
         let options_rect = options_anchor.get_rect(get_options_size(panel.size()));
@@ -249,7 +250,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
             mq_measure_text,
         );
         let text_height_repetition = campaign_text.rect().h - theme.font_size() * 0.75;
-        let times = ((campaign_rect.h - pad.y) / text_height_repetition).floor() as i32;
+        let times = ((campaign_rect.h - button_margin) / text_height_repetition).floor() as i32;
         let mut color = state_style.text_color;
         for _ in 0..times {
             render_text(
@@ -470,29 +471,29 @@ fn draw_lower_envelope(
         let (side, small_side) = envelope_sides(theme);
         let center_to_ref = ref_point.x - exit_rect.center().x;
         // if center_to_ref > 0.0 {
-            let size = vec2(center_to_ref, small_side);
-            let size = vec2(small_side, small_side);
-            let rect = Anchor::bottom_right_v(ref_point).get_rect(size);
-            draw_rect(rect, color);
-            // let vertices = [
-            //     vec2(rect.right(), rect.top()),
-            //     vec2(rect.left() - rect.h, rect.top()),
-            //     vec2(rect.right(), rect.bottom()),
-            //     vec2(rect.left(), rect.bottom()),
-            // ];
-            // draw_triangles(&vertices, color);
-            let size = vec2(small_side * 5.0, small_side);
-            let rect = Anchor::from_left(exit_rect, Vertical::Bottom, vec2(0.0, 0.0)).get_rect(size);
-            let vertices = [
-                vec2(rect.right(), rect.top()),
-                vec2(rect.left()+rect.h, rect.top()),
-                vec2(rect.right(), rect.bottom()),
-                vec2(rect.left(), rect.bottom()),
-            ];
-            draw_triangles(&vertices, color);
+        let size = vec2(center_to_ref, small_side);
+        let size = vec2(small_side, small_side);
+        let rect = Anchor::bottom_right_v(ref_point).get_rect(size);
+        draw_rect(rect, color);
+        // let vertices = [
+        //     vec2(rect.right(), rect.top()),
+        //     vec2(rect.left() - rect.h, rect.top()),
+        //     vec2(rect.right(), rect.bottom()),
+        //     vec2(rect.left(), rect.bottom()),
+        // ];
+        // draw_triangles(&vertices, color);
+        let size = vec2(small_side * 5.0, small_side);
+        let rect = Anchor::from_left(exit_rect, Vertical::Bottom, vec2(0.0, 0.0)).get_rect(size);
+        let vertices = [
+            vec2(rect.right(), rect.top()),
+            vec2(rect.left() + rect.h, rect.top()),
+            vec2(rect.right(), rect.bottom()),
+            vec2(rect.left(), rect.bottom()),
+        ];
+        draw_triangles(&vertices, color);
         // }
-        let central_rect = Anchor::bottom_left_v(ref_point)
-            .get_rect(vec2(small_side, content_size.y));
+        let central_rect =
+            Anchor::bottom_left_v(ref_point).get_rect(vec2(small_side, content_size.y));
         // draw_rect(rect, color);
         let rect = central_rect;
         let vertices = [
@@ -502,17 +503,17 @@ fn draw_lower_envelope(
             vec2(rect.left(), rect.bottom()),
         ];
         draw_triangles(&vertices, color);
-        
+
         let rect = anchor_top.get_rect(vec2(small_side, content_size.y * 0.5));
         // draw_rect(rect, color);
         let vertices = [
-            vec2(rect.right(), rect.top()/* + rect.w*/),
+            vec2(rect.right(), rect.top() /* + rect.w*/),
             vec2(rect.left(), rect.top()),
-            vec2(rect.right(), rect.bottom() + rect.w ),
+            vec2(rect.right(), rect.bottom() + rect.w),
             vec2(rect.left(), rect.bottom()),
         ];
         draw_triangles(&vertices, color);
-        
+
         let rect = Anchor::top_right_v(rect.point())
             .get_rect(vec2(rect.x - central_rect.right(), content_size.y * 0.5));
         // draw_rect(rect, color);
@@ -523,13 +524,13 @@ fn draw_lower_envelope(
             vec2(rect.left(), rect.bottom()),
         ];
         draw_triangles(&vertices, color);
-        
+
         let rect = Anchor::top_right_v(central_rect.point()).get_rect(vec2(small_side, small_side));
         // draw_rect(rect, color);
         let vertices = [
             vec2(rect.right(), rect.top()),
             vec2(rect.left(), rect.top()),
-            vec2(rect.right(), rect.bottom() ),
+            vec2(rect.right(), rect.bottom()),
         ];
         // draw_triangles(&vertices, color);
     }

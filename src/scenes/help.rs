@@ -9,13 +9,10 @@ use crate::sound::Sounds;
 use crate::theme::{
     Theme, new_button, new_text, render_button, render_disablable_button, render_text,
 };
-use crate::{
-    AnyResult, BACKGROUND, DISABLED_CELL, ENABLED_CELL, FAILING, FAILING_DARK, NextStage,
-    PANEL_BACKGROUND, SUCCESS, SUCCESS_DARK, TEXT_STYLE, new_layout_v,
-};
+use crate::{new_layout_v, AnyResult, NextStage, BACKGROUND, DISABLED_CELL, ENABLED_CELL, FAILING, FAILING_DARK, PANEL_BACKGROUND, SUCCESS, SUCCESS_DARK, TEXT_STYLE, TRANSPARENT};
 use juquad::SizeInPixels2d;
 use juquad::draw::{draw_rect, to_rect};
-use juquad::widgets::Widget;
+use juquad::widgets::{StateStyle, Widget};
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button::Button;
 use juquad::widgets::text::TextRect;
@@ -630,8 +627,13 @@ pub fn render_lines(
     }
 
     draw_rect(panel, TEXT_STYLE.bg_color);
+    let no_background = StateStyle {
+        text_color: TEXT_STYLE.text_color,
+        bg_color: TRANSPARENT,
+        border_color: TEXT_STYLE.border_color,
+    };
     for text_rect in text_rects {
-        text_rect.render_default(&TEXT_STYLE);
+        render_text(&text_rect, &no_background);
     }
     panel
 }

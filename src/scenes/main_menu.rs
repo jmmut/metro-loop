@@ -18,7 +18,7 @@ use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button::Button;
 use juquad::widgets::{StateStyle, Style, interact};
 use macroquad::camera::{Camera2D, set_camera, set_default_camera};
-use macroquad::color::WHITE;
+use macroquad::color::{RED, WHITE};
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::material::{gl_use_default_material, gl_use_material};
 use macroquad::miniquad::date::now;
@@ -327,15 +327,22 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
                     border_color: TRANSPARENT,
                 },
             );
+            draw_rect_lines(exit_text.rect(), 2.0, RED);
             exit_text.rect.x += offset_reduction;
         }
-        let anchor = Anchor::top_right(exit_rect.right(), exit_text.rect().y - 2.0);
-        let rect = anchor.get_rect(exit_text.rect().size() + vec2(1.0, 0.0));
-        draw_rect(rect, state_style.bg_color);
+        let anchor = Anchor::top_right(exit_rect.right(), exit_text.rect().y - 2.0 * 0.0 );
+        let rect = anchor.get_rect(exit_text.rect().size() + vec2(1.0, 0.0) * 0.0);
+        // draw_rect(rect, state_style.bg_color);
+        draw_rect_lines(rect, 2.0, WHITE);
         let anchor = Anchor::top_right(exit_rect.left(), exit_text.rect().y - 2.0);
         draw_rect(
             anchor.get_rect(exit_text.rect().size() + vec2(exits_margin, 0.0)),
             BACKGROUND,
+        );
+        draw_rect_lines(
+            anchor.get_rect(exit_text.rect().size() + vec2(exits_margin, 0.0)),
+            2.0,
+            WHITE,
         );
         let _corner = draw_lower_envelope(
             exit_rect,

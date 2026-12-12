@@ -246,6 +246,7 @@ pub fn new_button_min_size(text: &str, anchor: Anchor, theme: &Theme, width: f32
         text_width: text_dimensions.width,
         text_height: text_dimensions.height,
         reference_height,
+        reference_offset_y: reference_size.offset_y,
     };
     text_rect.into()
 }

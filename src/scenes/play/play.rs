@@ -464,6 +464,7 @@ pub fn new_text_pad(
         text_width: text_dimensions.width,
         text_height: text_dimensions.height,
         reference_height,
+        reference_offset_y: reference_size.offset_y,
     }
 }
 

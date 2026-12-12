@@ -9,13 +9,16 @@ use crate::sound::Sounds;
 use crate::theme::{
     Theme, new_button, new_text, render_button, render_disablable_button, render_text,
 };
-use crate::{new_layout_v, AnyResult, NextStage, BACKGROUND, DISABLED_CELL, ENABLED_CELL, FAILING, FAILING_DARK, PANEL_BACKGROUND, SUCCESS, SUCCESS_DARK, TEXT_STYLE, TRANSPARENT};
+use crate::{
+    AnyResult, BACKGROUND, DISABLED_CELL, ENABLED_CELL, FAILING, FAILING_DARK, NextStage,
+    PANEL_BACKGROUND, SUCCESS, SUCCESS_DARK, TEXT_STYLE, TRANSPARENT, new_layout_v,
+};
 use juquad::SizeInPixels2d;
 use juquad::draw::{draw_rect, to_rect};
-use juquad::widgets::{StateStyle, Widget};
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button::Button;
 use juquad::widgets::text::TextRect;
+use juquad::widgets::{StateStyle, Widget};
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::math::{Rect, Vec2};
 use macroquad::prelude::{clear_background, next_frame, screen_height, screen_width, vec2};

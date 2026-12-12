@@ -48,7 +48,8 @@ If that fails, you might need some system packages. If you're on linux, see how 
 - [x] main menu
 - [/] play
   - [/] grid
-    - [ ] active blocks bands
+    - [/] active blocks bands
+      - [ ] antialias in bands
   - [ ] buttons
   - [ ] satisfaction (blocked by ebi)
 - [ ] level selection (blocked by ebi)

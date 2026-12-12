@@ -18,7 +18,7 @@ use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button::Button;
 use juquad::widgets::{StateStyle, Style, interact};
 use macroquad::camera::{Camera2D, set_camera, set_default_camera};
-use macroquad::color::{RED, WHITE};
+use macroquad::color::WHITE;
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::material::{gl_use_default_material, gl_use_material};
 use macroquad::miniquad::date::now;
@@ -33,7 +33,7 @@ const MAIN_MENU_CAMPAIGN_STYLE: Style = get_main_menu_style(SUCCESS);
 const MAIN_MENU_OPTIONS_STYLE: Style = get_main_menu_style(USER_FIX_MARKER);
 const MAIN_MENU_EXIT_STYLE: Style = get_main_menu_style(FAILING);
 
-const EXIT_SPEED: f32 = 100.0;
+const EXIT_SPEED: f32 = 0.1;
 const OPTIONS_SPEED: f64 = 0.05;
 const JULIA_POSITIONS: &[Vec2] = &[
     vec2(0.27218938, 0.003968239),
@@ -280,7 +280,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         let triangles_color =
             color_average_weight(state_style.text_color, state_style.bg_color, 0.5);
         let envelope_pad = vec2(1.0, 1.0);
-        let (side, small_side) = envelope_sides(theme);
+        let (_side, small_side) = envelope_sides(theme);
         let corner = vec2(
             exit_rect.right(), /*- envelope_pad.x - side*/
             exit_rect.bottom() - envelope_pad.y - small_side,
@@ -308,15 +308,15 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
             exit_text.size(),
             theme,
         );
-        let right = exit_text.rect().right();
-        let initial_offset = exit_rect.right() - right;
-        let offset = exit_elapsed as f32 * EXIT_SPEED;
+        // higher speed in bigger panels to keep speed perception
+        let pixels_per_frame = EXIT_SPEED * exit_rect.w;
+        let offset = exit_elapsed as f32 * pixels_per_frame;
         let exits_margin = theme.font_size();
         let offset_reduction = exit_text.rect().w + exits_margin;
-        exit_text.rect.x -= offset + exit_text.rect.w + exits_margin * 0.5;
+        exit_text.rect.x += -offset - exit_text.rect.w + exits_margin * 0.2;
         if exit_text.rect.right() < exit_rect.x {
-            exit_text.rect.x -= offset_reduction;
-            exit_elapsed -= (offset_reduction / EXIT_SPEED) as f64;
+            exit_text.rect.x += offset_reduction;
+            exit_elapsed -= (offset_reduction / pixels_per_frame) as f64;
         }
         while exit_text.rect().right() <= exit_rect.right() {
             render_text(
@@ -327,30 +327,32 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
                     border_color: TRANSPARENT,
                 },
             );
-            draw_rect_lines(exit_text.rect(), 2.0, RED);
+            // draw_rect_lines(exit_text.rect(), 2.0, macroquad::color::RED);
             exit_text.rect.x += offset_reduction;
         }
-        let anchor = Anchor::top_right(exit_rect.right(), exit_text.rect().y - 2.0 * 0.0 );
-        let rect = anchor.get_rect(exit_text.rect().size() + vec2(1.0, 0.0) * 0.0);
-        // draw_rect(rect, state_style.bg_color);
-        draw_rect_lines(rect, 2.0, WHITE);
-        let anchor = Anchor::top_right(exit_rect.left(), exit_text.rect().y - 2.0);
-        draw_rect(
-            anchor.get_rect(exit_text.rect().size() + vec2(exits_margin, 0.0)),
-            BACKGROUND,
-        );
-        draw_rect_lines(
-            anchor.get_rect(exit_text.rect().size() + vec2(exits_margin, 0.0)),
-            2.0,
-            WHITE,
-        );
-        let _corner = draw_lower_envelope(
-            exit_rect,
-            triangles_color,
-            envelope_pad,
-            exit_text.size(),
-            theme,
-        );
+        if theme.preferences.texture_animations {
+            let anchor = Anchor::top_right(exit_rect.right(), exit_text.rect().y);
+            let rect = anchor.get_rect(exit_text.rect().size());
+            draw_rect(rect, state_style.bg_color);
+            // draw_rect_lines(rect, 2.0, WHITE);
+            let anchor = Anchor::top_right(exit_rect.left(), exit_text.rect().y);
+            draw_rect(
+                anchor.get_rect(exit_text.rect().size() + vec2(exits_margin, 0.0)),
+                BACKGROUND,
+            );
+            // draw_rect_lines(
+            //     anchor.get_rect(exit_text.rect().size() + vec2(exits_margin, 0.0)),
+            //     2.0,
+            //     WHITE,
+            // );
+            let _corner = draw_lower_envelope(
+                exit_rect,
+                triangles_color,
+                envelope_pad,
+                exit_text.size(),
+                theme,
+            );
+        }
 
         draw_rect_lines(exit_rect, 2.0, state_style.border_color);
 
@@ -468,17 +470,16 @@ fn draw_lower_envelope(
 ) {
     let should_draw = theme.preferences.texture_animations;
     if should_draw {
-        let content_size = exit_rect.size() - 2.0 * pad;
+        let content_size = exit_rect.size() - pad; // should be 2*pad, but I get 1 pixels gaps
         let anchor_top = Anchor::from_right(exit_rect, Vertical::Top, pad);
         let ref_point = vec2(
             exit_rect.right() - coverage_size.x,
             exit_rect.bottom() - pad.y,
         )
         .round();
-        let (side, small_side) = envelope_sides(theme);
-        let center_to_ref = ref_point.x - exit_rect.center().x;
+        let (_side, small_side) = envelope_sides(theme);
+        // let center_to_ref = ref_point.x - exit_rect.center().x;
         // if center_to_ref > 0.0 {
-        let size = vec2(center_to_ref, small_side);
         let size = vec2(small_side, small_side);
         let rect = Anchor::bottom_right_v(ref_point).get_rect(size);
         draw_rect(rect, color);
@@ -537,13 +538,13 @@ fn draw_lower_envelope(
             .get_rect(vec2(corner_rect.left() - rect.right(), small_side));
         draw_rect(rect, color);
 
-        let rect = Anchor::top_right_v(central_rect.point()).get_rect(vec2(small_side, small_side));
-        // draw_rect(rect, color);
-        let vertices = [
-            vec2(rect.right(), rect.top()),
-            vec2(rect.left(), rect.top()),
-            vec2(rect.right(), rect.bottom()),
-        ];
+        // let rect = Anchor::top_right_v(central_rect.point()).get_rect(vec2(small_side, small_side));
+        // // draw_rect(rect, color);
+        // let vertices = [
+        //     vec2(rect.right(), rect.top()),
+        //     vec2(rect.left(), rect.top()),
+        //     vec2(rect.right(), rect.bottom()),
+        // ];
         // draw_triangles(&vertices, color);
     }
     //

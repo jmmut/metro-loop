@@ -393,7 +393,14 @@ fn draw_upper_envelope(
             (coverage_size.x * 1.5).min(content_size.x - coverage_size.x),
             small_side,
         ));
-        draw_rect(rect, color);
+        // draw_rect(rect, color);
+        let vertices = [
+            vec2(rect.right() /*- rect.h *2.0*/, rect.top()),
+            vec2(rect.left(), rect.top()),
+            vec2(rect.right() - rect.h, rect.bottom()),
+            vec2(rect.left(), rect.bottom()),
+        ];
+        draw_triangles(&vertices, color);
         let triangle_size = vec2(side * 2.0, side * 1.0);
         let triangle_start = rect.left() + small_side;
         let times = ((triangle_start - exit_rect.x - pad.x) / triangle_size.x).floor() as i32;
@@ -462,37 +469,69 @@ fn draw_lower_envelope(
         .round();
         let (side, small_side) = envelope_sides(theme);
         let center_to_ref = ref_point.x - exit_rect.center().x;
-        if center_to_ref > 0.0 {
+        // if center_to_ref > 0.0 {
             let size = vec2(center_to_ref, small_side);
+            let size = vec2(small_side, small_side);
             let rect = Anchor::bottom_right_v(ref_point).get_rect(size);
-            // draw_rect(rect, color);
+            draw_rect(rect, color);
+            // let vertices = [
+            //     vec2(rect.right(), rect.top()),
+            //     vec2(rect.left() - rect.h, rect.top()),
+            //     vec2(rect.right(), rect.bottom()),
+            //     vec2(rect.left(), rect.bottom()),
+            // ];
+            // draw_triangles(&vertices, color);
+            let size = vec2(small_side * 5.0, small_side);
+            let rect = Anchor::from_left(exit_rect, Vertical::Bottom, vec2(0.0, 0.0)).get_rect(size);
             let vertices = [
                 vec2(rect.right(), rect.top()),
-                vec2(rect.left() - rect.h, rect.top()),
+                vec2(rect.left()+rect.h, rect.top()),
                 vec2(rect.right(), rect.bottom()),
                 vec2(rect.left(), rect.bottom()),
             ];
             draw_triangles(&vertices, color);
-        }
-        let rect = Anchor::bottom_left_v(ref_point)
-            .get_rect(vec2(coverage_size.x - small_side, content_size.y));
+        // }
+        let central_rect = Anchor::bottom_left_v(ref_point)
+            .get_rect(vec2(small_side, content_size.y));
         // draw_rect(rect, color);
+        let rect = central_rect;
         let vertices = [
             vec2(rect.right(), rect.top()),
-            vec2(rect.left(), rect.top()),
+            vec2(rect.left(), rect.top() + rect.w),
             vec2(rect.right(), rect.bottom() - rect.w),
             vec2(rect.left(), rect.bottom()),
         ];
         draw_triangles(&vertices, color);
-        let rect = anchor_top.get_rect(vec2(small_side, rect.h - rect.w));
+        
+        let rect = anchor_top.get_rect(vec2(small_side, content_size.y * 0.5));
         // draw_rect(rect, color);
         let vertices = [
-            vec2(rect.right(), rect.top() + small_side),
+            vec2(rect.right(), rect.top()/* + rect.w*/),
             vec2(rect.left(), rect.top()),
-            vec2(rect.right(), rect.bottom() + rect.w * 0.0),
+            vec2(rect.right(), rect.bottom() + rect.w ),
             vec2(rect.left(), rect.bottom()),
         ];
         draw_triangles(&vertices, color);
+        
+        let rect = Anchor::top_right_v(rect.point())
+            .get_rect(vec2(rect.x - central_rect.right(), content_size.y * 0.5));
+        // draw_rect(rect, color);
+        let vertices = [
+            vec2(rect.right(), rect.top()),
+            vec2(rect.left(), rect.top()),
+            vec2(rect.right(), (rect.bottom() - rect.w).max(rect.top())),
+            vec2(rect.left(), rect.bottom()),
+        ];
+        draw_triangles(&vertices, color);
+        
+        let rect = Anchor::top_right_v(central_rect.point()).get_rect(vec2(small_side, small_side));
+        // draw_rect(rect, color);
+        let vertices = [
+            vec2(rect.right(), rect.top()),
+            vec2(rect.left(), rect.top()),
+            vec2(rect.right(), rect.bottom() ),
+        ];
+        // draw_triangles(&vertices, color);
     }
     //
     // let anchor_top = Anchor::from_right(exit_rect, Vertical::Top, pad);

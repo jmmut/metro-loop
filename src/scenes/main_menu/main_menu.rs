@@ -1,5 +1,8 @@
 use crate::render::draw_triangles;
 use crate::scenes::help::empty_rect;
+use crate::scenes::main_menu::options_button::{
+    Options, get_options_size, pinpoint_animation_stage, render,
+};
 use crate::scenes::play::{new_text_pad, reset_render_target};
 use crate::shaders::{ASPECT_NAME, POSITION_NAME};
 use crate::theme::{Theme, render_text};
@@ -27,48 +30,12 @@ use macroquad::prelude::{
     clear_background, draw_text_ex, draw_texture, draw_texture_ex, next_frame, screen_height,
     screen_width, vec2,
 };
-use std::f32::consts::PI;
 
-const MAIN_MENU_CAMPAIGN_STYLE: Style = get_main_menu_style(SUCCESS);
-const MAIN_MENU_OPTIONS_STYLE: Style = get_main_menu_style(USER_FIX_MARKER);
-const MAIN_MENU_EXIT_STYLE: Style = get_main_menu_style(FAILING);
+pub const MAIN_MENU_CAMPAIGN_STYLE: Style = get_main_menu_style(SUCCESS);
+pub const MAIN_MENU_OPTIONS_STYLE: Style = get_main_menu_style(USER_FIX_MARKER);
+pub const MAIN_MENU_EXIT_STYLE: Style = get_main_menu_style(FAILING);
 
 const EXIT_SPEED: f32 = 0.2;
-const OPTIONS_SPEED: f64 = 0.05;
-const JULIA_POSITIONS: &[Vec2] = &[
-    vec2(0.27218938, 0.003968239),
-    vec2(0.27066445, 0.0050890446),
-    vec2(0.28402364, 0.0119047165),
-    vec2(0.3212222, 0.03999996),
-    vec2(0.359375, 0.093780875),
-    vec2(0.38087523, 0.16793895),
-    vec2(0.38087523, 0.3053435),
-    vec2(0.36466777, 0.31043255),
-    vec2(0.33437502, 0.42152023),
-    vec2(0.2868719, 0.48346055),
-    vec2(0.15721238, 0.59033084),
-    vec2(0.066450596, 0.62595415),
-    vec2(-0.05024314, 0.6615776),
-    vec2(-0.076175034, 0.65648854),
-    vec2(-0.08827681, 0.8681079),
-    vec2(-0.17666125, 0.8142494),
-    vec2(-0.22528362, 0.8142494),
-    vec2(-0.2285251, 0.71246815),
-    vec2(-0.2479741, 0.65648854),
-    vec2(-0.35818475, 0.6310433),
-    vec2(-0.41653162, 0.5852417),
-    vec2(-0.465154, 0.54961836),
-    vec2(-0.5137763, 0.58015263),
-    vec2(-0.55915725, 0.4681934),
-    vec2(-0.6337115, 0.40712464),
-    vec2(-0.6920583, 0.3256997),
-    vec2(-0.74392223, 0.3053435),
-    vec2(-0.74716365, 0.15267181),
-    vec2(-0.74392223, 0.12722647),
-    vec2(-0.74716365, 0.09160304),
-    vec2(-0.7504052, 0.061068654),
-    // vec2(-0.83792543, 0.0),
-];
 
 const fn get_main_menu_style(color: Color) -> Style {
     let mut style = STYLE;
@@ -108,12 +75,8 @@ impl From<[Button; 3]> for Buttons {
 pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
     let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
     let mut previous_screen = Vec2::default();
-    let mut julia_texture = None;
-    let mut animate = false;
-    let julia_positions = get_julia_positions();
-    let mut animation = julia_positions[0];
+    let mut options = Options::new();
     let mut previous_time = now();
-    let mut animation_duration = 10.0;
 
     let mut campaign_image = Image::gen_image_color(1, 1, BACKGROUND);
     let mut sample = 0.5_f64;
@@ -133,44 +96,14 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         let panel_pos = vec2(screen.x * 0.5 - panel_size.x * 0.5, button_margin);
         let panel = to_rect(panel_pos, panel_size);
 
-        let options_anchor = Anchor::from_right(panel, Vertical::Center, Vec2::default());
-        let options_rect = options_anchor.get_rect(get_options_size(panel.size()));
-
-        let campaign_anchor = Anchor::from_top(panel, Horizontal::Left, Vec2::default());
-        let campaign_rect = campaign_anchor.get_rect(vec2(
-            panel.size().x - options_rect.w - button_margin,
-            panel.size().y * 0.8,
-        ));
-
-        let exit_anchor = Anchor::below(campaign_rect, Horizontal::Left, button_margin);
-        let exit_rect = exit_anchor.get_rect(vec2(
-            campaign_rect.w,
-            panel.size().y - button_margin - campaign_rect.h,
-        ));
+        let (options_rect, campaign_rect, exit_rect) = compute_layout(button_margin, panel);
 
         if screen != previous_screen {
-            julia_texture = if theme.preferences.texture_animations {
-                let options_size = get_options_size(panel_size);
-                Some(reset_render_target(options_size, 1.0))
-            } else {
-                None
-            };
+            options.reset(panel_size, theme);
             campaign_image = Image::gen_image_color((campaign_rect.w) as u16, 1, WHITE);
         }
         previous_screen = screen;
-        if let Some(texture) = &julia_texture {
-            update_texture(
-                &texture,
-                animate,
-                delta_time,
-                panel_size,
-                &julia_positions,
-                &theme,
-                &mut animation,
-                &mut animation_duration,
-            );
-        }
-
+        options.update(delta_time, panel_size, theme);
         clear_background(BACKGROUND);
         // draw_rect(panel, DARKGRAY);
 
@@ -179,31 +112,13 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         if interaction.is_clicked() {
             return Ok(NextStage::Options);
         }
-        animate = interaction.is_hovered_or_clicked();
-        let state_style = MAIN_MENU_OPTIONS_STYLE.choose(interaction);
-        if let Some(texture) = &julia_texture {
-            draw_texture(
-                &texture.texture,
-                options_rect.x,
-                options_rect.y,
-                state_style.bg_color,
-            )
-        } else {
-            draw_rect(options_rect, state_style.bg_color);
-        }
-        draw_rect_lines(options_rect, 2.0, state_style.border_color);
-        draw_text_ex(
-            "SETTINGS",
-            options_rect.center().x,
-            options_rect.y + button_margin,
-            TextParams {
-                font: Some(&theme.resources.title_font),
-                font_size: (theme.font_size() * 3.0) as u16,
-                font_scale: 1.0,
-                font_scale_aspect: 1.0,
-                rotation: PI * 0.5,
-                color: state_style.text_color,
-            },
+        render(
+            options_rect,
+            interaction,
+            button_margin,
+            &theme,
+            &mut options.julia_texture,
+            &mut options.animate,
         );
 
         ////////////////// campaign
@@ -360,10 +275,11 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         draw_rect_lines(exit_rect, 2.0, state_style.border_color);
 
         if is_key_pressed(KeyCode::P) {
-            let (start, end, f) = pinpoint_animation_stage(&julia_positions, animation_duration);
+            let (start, end, f) =
+                pinpoint_animation_stage(&options.julia_positions, options.animation_duration);
             println!(
                 "animation position {}, between {} and {}, at {}",
-                animation, start, end, f
+                options.animation, start, end, f
             );
         }
         if is_key_pressed(KeyCode::R) {
@@ -381,6 +297,24 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         previous_time = current_time;
         next_frame().await;
     }
+}
+
+fn compute_layout(button_margin: f32, panel: Rect) -> (Rect, Rect, Rect) {
+    let options_anchor = Anchor::from_right(panel, Vertical::Center, Vec2::default());
+    let options_rect = options_anchor.get_rect(get_options_size(panel.size()));
+
+    let campaign_anchor = Anchor::from_top(panel, Horizontal::Left, Vec2::default());
+    let campaign_rect = campaign_anchor.get_rect(vec2(
+        panel.size().x - options_rect.w - button_margin,
+        panel.size().y * 0.8,
+    ));
+
+    let exit_anchor = Anchor::below(campaign_rect, Horizontal::Left, button_margin);
+    let exit_rect = exit_anchor.get_rect(vec2(
+        campaign_rect.w,
+        panel.size().y - button_margin - campaign_rect.h,
+    ));
+    (options_rect, campaign_rect, exit_rect)
 }
 
 // returns the point where content can do Anchor::bottom_right(p).
@@ -596,69 +530,4 @@ fn envelope_sides(theme: &Theme) -> (f32, f32) {
     let side = theme.font_size() * 1.5;
     let small_side = side * 0.5;
     (side, small_side)
-}
-
-fn get_julia_positions() -> Vec<Vec2> {
-    let mut result = Vec::new();
-    for i in 0..JULIA_POSITIONS.len() {
-        result.push(JULIA_POSITIONS[i]);
-    }
-    for i in (0..(JULIA_POSITIONS.len() - 2)).rev() {
-        result.push(JULIA_POSITIONS[i] * vec2(1.0, -1.0));
-    }
-    result
-}
-
-fn update_texture(
-    texture: &RenderTarget,
-    animate: bool,
-    delta_time: f64,
-    panel_size: Vec2,
-    julia_positions: &Vec<Vec2>,
-    theme: &Theme,
-    animation: &mut Vec2,
-    animation_duration: &mut f64,
-) {
-    if animate {
-        *animation_duration += delta_time;
-        *animation_duration = *animation_duration % 10000.0;
-    }
-    let (start, end, f) = pinpoint_animation_stage(julia_positions, *animation_duration);
-
-    // println!("start {}, end {}, f {}", start, end, f);
-    let interp = Interpolation::new(julia_positions[start], julia_positions[end]);
-    let new_animation = interp.at(smoother(f));
-    *animation = new_animation;
-
-    let shader = &theme.resources.shaders.julia;
-    set_camera(&Camera2D {
-        target: texture.texture.size() * 0.5,
-        zoom: vec2(2.0, 2.0) / texture.texture.size(),
-        render_target: Some(texture.clone()),
-        ..Default::default()
-    });
-    clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
-    gl_use_material(&shader);
-    shader.set_uniform(POSITION_NAME, *animation);
-    let options_size = get_options_size(panel_size);
-    shader.set_uniform(ASPECT_NAME, options_size.x / options_size.y);
-    draw_rect(to_rect(vec2(0.0, 0.0), texture.texture.size()), WHITE);
-    gl_use_default_material();
-    set_default_camera();
-}
-
-fn pinpoint_animation_stage(
-    julia_positions: &Vec<Vec2>,
-    animation_duration: f64,
-) -> (usize, usize, f32) {
-    let t_1 = animation_duration;
-    let t = (t_1 * OPTIONS_SPEED % julia_positions.len() as f64) as f32;
-    let start = t.floor() as usize;
-    let end = ((t + 1.0).floor() % julia_positions.len() as f32) as usize;
-    let f = t.fract();
-    (start, end, f)
-}
-
-fn get_options_size(panel_size: SizeInPixels2d) -> Vec2 {
-    panel_size * vec2(0.3, 1.0)
 }

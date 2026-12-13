@@ -18,6 +18,7 @@ pub mod scenes {
     pub use help::help;
     pub mod main_menu {
         pub mod main_menu;
+        pub mod options_button;
     }
     pub use main_menu::main_menu::main_menu;
     pub mod options;

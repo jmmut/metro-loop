@@ -16,8 +16,10 @@ pub mod theme;
 pub mod scenes {
     pub mod help;
     pub use help::help;
-    pub mod main_menu;
-    pub use main_menu::main_menu;
+    pub mod main_menu {
+        pub mod main_menu;
+    }
+    pub use main_menu::main_menu::main_menu;
     pub mod options;
     pub use options::options;
     pub mod loading_screen;

@@ -2,10 +2,10 @@ use crate::scenes::main_menu::main_menu::MAIN_MENU_OPTIONS_STYLE;
 use crate::scenes::play::reset_render_target;
 use crate::shaders::{ASPECT_NAME, POSITION_NAME};
 use crate::theme::Theme;
-use juquad::SizeInPixels2d;
 use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
+use juquad::input::input_trait::InputTrait;
 use juquad::interpolation::{Interpolation, smoother};
-use juquad::widgets::Interaction;
+use juquad::widgets::{Interaction, interact};
 use macroquad::camera::{Camera2D, set_camera, set_default_camera};
 use macroquad::color::{Color, WHITE};
 use macroquad::material::{gl_use_default_material, gl_use_material};
@@ -57,6 +57,7 @@ pub struct Options {
     pub animation: Vec2,
     pub animation_duration: f64,
 }
+
 impl Options {
     pub fn new() -> Self {
         let rect = Rect::default();
@@ -74,15 +75,22 @@ impl Options {
             rect,
         }
     }
-    pub fn resize(options_rect: Rect, theme: &Theme, options: &mut Options) {
+
+    pub fn update_layout(options_rect: Rect, theme: &Theme, options: &mut Options) {
+        options.rect = options_rect;
         options.julia_texture = if theme.preferences.texture_animations {
-            options.rect = options_rect;
             Some(reset_render_target(options_rect.size(), 1.0))
         } else {
             None
         };
     }
-    pub fn update(delta_time: f64, theme: &Theme, options: &mut Options) {
+
+    pub fn interact(
+        delta_time: f64,
+        input: &Box<dyn InputTrait>,
+        theme: &Theme,
+        options: &mut Options,
+    ) -> Interaction {
         if let Some(texture) = &mut options.julia_texture {
             update_texture(
                 options.animate,
@@ -95,26 +103,40 @@ impl Options {
                 texture,
             );
         }
+        let interaction = interact(options.rect, input);
+        options.animate = interaction.is_hovered_or_clicked();
+        interaction
     }
-    pub fn render(
-        interaction: Interaction,
-        button_margin: f32,
-        theme: &Theme,
-        options: &mut Options,
-    ) {
-        render_options_f(
-            options.rect,
-            interaction,
-            button_margin,
-            theme,
-            &options.julia_texture,
-            &mut options.animate,
-        )
-    }
-}
 
-pub fn get_options_size(panel_size: SizeInPixels2d) -> Vec2 {
-    panel_size * vec2(0.3, 1.0)
+    pub fn render(interaction: Interaction, button_margin: f32, theme: &Theme, options: &Options) {
+        let options_rect = options.rect;
+        let julia_texture = &options.julia_texture;
+        let state_style = MAIN_MENU_OPTIONS_STYLE.choose(interaction);
+        if let Some(texture) = &julia_texture {
+            draw_texture(
+                &texture.texture,
+                options_rect.x,
+                options_rect.y,
+                state_style.bg_color,
+            )
+        } else {
+            draw_rect(options_rect, state_style.bg_color);
+        }
+        draw_rect_lines(options_rect, 2.0, state_style.border_color);
+        draw_text_ex(
+            "SETTINGS",
+            options_rect.center().x,
+            options_rect.y + button_margin,
+            TextParams {
+                font: Some(&theme.resources.title_font),
+                font_size: (theme.font_size() * 3.0) as u16,
+                font_scale: 1.0,
+                font_scale_aspect: 1.0,
+                rotation: PI * 0.5,
+                color: state_style.text_color,
+            },
+        );
+    }
 }
 
 fn update_texture(
@@ -175,40 +197,4 @@ fn get_julia_positions() -> Vec<Vec2> {
         result.push(JULIA_POSITIONS[i] * vec2(1.0, -1.0));
     }
     result
-}
-
-fn render_options_f(
-    options_rect: Rect,
-    interaction: Interaction,
-    button_margin: f32,
-    theme: &Theme,
-    julia_texture: &Option<RenderTarget>,
-    animate: &mut bool,
-) {
-    *animate = interaction.is_hovered_or_clicked();
-    let state_style = MAIN_MENU_OPTIONS_STYLE.choose(interaction);
-    if let Some(texture) = &julia_texture {
-        draw_texture(
-            &texture.texture,
-            options_rect.x,
-            options_rect.y,
-            state_style.bg_color,
-        )
-    } else {
-        draw_rect(options_rect, state_style.bg_color);
-    }
-    draw_rect_lines(options_rect, 2.0, state_style.border_color);
-    draw_text_ex(
-        "SETTINGS",
-        options_rect.center().x,
-        options_rect.y + button_margin,
-        TextParams {
-            font: Some(&theme.resources.title_font),
-            font_size: (theme.font_size() * 3.0) as u16,
-            font_scale: 1.0,
-            font_scale_aspect: 1.0,
-            rotation: PI * 0.5,
-            color: state_style.text_color,
-        },
-    );
 }

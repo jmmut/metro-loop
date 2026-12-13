@@ -1,8 +1,6 @@
 use crate::render::draw_triangles;
 use crate::scenes::help::empty_rect;
-use crate::scenes::main_menu::options_button::{
-    Options, get_options_size, pinpoint_animation_stage,
-};
+use crate::scenes::main_menu::options_button::{Options, pinpoint_animation_stage};
 use crate::scenes::play::new_text_pad;
 use crate::theme::{Theme, render_text};
 use crate::{
@@ -21,9 +19,8 @@ use macroquad::color::WHITE;
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
-    Color, DrawTextureParams, Image, Rect, Texture2D, Vec2,
-    clear_background, draw_texture_ex, next_frame, screen_height,
-    screen_width, vec2,
+    Color, DrawTextureParams, Image, Rect, Texture2D, Vec2, clear_background, draw_texture_ex,
+    next_frame, screen_height, screen_width, vec2,
 };
 
 pub const MAIN_MENU_CAMPAIGN_STYLE: Style = get_main_menu_style(SUCCESS);
@@ -91,24 +88,23 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         let panel_pos = vec2(screen.x * 0.5 - panel_size.x * 0.5, button_margin);
         let panel = to_rect(panel_pos, panel_size);
 
-        let (options_rect, campaign_rect, exit_rect) = compute_layout(button_margin, panel);
+        let (options_rect, campaign_rect, exit_rect) = compute_layout(panel, button_margin);
 
         if screen != previous_screen {
-            Options::resize(options_rect, theme, &mut options);
+            Options::update_layout(options_rect, &theme, &mut options);
             campaign_image = Image::gen_image_color((campaign_rect.w) as u16, 1, WHITE);
         }
         previous_screen = screen;
-        Options::update(delta_time, theme, &mut options);
 
         clear_background(BACKGROUND);
         // draw_rect(panel, DARKGRAY);
 
         ////////////////////// options
-        let interaction = interact(options_rect, &input);
+        let interaction = Options::interact(delta_time, &input, &theme, &mut options);
         if interaction.is_clicked() {
             return Ok(NextStage::Options);
         }
-        Options::render(interaction, button_margin, &theme, &mut options);
+        Options::render(interaction, button_margin, &theme, &options);
 
         ////////////////// campaign
         let interaction = interact(campaign_rect, &input);
@@ -288,9 +284,9 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
     }
 }
 
-fn compute_layout(button_margin: f32, panel: Rect) -> (Rect, Rect, Rect) {
+fn compute_layout(panel: Rect, button_margin: f32) -> (Rect, Rect, Rect) {
     let options_anchor = Anchor::from_right(panel, Vertical::Center, Vec2::default());
-    let options_rect = options_anchor.get_rect(get_options_size(panel.size()));
+    let options_rect = options_anchor.get_rect(panel.size() * vec2(0.3, 1.0));
 
     let campaign_anchor = Anchor::from_top(panel, Horizontal::Left, Vec2::default());
     let campaign_rect = campaign_anchor.get_rect(vec2(

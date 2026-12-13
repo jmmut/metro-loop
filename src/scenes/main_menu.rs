@@ -252,7 +252,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         let text_height_repetition = campaign_text.rect().h - theme.font_size() * 0.75;
         let times = ((campaign_rect.h - button_margin) / text_height_repetition).floor() as i32;
         let mut color = state_style.text_color;
-        for _ in 0..times {
+        for i in 0..times {
             render_text(
                 &campaign_text,
                 &StateStyle {
@@ -261,7 +261,10 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
                     border_color: TRANSPARENT,
                 },
             );
-            color.a -= 1.0 / times as f32;
+            if i == 0 {
+                color.a = 0.5;
+            }
+            color.a *= 0.7;
             campaign_text.rect.y += text_height_repetition;
         }
 

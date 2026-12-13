@@ -323,7 +323,7 @@ impl SatisfactionType {
     pub fn get(&self, satisfaction: &Satisfaction) -> (Goal, Wording, &'static str) {
         match self {
             SatisfactionType::Stations => (satisfaction.stations, Wording::Incorrect, "directions"),
-            SatisfactionType::Bridges => (satisfaction.bridges, Wording::Incorrect, "fences"),
+            SatisfactionType::Bridges => (satisfaction.bridges, Wording::Incorrect, "cuts"),
             SatisfactionType::CellCount => (satisfaction.cell_count, Wording::Missing, "blocks"),
             SatisfactionType::Reachable => (satisfaction.reachable, Wording::Isolated, "paths"),
         }

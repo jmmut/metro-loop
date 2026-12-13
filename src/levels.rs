@@ -84,7 +84,7 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
         RawSection {
             levels: &[
                 (
-                    "Your first fence",
+                    "Your first cut",
                     r#".-.-.-.-.
 ---------
 .-x-.-x-.
@@ -97,7 +97,7 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
 "#,
                 ),
                 (
-                    "Fences are fine inside or outside, but not in the white path",
+                    "Cuts are fine inside or outside, but not in the purple path",
                     r#".-.-.-.-.
 ---------
 .-x-.-x-.
@@ -110,7 +110,7 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
 "#,
                 ),
                 (
-                    "Make the white path avoid all fences",
+                    "Make the purple path avoid all cuts",
                     r#".-.-.-.-.
 ---------
 .-*-.=x-.
@@ -123,7 +123,7 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
 "#,
                 ),
                 (
-                    "Fences in the periphery are always between two disabled cells",
+                    "Cuts in the periphery are always between two disabled cells",
                     r#".-.-.-.-.
 ----"----
 .=x-.-x=.

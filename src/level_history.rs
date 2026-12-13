@@ -16,7 +16,7 @@ pub type Solved = Vec<Vec<bool>>;
 
 #[derive(Debug)]
 pub struct GameTrack {
-    pub solved: Solved,
+    pub levels_solved: Solved,
     pub current: CurrentGame,
     pub in_progress: Grid,
     cached_level: Level,
@@ -41,7 +41,7 @@ impl GameTrack {
         let in_progress = cached_level.initial_grid.clone();
         Ok(Self {
             current,
-            solved,
+            levels_solved: solved,
             in_progress,
             cached_level,
         })
@@ -49,7 +49,7 @@ impl GameTrack {
     pub fn get_current_ids(&self) -> (i32, i32) {
         match self.current {
             CurrentGame::Campaign { section, level } => (section, level),
-            CurrentGame::Procedural => (self.solved.len() as i32, 0),
+            CurrentGame::Procedural => (self.levels_solved.len() as i32, 0),
         }
     }
     pub async fn get_next_unsolved_ids(&mut self, theme: &Theme) -> Option<Coord> {
@@ -73,7 +73,7 @@ impl GameTrack {
                     for i_level in
                         *level as usize..theme.resources.levels.sections[i_section].levels.len()
                     {
-                        if !self.solved[i_section][i_level] {
+                        if !self.levels_solved[i_section][i_level] {
                             self.current = CurrentGame::Campaign {
                                 section: i_section as i32,
                                 level: i_level as i32,
@@ -140,7 +140,7 @@ impl GameTrack {
         if self.is_random_index(section, level) {
             false
         } else {
-            *get(&self.solved, section, level)
+            *get(&self.levels_solved, section, level)
         }
     }
     pub fn is_current_solved(&self) -> bool {
@@ -148,12 +148,12 @@ impl GameTrack {
         self.is_solved(section, level)
     }
     pub fn is_random_index(&self, section: i32, level: i32) -> bool {
-        section == self.solved.len() as i32 && level == 0
+        section == self.levels_solved.len() as i32 && level == 0
     }
     pub fn solved(&mut self) {
         match self.current {
             CurrentGame::Campaign { section, level } => {
-                self.solved[section as usize][level as usize] = true;
+                self.levels_solved[section as usize][level as usize] = true;
             }
             CurrentGame::Procedural => {}
         }

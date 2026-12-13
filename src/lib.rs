@@ -84,9 +84,10 @@ pub const RAIL: Color = Color::from_hex(0xAB73D1); // violet
 pub const RAIL_BORDER: Color = BACKGROUND;
 pub const UNREACHABLE_RAIL: Color = FAILING;
 
-pub const ENABLED_CELL: Color = STATIC_RAIL;
+pub const ENABLED_CELL: Color = color_average_weight(STATIC_RAIL, BACKGROUND, 0.5);
+pub const SOLVED_CELL: Color = STATIC_RAIL;
 pub const DISABLED_CELL: Color = BACKGROUND;
-pub const HOVERED_CELL: Color = DARKGRAY;
+pub const HOVERED_CELL: Color = color_average_weight(ENABLED_CELL, DISABLED_CELL, 0.5);
 pub const FIX_MARKER: Color = color_average_weight(BLACK, DARKGRAY, 0.3);
 pub const USER_FIX_MARKER: Color = Color::from_hex(0x97FF5D); // green
 pub const USER_FIX_MARKER_BORDER: Color = color_average_weight(USER_FIX_MARKER, BACKGROUND, 0.5);

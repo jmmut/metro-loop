@@ -513,6 +513,14 @@ impl SatisfactionPanel {
             }
         }
     }
+
+    // use state.cached_satisfaction instead?
+    // pub fn is_solved(&self) -> bool {
+    //     match self {
+    //         SatisfactionPanel::Solved { .. } => true,
+    //         SatisfactionPanel::Unsolved { .. } => false,
+    //     }
+    // }
 }
 
 pub fn get_tick_or_cross_rect(text_rect: &TextRect) -> Rect {

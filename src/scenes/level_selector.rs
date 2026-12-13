@@ -50,7 +50,7 @@ pub async fn level_selector(
         let hovered_cell = default_pixel_to_coord(mouse_pos, &theme);
 
         clear_background(BACKGROUND);
-        render_solved(&game_track.solved, &hovered_cell, theme);
+        render_solved(&game_track.levels_solved, &hovered_cell, theme);
 
         let panel = theme.default_button_panel_rect();
         draw_rect(panel, PANEL_BACKGROUND);

@@ -153,7 +153,7 @@ x-x-x-x-x
         let lines = &["In this game you activate", "and deactivate blocks."];
         let left_rect = render_lines(lines, left_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, left_rect);
-        render_cells_pos(&grid, &None, theme, top_left);
+        render_cells_pos(&grid, &None, true, theme, top_left);
     }
 
     {
@@ -166,7 +166,7 @@ x-x-x-x-x
         ];
         let right_rect = render_lines(lines, right_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, right_rect);
-        render_cells_pos(&grid, &None, theme, top_left);
+        render_cells_pos(&grid, &None, true, theme, top_left);
         render_grid_pos(&grid, theme, &Animations::new_disabled(), top_left);
     }
 }
@@ -225,7 +225,7 @@ x-x-x-x-x
         ];
         let left_rect = render_lines(lines, left_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, left_rect);
-        render_cells_pos(&grid, &None, theme, top_left);
+        render_cells_pos(&grid, &None, true, theme, top_left);
         let animation = Animations::new_disabled();
         render_grid_pos(&grid, theme, &animation, top_left);
         render_constraints_params(&level.constraints, &grid, theme, &animation, top_left);
@@ -256,7 +256,7 @@ x-x-x-x-x
         ];
         let right_rect = render_lines(lines, right_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, right_rect);
-        render_cells_pos(&grid, &None, theme, top_left);
+        render_cells_pos(&grid, &None, true, theme, top_left);
         let animation = Animations::new_disabled();
         render_grid_pos(&grid, theme, &animation, top_left);
         render_constraints_params(&level.constraints, &grid, theme, &animation, top_left);
@@ -288,7 +288,7 @@ x-x-x-x-x
         let lines = &["The other type of constraint", "are these pairs of dots."];
         let left_rect = render_lines(lines, left_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, left_rect);
-        render_cells_pos(&grid, &None, theme, top_left);
+        render_cells_pos(&grid, &None, true, theme, top_left);
         let animation = Animations::new_disabled();
         render_grid_pos(&grid, theme, &animation, top_left);
         render_constraints_params(&level.constraints, &grid, theme, &animation, top_left);
@@ -318,7 +318,7 @@ x-x-x-x-x
         ];
         let right_rect = render_lines(lines, right_anchor, vec2(min_size.x, 0.0), theme);
         let top_left = get_top_left(theme, small_grid_pad, min_size, right_rect);
-        render_cells_pos(&grid, &None, theme, top_left);
+        render_cells_pos(&grid, &None, true, theme, top_left);
         let animation = Animations::new_disabled();
         render_grid_pos(&grid, theme, &animation, top_left);
         render_constraints_params(&level.constraints, &grid, theme, &animation, top_left);

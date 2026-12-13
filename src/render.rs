@@ -174,20 +174,28 @@ pub fn is_horizontal_center(horizontal: Horizontal) -> bool {
     horizontal.opposite() == horizontal
 }
 
-pub fn render_cells(grid: &Grid, hovered_cell: &Option<Coord>, theme: &Theme) {
-    render_cells_pos(grid, hovered_cell, theme, PositionInPixels2d::new(0.0, 0.0))
+pub fn render_cells(grid: &Grid, hovered_cell: &Option<Coord>, solved: bool, theme: &Theme) {
+    render_cells_pos(
+        grid,
+        hovered_cell,
+        solved,
+        theme,
+        PositionInPixels2d::new(0.0, 0.0),
+    )
 }
 pub fn render_cells_pos(
     grid: &Grid,
     hovered_cell: &Option<Coord>,
+    solved: bool,
     theme: &Theme,
     top_left: PositionInPixels2d,
 ) {
-    render_cells_pos_texture(grid, hovered_cell, theme, None, top_left)
+    render_cells_pos_texture(grid, hovered_cell, solved, theme, None, top_left)
 }
 pub fn render_cells_pos_texture(
     grid: &Grid,
     hovered_cell: &Option<Coord>,
+    solved: bool,
     theme: &Theme,
     texture: Option<&RenderTarget>,
     top_left: PositionInPixels2d,
@@ -213,7 +221,7 @@ pub fn render_cells_pos_texture(
             } else {
                 let current_cell = *get_cell(grid, i_row, i_column);
                 if current_cell {
-                    ENABLED_CELL
+                    if solved { SOLVED_CELL } else { ENABLED_CELL }
                 } else {
                     DISABLED_CELL
                 }

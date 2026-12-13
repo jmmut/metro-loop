@@ -159,6 +159,7 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
         render_cells_pos_texture(
             cells,
             &hovered_cell,
+            state.cached_satisfaction.map_or(false, |s| s.success()),
             theme,
             bands_texture.as_ref(),
             SizeInPixels2d::new(0.0, 0.0),

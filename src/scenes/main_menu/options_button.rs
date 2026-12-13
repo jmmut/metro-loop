@@ -50,6 +50,7 @@ const JULIA_POSITIONS: &[Vec2] = &[
 ];
 
 pub struct Options {
+    pub rect: Rect,
     pub animate: bool,
     pub julia_texture: Option<RenderTarget>,
     pub julia_positions: Vec<Vec2>,
@@ -58,6 +59,7 @@ pub struct Options {
 }
 impl Options {
     pub fn new() -> Self {
+        let rect = Rect::default();
         let animate = false;
         let julia_texture = None;
         let julia_positions = get_julia_positions();
@@ -69,30 +71,45 @@ impl Options {
             julia_positions,
             animation,
             animation_duration,
+            rect,
         }
     }
-    pub fn reset(&mut self, panel_size: Vec2, theme: &Theme) {
-        self.julia_texture = if theme.preferences.texture_animations {
-            let options_size = get_options_size(panel_size);
-            Some(reset_render_target(options_size, 1.0))
+    pub fn resize(options_rect: Rect, theme: &Theme, options: &mut Options) {
+        options.julia_texture = if theme.preferences.texture_animations {
+            options.rect = options_rect;
+            Some(reset_render_target(options_rect.size(), 1.0))
         } else {
             None
         };
     }
-
-    pub fn update(&mut self, delta_time: f64, panel_size: SizeInPixels2d, theme: &Theme) {
-        if let Some(texture) = &mut self.julia_texture {
+    pub fn update(delta_time: f64, theme: &Theme, options: &mut Options) {
+        if let Some(texture) = &mut options.julia_texture {
             update_texture(
-                self.animate,
+                options.animate,
                 delta_time,
-                panel_size,
-                &self.julia_positions,
+                options.rect.size(),
+                &options.julia_positions,
                 &theme,
-                &mut self.animation,
-                &mut self.animation_duration,
+                &mut options.animation,
+                &mut options.animation_duration,
                 texture,
             );
         }
+    }
+    pub fn render(
+        interaction: Interaction,
+        button_margin: f32,
+        theme: &Theme,
+        options: &mut Options,
+    ) {
+        render_options_f(
+            options.rect,
+            interaction,
+            button_margin,
+            theme,
+            &options.julia_texture,
+            &mut options.animate,
+        )
     }
 }
 
@@ -100,10 +117,10 @@ pub fn get_options_size(panel_size: SizeInPixels2d) -> Vec2 {
     panel_size * vec2(0.3, 1.0)
 }
 
-pub fn update_texture(
+fn update_texture(
     animate: bool,
     delta_time: f64,
-    panel_size: Vec2,
+    options_size: Vec2,
     julia_positions: &Vec<Vec2>,
     theme: &Theme,
     animation: &mut Vec2,
@@ -131,7 +148,6 @@ pub fn update_texture(
     clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
     gl_use_material(&shader);
     shader.set_uniform(POSITION_NAME, *animation);
-    let options_size = get_options_size(panel_size);
     shader.set_uniform(ASPECT_NAME, options_size.x / options_size.y);
     draw_rect(to_rect(vec2(0.0, 0.0), texture.texture.size()), WHITE);
     gl_use_default_material();
@@ -161,12 +177,12 @@ fn get_julia_positions() -> Vec<Vec2> {
     result
 }
 
-pub fn render(
+fn render_options_f(
     options_rect: Rect,
     interaction: Interaction,
     button_margin: f32,
     theme: &Theme,
-    julia_texture: &mut Option<RenderTarget>,
+    julia_texture: &Option<RenderTarget>,
     animate: &mut bool,
 ) {
     *animate = interaction.is_hovered_or_clicked();

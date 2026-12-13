@@ -1,33 +1,28 @@
 use crate::render::draw_triangles;
 use crate::scenes::help::empty_rect;
 use crate::scenes::main_menu::options_button::{
-    Options, get_options_size, pinpoint_animation_stage, render,
+    Options, get_options_size, pinpoint_animation_stage,
 };
-use crate::scenes::play::{new_text_pad, reset_render_target};
-use crate::shaders::{ASPECT_NAME, POSITION_NAME};
+use crate::scenes::play::new_text_pad;
 use crate::theme::{Theme, render_text};
 use crate::{
     AnyError, BACKGROUND, FAILING, HOVERED_CELL, NextStage, STATIC_RAIL, STYLE, SUCCESS,
     TRANSPARENT, USER_FIX_MARKER, color_average_weight, new_layout,
 };
-use juquad::SizeInPixels2d;
 use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
-use juquad::interpolation::{Interpolation, smoother};
 use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button::Button;
 use juquad::widgets::{StateStyle, Style, interact};
-use macroquad::camera::{Camera2D, set_camera, set_default_camera};
 use macroquad::color::WHITE;
 use macroquad::input::{KeyCode, is_key_pressed};
-use macroquad::material::{gl_use_default_material, gl_use_material};
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
-    Color, DrawTextureParams, Image, Rect, RenderTarget, TextParams, Texture2D, Vec2,
-    clear_background, draw_text_ex, draw_texture, draw_texture_ex, next_frame, screen_height,
+    Color, DrawTextureParams, Image, Rect, Texture2D, Vec2,
+    clear_background, draw_texture_ex, next_frame, screen_height,
     screen_width, vec2,
 };
 
@@ -99,11 +94,12 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         let (options_rect, campaign_rect, exit_rect) = compute_layout(button_margin, panel);
 
         if screen != previous_screen {
-            options.reset(panel_size, theme);
+            Options::resize(options_rect, theme, &mut options);
             campaign_image = Image::gen_image_color((campaign_rect.w) as u16, 1, WHITE);
         }
         previous_screen = screen;
-        options.update(delta_time, panel_size, theme);
+        Options::update(delta_time, theme, &mut options);
+
         clear_background(BACKGROUND);
         // draw_rect(panel, DARKGRAY);
 
@@ -112,14 +108,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         if interaction.is_clicked() {
             return Ok(NextStage::Options);
         }
-        render(
-            options_rect,
-            interaction,
-            button_margin,
-            &theme,
-            &mut options.julia_texture,
-            &mut options.animate,
-        );
+        Options::render(interaction, button_margin, &theme, &mut options);
 
         ////////////////// campaign
         let interaction = interact(campaign_rect, &input);

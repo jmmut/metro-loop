@@ -13,7 +13,6 @@ use juquad::input::input_trait::InputTrait;
 use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::{Interaction, Widget};
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
-use juquad::widgets::button::Button;
 use juquad::widgets::{StateStyle, Style, interact};
 use macroquad::color::WHITE;
 use macroquad::input::{KeyCode, is_key_pressed};
@@ -41,27 +40,6 @@ const fn get_main_menu_style(color: Color) -> Style {
     style.at_rest.bg_color = HOVERED_CELL;
     style.at_rest.border_color = STATIC_RAIL;
     style
-}
-
-pub struct Buttons {
-    campaign: Button,
-    options: Button,
-    quit: Button,
-}
-impl Buttons {
-    pub fn list(&self) -> Vec<&Button> {
-        vec![&self.campaign, &self.options, &self.quit]
-    }
-}
-impl From<[Button; 3]> for Buttons {
-    fn from(value: [Button; 3]) -> Self {
-        let [campaign, options, quit] = value;
-        Self {
-            campaign,
-            options,
-            quit,
-        }
-    }
 }
 
 pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {

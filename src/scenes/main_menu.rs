@@ -33,7 +33,7 @@ const MAIN_MENU_CAMPAIGN_STYLE: Style = get_main_menu_style(SUCCESS);
 const MAIN_MENU_OPTIONS_STYLE: Style = get_main_menu_style(USER_FIX_MARKER);
 const MAIN_MENU_EXIT_STYLE: Style = get_main_menu_style(FAILING);
 
-const EXIT_SPEED: f32 = 0.1;
+const EXIT_SPEED: f32 = 0.2;
 const OPTIONS_SPEED: f64 = 0.05;
 const JULIA_POSITIONS: &[Vec2] = &[
     vec2(0.27218938, 0.003968239),

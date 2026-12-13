@@ -11,7 +11,7 @@ use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
 use juquad::lazy::text::mq_measure_text;
-use juquad::widgets::Widget;
+use juquad::widgets::{Interaction, Widget};
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::button::Button;
 use juquad::widgets::{StateStyle, Style, interact};
@@ -173,91 +173,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         if interaction.is_clicked() {
             return Ok(NextStage::Quit);
         }
-        if interaction.is_hovered() && theme.preferences.texture_animations {
-            exit_elapsed += delta_time;
-        }
-        let state_style = MAIN_MENU_EXIT_STYLE.choose(interaction);
-        draw_rect(exit_rect, state_style.bg_color);
-
-        let pad = Vec2::splat(theme.font_size() * 0.5);
-        let triangles_color =
-            color_average_weight(state_style.text_color, state_style.bg_color, 0.5);
-        let envelope_pad = vec2(1.0, 1.0);
-        let (_side, small_side) = envelope_sides(theme);
-        let corner = vec2(
-            exit_rect.right(), /*- envelope_pad.x - side*/
-            exit_rect.bottom() - envelope_pad.y - small_side,
-        );
-        let anchor = Anchor::leftwards_v(empty_rect(corner), Vertical::Bottom, pad);
-        // let mut exit_text = new_text_internal(
-        //     "EXIT",
-        //     anchor,
-        //     1.5,
-        //     &theme.layout,
-        //     Some(&theme.resources.title_font),
-        // );
-        let mut exit_text = new_text_pad(
-            "EXIT",
-            anchor,
-            1.5 * theme.font_size(),
-            Some(&theme.resources.title_font),
-            Vec2::default(),
-            mq_measure_text,
-        );
-        draw_upper_envelope(
-            exit_rect,
-            triangles_color,
-            envelope_pad,
-            exit_text.size(),
-            theme,
-        );
-        // higher speed in bigger panels to keep speed perception
-        let pixels_per_frame = EXIT_SPEED * exit_rect.w;
-        let offset = exit_elapsed as f32 * pixels_per_frame;
-        let exits_margin = theme.font_size();
-        let offset_reduction = exit_text.rect().w + exits_margin;
-        exit_text.rect.x += -offset - exit_text.rect.w + exits_margin * 0.2;
-        if exit_text.rect.right() < exit_rect.x {
-            exit_text.rect.x += offset_reduction;
-            exit_elapsed -= (offset_reduction / pixels_per_frame) as f64;
-        }
-        while exit_text.rect().right() <= exit_rect.right() {
-            render_text(
-                &exit_text,
-                &StateStyle {
-                    bg_color: TRANSPARENT,
-                    text_color: state_style.text_color,
-                    border_color: TRANSPARENT,
-                },
-            );
-            // draw_rect_lines(exit_text.rect(), 2.0, macroquad::color::RED);
-            exit_text.rect.x += offset_reduction;
-        }
-        if theme.preferences.texture_animations {
-            let anchor = Anchor::top_right(exit_rect.right(), exit_text.rect().y);
-            let rect = anchor.get_rect(exit_text.rect().size());
-            draw_rect(rect, state_style.bg_color);
-            // draw_rect_lines(rect, 2.0, WHITE);
-            let anchor = Anchor::top_right(exit_rect.left(), exit_text.rect().y);
-            draw_rect(
-                anchor.get_rect(exit_text.rect().size() + vec2(exits_margin, 0.0)),
-                BACKGROUND,
-            );
-            // draw_rect_lines(
-            //     anchor.get_rect(exit_text.rect().size() + vec2(exits_margin, 0.0)),
-            //     2.0,
-            //     WHITE,
-            // );
-            let _corner = draw_lower_envelope(
-                exit_rect,
-                triangles_color,
-                envelope_pad,
-                exit_text.size(),
-                theme,
-            );
-        }
-
-        draw_rect_lines(exit_rect, 2.0, state_style.border_color);
+        render_exit(delta_time, interaction, exit_rect, &theme, &mut exit_elapsed);
 
         if is_key_pressed(KeyCode::P) {
             let (start, end, f) =
@@ -282,6 +198,94 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         previous_time = current_time;
         next_frame().await;
     }
+}
+
+fn render_exit(delta_time: f64, interaction: Interaction, exit_rect: Rect, theme: &Theme, exit_elapsed: &mut f64) {
+    if interaction.is_hovered() && theme.preferences.texture_animations {
+        *exit_elapsed += delta_time;
+    }
+    let state_style = MAIN_MENU_EXIT_STYLE.choose(interaction);
+    draw_rect(exit_rect, state_style.bg_color);
+
+    let pad = Vec2::splat(theme.font_size() * 0.5);
+    let triangles_color =
+        color_average_weight(state_style.text_color, state_style.bg_color, 0.5);
+    let envelope_pad = vec2(1.0, 1.0);
+    let (_side, small_side) = envelope_sides(theme);
+    let corner = vec2(
+        exit_rect.right(), /*- envelope_pad.x - side*/
+        exit_rect.bottom() - envelope_pad.y - small_side,
+    );
+    let anchor = Anchor::leftwards_v(empty_rect(corner), Vertical::Bottom, pad);
+    // let mut exit_text = new_text_internal(
+    //     "EXIT",
+    //     anchor,
+    //     1.5,
+    //     &theme.layout,
+    //     Some(&theme.resources.title_font),
+    // );
+    let mut exit_text = new_text_pad(
+        "EXIT",
+        anchor,
+        1.5 * theme.font_size(),
+        Some(&theme.resources.title_font),
+        Vec2::default(),
+        mq_measure_text,
+    );
+    draw_upper_envelope(
+        exit_rect,
+        triangles_color,
+        envelope_pad,
+        exit_text.size(),
+        theme,
+    );
+    // higher speed in bigger panels to keep speed perception
+    let pixels_per_frame = EXIT_SPEED * exit_rect.w;
+    let offset = *exit_elapsed as f32 * pixels_per_frame;
+    let exits_margin = theme.font_size();
+    let offset_reduction = exit_text.rect().w + exits_margin;
+    exit_text.rect.x += -offset - exit_text.rect.w + exits_margin * 0.2;
+    if exit_text.rect.right() < exit_rect.x {
+        exit_text.rect.x += offset_reduction;
+        *exit_elapsed -= (offset_reduction / pixels_per_frame) as f64;
+    }
+    while exit_text.rect().right() <= exit_rect.right() {
+        render_text(
+            &exit_text,
+            &StateStyle {
+                bg_color: TRANSPARENT,
+                text_color: state_style.text_color,
+                border_color: TRANSPARENT,
+            },
+        );
+        // draw_rect_lines(exit_text.rect(), 2.0, macroquad::color::RED);
+        exit_text.rect.x += offset_reduction;
+    }
+    if theme.preferences.texture_animations {
+        let anchor = Anchor::top_right(exit_rect.right(), exit_text.rect().y);
+        let rect = anchor.get_rect(exit_text.rect().size());
+        draw_rect(rect, state_style.bg_color);
+        // draw_rect_lines(rect, 2.0, WHITE);
+        let anchor = Anchor::top_right(exit_rect.left(), exit_text.rect().y);
+        draw_rect(
+            anchor.get_rect(exit_text.rect().size() + vec2(exits_margin, 0.0)),
+            BACKGROUND,
+        );
+        // draw_rect_lines(
+        //     anchor.get_rect(exit_text.rect().size() + vec2(exits_margin, 0.0)),
+        //     2.0,
+        //     WHITE,
+        // );
+        let _corner = draw_lower_envelope(
+            exit_rect,
+            triangles_color,
+            envelope_pad,
+            exit_text.size(),
+            theme,
+        );
+    }
+
+    draw_rect_lines(exit_rect, 2.0, state_style.border_color);
 }
 
 fn compute_layout(panel: Rect, button_margin: f32) -> (Rect, Rect, Rect) {

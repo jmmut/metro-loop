@@ -79,11 +79,10 @@ If that fails, you might need some system packages. If you're on linux, see how 
 
 ## Unsolved problems
 
-- [ ] didn't see level was solved
-- [ ] name for bridges (ui is not clear, icons don't explain anything)
+- [/] didn't see level was solved
+- [x] name for bridges (ui is not clear, icons don't explain anything) (new name "cut")
 
 ## Bugs
 
 - when pressing "options", the button in the same position stays highlighted in phones
-- when adding user station constraint in the outermost locked blocks it says "can't change locked blocks"
 

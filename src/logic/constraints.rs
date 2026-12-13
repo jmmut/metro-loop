@@ -397,11 +397,13 @@ mod tests {
         let root = IVec2::default();
         let intersections = Intersections::new(0, 0);
         let fixed_cells = cells.clone();
+        let user_fixed_cells = cells.clone();
         Grid {
             num_rows: cells.len() as i32,
             num_columns: cells.first().unwrap().len() as i32,
             cells,
             fixed_cells,
+            user_fixed_cells,
             rails,
             reachable_rails,
             fixed_rails,

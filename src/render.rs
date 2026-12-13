@@ -1,5 +1,5 @@
 use crate::logic::constraints::{Constraint, Satisfaction, matches_constraint_and_reachable};
-use crate::logic::grid::{FixedRail, get_cell, is_system_fixed};
+use crate::logic::grid::{FixedRail, get_cell};
 use crate::logic::intersection::{Crossing, Intersection};
 use crate::logic::pixel_grid::{Coord, option_equals_cell};
 use crate::scenes::play::panel::SatisfactionType;
@@ -216,6 +216,7 @@ pub fn render_cells_pos_texture(
         for i_column in 0..grid.columns() {
             let color = if option_equals_cell(hovered_cell, Coord::new_i(i_row, i_column))
                 && !get(&grid.fixed_cells, i_row, i_column)
+                && !get(&grid.user_fixed_cells, i_row, i_column)
             {
                 HOVERED_CELL
             } else {
@@ -287,10 +288,11 @@ pub fn render_grid_pos(
     // fix markers
     for i_row in 0..grid.rows() {
         for i_column in 0..grid.columns() {
-            let current_cell = *get(&grid.fixed_cells, i_row, i_column);
-            let system_fixed = is_system_fixed(grid, i_row, i_column);
-            if current_cell {
-                draw_user_cell_constraint(theme, top_left, i_row, i_column, system_fixed);
+            if *get(&grid.fixed_cells, i_row, i_column) {
+                draw_user_cell_constraint(theme, top_left, i_row, i_column, true);
+            }
+            if *get(&grid.user_fixed_cells, i_row, i_column) {
+                draw_user_cell_constraint(theme, top_left, i_row, i_column, false);
             }
         }
     }
@@ -743,7 +745,13 @@ pub fn draw_user_rail_constraints(
     draw_user_station(theme, row, column, user_constraint, length);
 }
 
-fn draw_user_station(theme: &Theme, row: i32, column: i32, user_constraint: FixedRail, length: Vec2) {
+fn draw_user_station(
+    theme: &Theme,
+    row: i32,
+    column: i32,
+    user_constraint: FixedRail,
+    length: Vec2,
+) {
     let start = top_left_rail_intersection(row, column, theme);
     if user_constraint.station_forward {
         draw_station(

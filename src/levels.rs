@@ -535,6 +535,12 @@ impl Levels {
             .get(level as usize)
     }
 }
+#[derive(Copy, Clone, PartialEq, Debug)]
+enum FixedCell {
+    None,
+    System,
+    User,
+}
 impl Level {
     pub fn from_str(s: &str) -> Result<Level, AnyError> {
         Level::from_str_and_subtitle(s, "")
@@ -550,12 +556,6 @@ impl Level {
         let mut line_count = 0;
         let lines = s.lines();
         let mut root = None;
-        #[derive(Copy, Clone, PartialEq)]
-        enum FixedCell {
-            None,
-            System,
-            User,
-        }
         enum Code {
             Cell {
                 is_root: bool,
@@ -580,7 +580,7 @@ impl Level {
                 letter_count += 1;
                 #[rustfmt::skip]
                 let code = match letter {
-                    '%' => Code::Cell{is_root: true, cell: true, fixed_cell: FixedCell::None, solution: true},
+                    '%' => Code::Cell{is_root: true, cell: true, fixed_cell: FixedCell::System, solution: true},
                     '@' => Code::Cell{is_root: false, cell: true, fixed_cell: FixedCell::System, solution: true},
                     '*' => Code::Cell{is_root: false, cell: false, fixed_cell: FixedCell::None, solution: true},
                     'O' => Code::Cell{is_root: false, cell: true, fixed_cell: FixedCell::None, solution: true},
@@ -618,11 +618,19 @@ impl Level {
                         }
                         cell_row.push(cell);
                         solution_cell_row.push(solution);
-                        if fixed_cell != FixedCell::System {
-                            user_fixed_cell_row.push(fixed_cell == FixedCell::User);
-                        }
-                        if fixed_cell != FixedCell::User {
-                            fixed_cell_row.push(fixed_cell == FixedCell::System);
+                        match fixed_cell {
+                            FixedCell::None => {
+                                user_fixed_cell_row.push(false);
+                                fixed_cell_row.push(false);
+                            }
+                            FixedCell::System => {
+                                user_fixed_cell_row.push(false);
+                                fixed_cell_row.push(true);
+                            }
+                            FixedCell::User => {
+                                user_fixed_cell_row.push(true);
+                                fixed_cell_row.push(false);
+                            }
                         }
                     }
                     Code::Constraint(rail_coord) => rails.push(rail_coord),
@@ -654,15 +662,16 @@ impl Level {
             row.resize(max_columns, false);
         }
         for row in &mut user_fixed_cells {
-            row.resize(max_columns,false);
+            row.resize(max_columns, false);
         }
+        let num_rows = cells.len();
         let mut initial_grid = Grid::new_from_cells(
-            cells.len() as i32,
+            num_rows as i32,
             max_columns as i32,
             root,
             cells,
             fixed_cells.clone(),
-            user_fixed_cells.clone(),
+            user_fixed_cells,
         );
         initial_grid.recalculate_rails();
         let mut solution = Grid::new_from_cells(
@@ -671,7 +680,7 @@ impl Level {
             root,
             solution_cells,
             fixed_cells,
-            user_fixed_cells,
+            vec![vec![false; max_columns]; num_rows],
         );
         solution.recalculate_rails();
         let constraints = Constraints { rails, cell_count };
@@ -705,15 +714,26 @@ impl Display for Level {
                 } else {
                     let cell = get_cell(&self.initial_grid, row, column);
                     let solution_cell = get_cell(&self.solution, row, column);
-                    let fixed_cell = get(&self.solution.fixed_cells, row, column);
+                    let fixed_cell = if *get(&self.solution.fixed_cells, row, column) {
+                        FixedCell::System
+                    } else if *get(&self.solution.user_fixed_cells, row, column) {
+                        FixedCell::User
+                    } else {
+                        FixedCell::None
+                    };
                     match (cell, fixed_cell, solution_cell) {
-                        (true, true, true) => '@',
-                        (true, false, true) => 'O',
-                        (true, false, false) => '?',
-                        (false, true, false) => '.',
-                        (false, false, false) => 'x',
-                        (false, false, true) => '*',
-                        _ => panic!("logic error, should not reach here"),
+                        (true, FixedCell::System, true) => '@',
+                        (true, FixedCell::User, true) => 'G',
+                        (true, FixedCell::None, true) => 'O',
+                        (true, FixedCell::None, false) => '?',
+                        (false, FixedCell::System, false) => '.',
+                        (false, FixedCell::User, false) => '!',
+                        (false, FixedCell::None, false) => 'x',
+                        (false, FixedCell::None, true) => '*',
+                        _ => panic!(
+                            "logic error, should not reach here ({}, {:?}, {})",
+                            cell, fixed_cell, solution_cell
+                        ),
                     }
                 };
                 lines[row as usize * 2][column as usize * 2] = letter;

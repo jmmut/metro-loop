@@ -2,8 +2,8 @@ use crate::level_history::GameTrack;
 use crate::levels::Level;
 use crate::logic::constraints::{Constraint, Constraints, Satisfaction, compute_satisfaction};
 use crate::logic::grid::{
-    Grid, FixedRail, count_neighbours, get_cell, get_cell_coord_mut, get_cell_mut, get_coord,
-    get_coord_mut, in_expanded_range_inner, in_range, is_system_fixed_v,
+    FixedRail, Grid, count_neighbours, get_cell, get_cell_coord_mut, get_cell_mut, get_coord,
+    get_coord_mut, in_expanded_range_inner, in_range,
 };
 use crate::logic::pixel_grid::{CellSpot, Coord, manhattan_distance};
 use crate::logic::rails::Rails;
@@ -283,6 +283,7 @@ fn render_interactive_user_constraints(
                     let top_left = PositionInPixels2d::new(0.0, 0.0);
                     draw_user_cell_constraint(theme, top_left, coord.row(), coord.column(), false);
                 }
+                UserFixType::None => {}
             }
             let start = cell_top_left_coord(clicked, theme);
             let end = cell_top_left_coord(hovered, theme);
@@ -480,12 +481,10 @@ fn handle_cells_clicked(
         if state.showing_solution {
             state.ui.tooltip_showing = Some((Tooltip::EditSolution, now));
         } else {
-            let clicked: IVec2 = coord.into();
-            if is_system_fixed_v(clicked, state.in_progress()) {
+            if *get_coord(&state.in_progress().fixed_cells, coord) {
                 state.ui.tooltip_showing = Some((Tooltip::FixedCell, now));
             } else {
-                let fixed = get_coord(&state.in_progress().fixed_cells, coord);
-                if *fixed {
+                if *get_coord(&state.in_progress().user_fixed_cells, coord) {
                     state.ui.tooltip_showing = Some((Tooltip::UserFixedCell, now));
                 } else {
                     let cell = get_cell_coord_mut(&mut state.game_track.in_progress, coord);
@@ -512,12 +511,13 @@ fn handle_constraints_clicked(
         if state.showing_solution {
             state.ui.tooltip_showing = Some((Tooltip::EditSolution, now));
         } else {
-            let released: IVec2 = released_coord.into();
-            let pressed: IVec2 = right_clicked_coord.into();
-            if is_system_fixed_v(released, state.in_progress()) && pressed == released {
+            let user_fix_type = deduce_user_constraint(right_clicked_coord, released_coord);
+            if let UserFixType::Cell { .. } = user_fix_type
+                && *get_coord(&state.in_progress().fixed_cells, released_coord)
+            {
                 state.ui.tooltip_showing = Some((Tooltip::FixedCell, now));
             } else {
-                add_user_constraint(right_clicked_coord, released_coord, state, refresh_render);
+                add_user_constraint(user_fix_type, state, refresh_render);
             }
         }
     }
@@ -595,35 +595,33 @@ enum UserFixType {
     Cell {
         coord: Coord,
     },
-}
-impl UserFixType {
-    pub fn coord(&self) -> Coord {
-        match self {
-            UserFixType::Rail { coord, .. } | UserFixType::Cell { coord, .. } => coord.clone(),
-        }
-    }
+    None,
 }
 impl PartialEq for UserFixType {
     fn eq(&self, other: &Self) -> bool {
-        if self.coord().into::<IVec2>() == other.coord().into::<IVec2>() {
+        if let UserFixType::None = self
+            && let UserFixType::None = other
+        {
+            true
+        } else {
             match (self, other) {
                 (
                     UserFixType::Rail {
                         direction,
                         constraint,
-                        ..
+                        coord,
                     },
                     UserFixType::Rail {
                         direction: dir_b,
                         constraint: c_b,
-                        ..
+                        coord: coord_b,
                     },
-                ) => direction == dir_b && constraint == c_b,
-                (UserFixType::Cell { .. }, UserFixType::Cell { .. }) => true,
+                ) => direction == dir_b && constraint == c_b && coord.equals_cell(*coord_b),
+                (UserFixType::Cell { coord }, UserFixType::Cell { coord: coord_b }) => {
+                    coord.equals_cell(*coord_b)
+                }
                 (_, _) => false,
             }
-        } else {
-            false
         }
     }
 }
@@ -684,18 +682,16 @@ fn deduce_user_constraint(pressed: Coord, released: Coord) -> UserFixType {
                 constraint,
             }
         } else {
-            UserFixType::Cell { coord: released } // TODO finish
+            if pressed.equals_cell(released) {
+                UserFixType::Cell { coord: released }
+            } else {
+                UserFixType::None
+            }
         }
     }
 }
-fn add_user_constraint(
-    pressed: Coord,
-    released: Coord,
-    state: &mut State,
-    refresh_render: &mut bool,
-) {
-    let user_constraint = deduce_user_constraint(pressed, released);
-    match user_constraint {
+fn add_user_constraint(user_fix_type: UserFixType, state: &mut State, refresh_render: &mut bool) {
+    match user_fix_type {
         UserFixType::Rail {
             coord,
             direction,
@@ -718,9 +714,10 @@ fn add_user_constraint(
             }
         }
         UserFixType::Cell { coord } => {
-            let cell = get_coord_mut(&mut state.in_progress_mut().fixed_cells, coord);
+            let cell = get_coord_mut(&mut state.in_progress_mut().user_fixed_cells, coord);
             *cell = !*cell;
         }
+        UserFixType::None => {}
     }
     *refresh_render = true;
     // TODO: diff = 2, diagonal constraints

@@ -1,13 +1,12 @@
+use crate::generate_nested_vec;
 use crate::logic::intersection::{
     Crossing, Intersection, Intersections, crossing_to_char, horiz_to_char, vert_to_char,
 };
 use crate::logic::pixel_grid::Coord;
 use crate::logic::rails::Rails;
-use crate::{AnyError, generate_nested_vec};
 use juquad::widgets::anchor::{Horizontal, Vertical};
 use macroquad::prelude::{IVec2, ivec2};
 use std::fmt::{Debug, Display, Formatter};
-use std::str::FromStr;
 
 pub type Cell = bool;
 
@@ -44,7 +43,14 @@ impl Grid {
             *get_mut(&mut fixed_cells, 0, i_column) = true;
             *get_mut(&mut fixed_cells, num_rows - 1, i_column) = true;
         }
-        Self::new_from_cells(num_rows, num_columns, root, cells, fixed_cells, user_fixed_cells)
+        Self::new_from_cells(
+            num_rows,
+            num_columns,
+            root,
+            cells,
+            fixed_cells,
+            user_fixed_cells,
+        )
     }
     pub fn new_from_cells(
         num_rows: i32,
@@ -379,15 +385,6 @@ pub fn in_expanded_range(grid: &Grid, row: i32, column: i32) -> bool {
 pub fn in_expanded_range_inner(row: i32, column: i32, rows: i32, columns: i32) -> bool {
     row >= 0 && row < rows && column >= 0 && column < columns
 }
-pub fn is_system_fixed_v(clicked: IVec2, grid: &Grid) -> bool {
-    clicked == grid.root
-        || clicked == grid.root - ivec2(0, 1)
-        || !in_range(grid, clicked.y, clicked.x)
-}
-pub fn is_system_fixed(grid: &Grid, row: i32, column: i32) -> bool {
-    is_system_fixed_v(ivec2(column, row), grid)
-}
-
 pub struct GridAndRails<'a> {
     grid: &'a Grid,
 }
@@ -445,9 +442,6 @@ pub fn rails_to_string(grid: &Grid) -> String {
     GridAndRails { grid }.to_string()
 }
 
-const ROOT_ROW: &str = "root_row";
-const ROOT_COLUMN: &str = "root_column";
-
 impl Display for Grid {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         // write!(
@@ -481,7 +475,6 @@ impl Debug for Grid {
         write!(f, "{}", self)
     }
 }
-
 
 #[derive(Copy, Clone)]
 pub struct FixedRail {

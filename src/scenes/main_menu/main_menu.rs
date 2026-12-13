@@ -42,8 +42,9 @@ const fn get_main_menu_style(color: Color) -> Style {
 pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
     let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
     let mut previous_screen = Vec2::default();
-    let mut options = Options::new();
     let mut previous_time = now();
+
+    let mut options = Options::new();
 
     let mut campaign_image = Image::gen_image_color(1, 1, BACKGROUND);
     let mut sample = 0.5_f64;
@@ -144,17 +145,11 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         }
 
         ////////////////////// exit
-        let interaction = interact(exit_rect, &input);
+        let interaction = exit::interact(delta_time, exit_rect, &input, theme, &mut exit_elapsed);
         if interaction.is_clicked() {
             return Ok(NextStage::Quit);
         }
-        exit::render(
-            delta_time,
-            interaction,
-            exit_rect,
-            &theme,
-            &mut exit_elapsed,
-        );
+        exit::render(interaction, exit_rect, &theme, &mut exit_elapsed);
 
         if is_key_pressed(KeyCode::P) {
             let (start, end, f) =

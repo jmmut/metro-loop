@@ -5,24 +5,30 @@ use crate::scenes::play::new_text_pad;
 use crate::theme::{Theme, render_text};
 use crate::{BACKGROUND, TRANSPARENT, color_average_weight};
 use juquad::draw::{draw_rect, draw_rect_lines};
+use juquad::input::input_trait::InputTrait;
 use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
+use juquad::widgets::text::TextRect;
 use juquad::widgets::{Interaction, StateStyle, Widget};
 use macroquad::color::Color;
 use macroquad::math::{Rect, Vec2, vec2};
 
 pub const EXIT_SPEED: f32 = 0.2;
 
-pub fn render(
+pub fn interact(
     delta_time: f64,
-    interaction: Interaction,
     exit_rect: Rect,
+    input: &Box<dyn InputTrait>,
     theme: &Theme,
     exit_elapsed: &mut f64,
-) {
+) -> Interaction {
+    let interaction = juquad::widgets::interact(exit_rect, input);
     if interaction.is_hovered() && theme.preferences.texture_animations {
         *exit_elapsed += delta_time;
     }
+    interaction
+}
+pub fn render(interaction: Interaction, exit_rect: Rect, theme: &Theme, exit_elapsed: &mut f64) {
     let state_style = MAIN_MENU_EXIT_STYLE.choose(interaction);
     draw_rect(exit_rect, state_style.bg_color);
 
@@ -57,7 +63,7 @@ pub fn render(
         exit_text.size(),
         theme,
     );
-    // higher speed in bigger panels to keep speed perception
+
     let pixels_per_frame = EXIT_SPEED * exit_rect.w;
     let offset = *exit_elapsed as f32 * pixels_per_frame;
     let exits_margin = theme.font_size();
@@ -67,6 +73,7 @@ pub fn render(
         exit_text.rect.x += offset_reduction;
         *exit_elapsed -= (offset_reduction / pixels_per_frame) as f64;
     }
+
     while exit_text.rect().right() <= exit_rect.right() {
         render_text(
             &exit_text,

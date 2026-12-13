@@ -91,20 +91,18 @@ impl Options {
         theme: &Theme,
         options: &mut Options,
     ) -> Interaction {
-        if let Some(texture) = &mut options.julia_texture {
-            update_texture(
-                options.animate,
-                delta_time,
-                options.rect.size(),
-                &options.julia_positions,
-                &theme,
-                &mut options.animation,
-                &mut options.animation_duration,
-                texture,
-            );
-        }
         let interaction = interact(options.rect, input);
         options.animate = interaction.is_hovered_or_clicked();
+        if let Some(texture) = &mut options.julia_texture {
+            update_animation_state(
+                options.animate,
+                delta_time,
+                &options.julia_positions,
+                &mut options.animation,
+                &mut options.animation_duration,
+            );
+            update_texture(options.rect.size(), theme, options.animation, texture);
+        }
         interaction
     }
 
@@ -139,15 +137,12 @@ impl Options {
     }
 }
 
-fn update_texture(
+fn update_animation_state(
     animate: bool,
     delta_time: f64,
-    options_size: Vec2,
     julia_positions: &Vec<Vec2>,
-    theme: &Theme,
     animation: &mut Vec2,
     animation_duration: &mut f64,
-    texture: &mut RenderTarget,
 ) {
     if animate {
         *animation_duration += delta_time;
@@ -159,7 +154,9 @@ fn update_texture(
     let interp = Interpolation::new(julia_positions[start], julia_positions[end]);
     let new_animation = interp.at(smoother(f));
     *animation = new_animation;
+}
 
+fn update_texture(options_size: Vec2, theme: &Theme, animation: Vec2, texture: &mut RenderTarget) {
     let shader = &theme.resources.shaders.julia;
     set_camera(&Camera2D {
         target: texture.texture.size() * 0.5,
@@ -169,7 +166,7 @@ fn update_texture(
     });
     clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
     gl_use_material(&shader);
-    shader.set_uniform(POSITION_NAME, *animation);
+    shader.set_uniform(POSITION_NAME, animation);
     shader.set_uniform(ASPECT_NAME, options_size.x / options_size.y);
     draw_rect(to_rect(vec2(0.0, 0.0), texture.texture.size()), WHITE);
     gl_use_default_material();

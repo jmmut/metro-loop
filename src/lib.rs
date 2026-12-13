@@ -17,6 +17,7 @@ pub mod scenes {
     pub mod help;
     pub use help::help;
     pub mod main_menu {
+        pub mod exit;
         pub mod main_menu;
         pub mod options_button;
     }

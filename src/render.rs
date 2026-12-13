@@ -1,5 +1,5 @@
 use crate::logic::constraints::{Constraint, Satisfaction, matches_constraint_and_reachable};
-use crate::logic::grid::{UserFix, get_cell, is_system_fixed};
+use crate::logic::grid::{FixedRail, get_cell, is_system_fixed};
 use crate::logic::intersection::{Crossing, Intersection};
 use crate::logic::pixel_grid::{Coord, option_equals_cell};
 use crate::scenes::play::panel::SatisfactionType;
@@ -728,7 +728,7 @@ pub fn draw_user_rail_constraints(
     theme: &Theme,
     row: i32,
     column: i32,
-    user_constraint: UserFix,
+    user_constraint: FixedRail,
     direction: Direction,
 ) {
     let direction_v = match direction {
@@ -743,7 +743,7 @@ pub fn draw_user_rail_constraints(
     draw_user_station(theme, row, column, user_constraint, length);
 }
 
-fn draw_user_station(theme: &Theme, row: i32, column: i32, user_constraint: UserFix, length: Vec2) {
+fn draw_user_station(theme: &Theme, row: i32, column: i32, user_constraint: FixedRail, length: Vec2) {
     let start = top_left_rail_intersection(row, column, theme);
     if user_constraint.station_forward {
         draw_station(

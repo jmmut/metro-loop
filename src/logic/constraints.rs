@@ -385,7 +385,7 @@ pub fn matches_constraint_and_reachable(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::logic::grid::{Cell, UserFix};
+    use crate::logic::grid::{Cell, FixedRail};
     use crate::logic::intersection::Intersections;
     use crate::logic::rails::Rails;
     use macroquad::prelude::IVec2;
@@ -393,7 +393,7 @@ mod tests {
     fn mock_grid(cells: Vec<Vec<Cell>>) -> Grid {
         let rails = Rails::new(0, 0, Horizontal::Center, Vertical::Center);
         let reachable_rails = Rails::new(0, 0, false, false);
-        let fixed_rails = Rails::new(0, 0, UserFix::default(), UserFix::default());
+        let fixed_rails = Rails::new(0, 0, FixedRail::default(), FixedRail::default());
         let root = IVec2::default();
         let intersections = Intersections::new(0, 0);
         let fixed_cells = cells.clone();

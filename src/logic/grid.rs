@@ -17,9 +17,10 @@ pub struct Grid {
     pub num_columns: i32,
     pub cells: Vec<Vec<Cell>>,
     pub fixed_cells: Vec<Vec<Cell>>,
+    pub user_fixed_cells: Vec<Vec<Cell>>,
     pub rails: Rails<Horizontal, Vertical>,
     pub reachable_rails: Rails<bool, bool>,
-    pub fixed_rails: Rails<UserFix, UserFix>,
+    pub fixed_rails: Rails<FixedRail, FixedRail>,
     pub intersections: Intersections,
     pub root: IVec2,
     pub total_rails: i32,
@@ -30,6 +31,7 @@ impl Grid {
     pub fn new(num_rows: i32, num_columns: i32, root: IVec2) -> Self {
         let mut cells = generate_nested_vec(num_rows as usize, num_columns as usize, false);
         let mut fixed_cells = generate_nested_vec(num_rows as usize, num_columns as usize, false);
+        let user_fixed_cells = generate_nested_vec(num_rows as usize, num_columns as usize, false);
 
         *get_mut(&mut cells, root.y, root.x) = true;
         *get_mut(&mut fixed_cells, root.y, root.x) = true;
@@ -42,7 +44,7 @@ impl Grid {
             *get_mut(&mut fixed_cells, 0, i_column) = true;
             *get_mut(&mut fixed_cells, num_rows - 1, i_column) = true;
         }
-        Self::new_from_cells(num_rows, num_columns, root, cells, fixed_cells)
+        Self::new_from_cells(num_rows, num_columns, root, cells, fixed_cells, user_fixed_cells)
     }
     pub fn new_from_cells(
         num_rows: i32,
@@ -50,14 +52,15 @@ impl Grid {
         root: IVec2,
         cells: Vec<Vec<Cell>>,
         fixed_cells: Vec<Vec<Cell>>,
+        user_fixed_cells: Vec<Vec<Cell>>,
     ) -> Grid {
         let rails = Rails::new(num_rows, num_columns, Horizontal::Center, Vertical::Center);
         let reachable_rails = Rails::new(num_rows, num_columns, false, false);
         let fixed_rails = Rails::new(
             num_rows,
             num_columns,
-            UserFix::default(),
-            UserFix::default(),
+            FixedRail::default(),
+            FixedRail::default(),
         );
         let intersections = Intersections::new(num_rows, num_columns);
         Self {
@@ -65,6 +68,7 @@ impl Grid {
             num_columns,
             cells,
             fixed_cells,
+            user_fixed_cells,
             rails,
             reachable_rails,
             fixed_rails,
@@ -478,110 +482,14 @@ impl Debug for Grid {
     }
 }
 
-impl Grid {
-    pub fn from_str(s: &str) -> Result<Grid, AnyError> {
-        let mut max_columns = 0;
-        let mut cells = Vec::new();
-        let mut fixed_cells = Vec::new();
-        let mut line_count = 0;
-        let lines = s.lines();
-        let mut root = None;
-        for line in lines {
-            line_count += 1;
-            let mut cell_row = Vec::new();
-            let mut fixed_cell_row = Vec::new();
-            let mut letter_count = 0;
-            for letter in line.chars() {
-                letter_count += 1;
-                let (is_root, cell, fixed_cell) = match letter {
-                    '%' => (true, true, true),
-                    '@' => (false, true, true),
-                    'O' => (false, true, false),
-                    '.' => (false, false, true),
-                    ' ' => (false, false, false),
-                    _ => {
-                        return Err(format!(
-                            "Wrong format for grid at (1-based) line {}, letter {}: {}",
-                            line_count, letter_count, line
-                        )
-                        .into());
-                    }
-                };
-                if is_root {
-                    root = Some(ivec2(letter_count - 1, line_count - 1));
-                }
-                cell_row.push(cell);
-                fixed_cell_row.push(fixed_cell);
-            }
-            if cell_row.len() > max_columns {
-                max_columns = cell_row.len();
-            }
-            cells.push(cell_row);
-            fixed_cells.push(fixed_cell_row);
-        }
-        let Some(root) = root else {
-            return Err("missing a root cell ('%')".into());
-        };
-        for row in &mut cells {
-            row.resize(max_columns, false);
-        }
-        for row in &mut fixed_cells {
-            row.resize(max_columns, false);
-        }
-        Ok(Grid::new_from_cells(
-            cells.len() as i32,
-            max_columns as i32,
-            root,
-            cells,
-            fixed_cells,
-        ))
-    }
-
-    #[allow(unused)]
-    fn parse_metadata_line(first_line: Option<&str>) -> Result<IVec2, AnyError> {
-        if let Some(first_line) = first_line {
-            let mut root_x = None;
-            let mut root_y = None;
-            let without_spaces = first_line.replace(' ', "");
-            let pairs = without_spaces.split_terminator(',').collect::<Vec<_>>();
-            for pair in pairs {
-                let words = pair.split('=').collect::<Vec<_>>();
-                if words.len() != 2 {
-                    return Err(format!(
-                        "expected 2 words but got {} words in '{}'",
-                        words.len(),
-                        pair
-                    )
-                    .into());
-                }
-                let name = words[0];
-                let value = words[1];
-                if name == ROOT_ROW {
-                    root_y = Some(i32::from_str(value)?)
-                } else if name == ROOT_COLUMN {
-                    root_x = Some(i32::from_str(value)?);
-                } else {
-                    // future compatible: ignore unknown keys
-                }
-            }
-            match (root_x, root_y) {
-                (Some(x), Some(y)) => Ok(ivec2(x, y)),
-                (_, None) => Err(format!("missing {}", ROOT_ROW).into()),
-                (None, _) => Err(format!("missing {}", ROOT_COLUMN).into()),
-            }
-        } else {
-            Err("empty grid string".into())
-        }
-    }
-}
 
 #[derive(Copy, Clone)]
-pub struct UserFix {
+pub struct FixedRail {
     pub blockade: bool,
     pub station_forward: bool,
     pub station_backwards: bool,
 }
-impl UserFix {
+impl FixedRail {
     pub fn new_blockade() -> Self {
         Self {
             blockade: true,
@@ -601,77 +509,13 @@ impl UserFix {
         }
     }
 }
-impl Default for UserFix {
+impl Default for FixedRail {
     fn default() -> Self {
         Self {
             blockade: false,
             station_forward: false,
             station_backwards: false,
         }
-    }
-}
-#[cfg(test)]
-mod grid_serde_tests {
-    use super::*;
-    #[test]
-    fn test_minimal() {
-        let grid = Grid::new(2, 1, ivec2(0, 1));
-        let s = grid.to_string();
-        let parsed = Grid::from_str(&s).unwrap();
-        assert_eq!(parsed.cells, grid.cells);
-        assert_eq!(parsed.fixed_cells, grid.fixed_cells);
-        assert_eq!(parsed.root, grid.root);
-    }
-    #[test]
-    fn test_4_3() {
-        let grid = Grid::new(4, 3, ivec2(1, 2));
-        let s = grid.to_string();
-        let parsed = Grid::from_str(&s).unwrap();
-        assert_eq!(parsed.cells, grid.cells);
-        assert_eq!(parsed.fixed_cells, grid.fixed_cells);
-        assert_eq!(parsed.root, grid.root);
-    }
-    #[test]
-    fn test_6_5() {
-        let grid = Grid::new(6, 5, ivec2(2, 3));
-        let s = grid.to_string();
-        let parsed = Grid::from_str(&s).unwrap();
-        assert_eq!(parsed.cells, grid.cells);
-        assert_eq!(parsed.fixed_cells, grid.fixed_cells);
-        assert_eq!(parsed.root, grid.root);
-    }
-    #[test]
-    fn test_extra_enabled() {
-        let mut grid = Grid::new(6, 5, ivec2(2, 3));
-        *get_mut(&mut grid.cells, 1, 3) = true;
-        *get_mut(&mut grid.fixed_cells, 2, 3) = true;
-        *get_mut(&mut grid.cells, 2, 1) = true;
-        *get_mut(&mut grid.fixed_cells, 2, 1) = true;
-        let s = grid.to_string();
-        let parsed = Grid::from_str(&s).unwrap();
-        assert_eq!(parsed.cells, grid.cells);
-        assert_eq!(parsed.fixed_cells, grid.fixed_cells);
-        assert_eq!(parsed.root, grid.root);
-    }
-    #[test]
-    fn test_custom_root() {
-        let grid = Grid::new(6, 5, ivec2(1, 3));
-        let s = grid.to_string();
-        let parsed = Grid::from_str(&s).unwrap();
-        assert_eq!(parsed.cells, grid.cells);
-        assert_eq!(parsed.fixed_cells, grid.fixed_cells);
-        assert_eq!(parsed.root, grid.root);
-    }
-    #[test]
-    fn test_lenient_metadata() {
-        let parsed = Grid::parse_metadata_line(Some("root_row=3,root_column=5,"));
-        assert_eq!(parsed.unwrap(), ivec2(5, 3));
-        let parsed = Grid::parse_metadata_line(Some("root_row=3,root_column=5"));
-        assert_eq!(parsed.unwrap(), ivec2(5, 3));
-        let parsed = Grid::parse_metadata_line(Some("root_row = 3 , root_column = 5 "));
-        assert_eq!(parsed.unwrap(), ivec2(5, 3));
-        let parsed = Grid::parse_metadata_line(Some("root_row = 3 , root_column = 5 , "));
-        assert_eq!(parsed.unwrap(), ivec2(5, 3));
     }
 }
 

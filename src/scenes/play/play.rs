@@ -2,7 +2,7 @@ use crate::level_history::GameTrack;
 use crate::levels::Level;
 use crate::logic::constraints::{Constraint, Constraints, Satisfaction, compute_satisfaction};
 use crate::logic::grid::{
-    Grid, UserFix, count_neighbours, get_cell, get_cell_coord_mut, get_cell_mut, get_coord,
+    Grid, FixedRail, count_neighbours, get_cell, get_cell_coord_mut, get_cell_mut, get_coord,
     get_coord_mut, in_expanded_range_inner, in_range, is_system_fixed_v,
 };
 use crate::logic::pixel_grid::{CellSpot, Coord, manhattan_distance};
@@ -271,9 +271,9 @@ fn render_interactive_user_constraints(
                     constraint,
                 } => {
                     let user_fix = match constraint {
-                        Constraint::Station(Sense::Forwards) => UserFix::new_forwards(),
-                        Constraint::Station(Sense::Backwards) => UserFix::new_backwards(),
-                        Constraint::Blockade => UserFix::new_blockade(),
+                        Constraint::Station(Sense::Forwards) => FixedRail::new_forwards(),
+                        Constraint::Station(Sense::Backwards) => FixedRail::new_backwards(),
+                        Constraint::Blockade => FixedRail::new_blockade(),
                     };
                     let row = coord.row();
                     let column = coord.column();

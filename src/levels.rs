@@ -151,7 +151,7 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
 .-"-----"---.
 .-*=*=*-x=x-.
 .-<-------"-.
-.-x=x-x-x-x-.
+.-x=x-x-x-!-.
 .---------"-.
 .-.-.-.-.-.-.
 "#,
@@ -543,17 +543,24 @@ impl Level {
         let mut max_columns = 0;
         let mut cells = Vec::new();
         let mut fixed_cells = Vec::new();
+        let mut user_fixed_cells = Vec::new();
         let mut solution_cells = Vec::new();
         let mut rails: Vec<RailCoord> = Vec::new();
         let mut cell_count = 0;
         let mut line_count = 0;
         let lines = s.lines();
         let mut root = None;
+        #[derive(Copy, Clone, PartialEq)]
+        enum FixedCell {
+            None,
+            System,
+            User,
+        }
         enum Code {
             Cell {
                 is_root: bool,
                 cell: bool,
-                fixed_cell: bool,
+                fixed_cell: FixedCell,
                 solution: bool,
             },
             Constraint(RailCoord),
@@ -566,19 +573,21 @@ impl Level {
             line_count += 1;
             let mut cell_row = Vec::new();
             let mut fixed_cell_row = Vec::new();
+            let mut user_fixed_cell_row = Vec::new();
             let mut solution_cell_row = Vec::new();
             let mut letter_count = 0;
             for letter in line.chars() {
                 letter_count += 1;
                 #[rustfmt::skip]
                 let code = match letter {
-                    '%' => Code::Cell{is_root: true, cell: true, fixed_cell: true, solution: true},
-                    '@' => Code::Cell{is_root: false, cell: true, fixed_cell: true, solution: true},
-                    '*' => Code::Cell{is_root: false, cell: false, fixed_cell: false, solution: true},
-                    'O' => Code::Cell{is_root: false, cell: true, fixed_cell: false, solution: true},
-                    'x' => Code::Cell{is_root: false, cell: false, fixed_cell: false, solution: false},
-                    '?' => Code::Cell{is_root: false, cell: true, fixed_cell: false, solution: false},
-                    '.' => Code::Cell{is_root: false, cell: false, fixed_cell: true, solution: false},
+                    '%' => Code::Cell{is_root: true, cell: true, fixed_cell: FixedCell::None, solution: true},
+                    '@' => Code::Cell{is_root: false, cell: true, fixed_cell: FixedCell::System, solution: true},
+                    '*' => Code::Cell{is_root: false, cell: false, fixed_cell: FixedCell::None, solution: true},
+                    'O' => Code::Cell{is_root: false, cell: true, fixed_cell: FixedCell::None, solution: true},
+                    'x' => Code::Cell{is_root: false, cell: false, fixed_cell: FixedCell::None, solution: false},
+                    '?' => Code::Cell{is_root: false, cell: true, fixed_cell: FixedCell::None, solution: false},
+                    '.' => Code::Cell{is_root: false, cell: false, fixed_cell: FixedCell::System, solution: false},
+                    '!' => Code::Cell{is_root: false, cell: false, fixed_cell: FixedCell::User, solution: false},
                     ' ' | '-' => Code::NoRailConstraint,
                     'v' => Code::Constraint(RailCoord::Vertical {row: (line_count-1)/2, column: (letter_count+1)/2, sense: Vertical::Bottom}),
                     '=' => Code::Constraint(RailCoord::Vertical {row: (line_count-1)/2, column: (letter_count+1)/2, sense: Vertical::Center}),
@@ -609,7 +618,12 @@ impl Level {
                         }
                         cell_row.push(cell);
                         solution_cell_row.push(solution);
-                        fixed_cell_row.push(fixed_cell);
+                        if fixed_cell != FixedCell::System {
+                            user_fixed_cell_row.push(fixed_cell == FixedCell::User);
+                        }
+                        if fixed_cell != FixedCell::User {
+                            fixed_cell_row.push(fixed_cell == FixedCell::System);
+                        }
                     }
                     Code::Constraint(rail_coord) => rails.push(rail_coord),
                     Code::NoRailConstraint => {}
@@ -621,6 +635,7 @@ impl Level {
             if line_count % 2 == 1 {
                 cells.push(cell_row);
                 fixed_cells.push(fixed_cell_row);
+                user_fixed_cells.push(user_fixed_cell_row);
                 solution_cells.push(solution_cell_row);
             }
         }
@@ -638,12 +653,16 @@ impl Level {
         for row in &mut fixed_cells {
             row.resize(max_columns, false);
         }
+        for row in &mut user_fixed_cells {
+            row.resize(max_columns,false);
+        }
         let mut initial_grid = Grid::new_from_cells(
             cells.len() as i32,
             max_columns as i32,
             root,
             cells,
             fixed_cells.clone(),
+            user_fixed_cells.clone(),
         );
         initial_grid.recalculate_rails();
         let mut solution = Grid::new_from_cells(
@@ -652,6 +671,7 @@ impl Level {
             root,
             solution_cells,
             fixed_cells,
+            user_fixed_cells,
         );
         solution.recalculate_rails();
         let constraints = Constraints { rails, cell_count };

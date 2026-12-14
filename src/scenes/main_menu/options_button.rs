@@ -106,7 +106,7 @@ impl Options {
         interaction
     }
 
-    pub fn render(interaction: Interaction, button_margin: f32, theme: &Theme, options: &Options) {
+    pub fn render(interaction: Interaction, theme: &Theme, options: &Options) {
         let options_rect = options.rect;
         let julia_texture = &options.julia_texture;
         let state_style = MAIN_MENU_OPTIONS_STYLE.choose(interaction);
@@ -124,7 +124,7 @@ impl Options {
         draw_text_ex(
             "SETTINGS",
             options_rect.center().x,
-            options_rect.y + button_margin,
+            options_rect.y + theme.menu_button_margin(),
             TextParams {
                 font: Some(&theme.resources.title_font),
                 font_size: (theme.font_size() * 3.0) as u16,

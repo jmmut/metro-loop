@@ -159,6 +159,9 @@ impl Theme {
     pub fn button_margin(&self) -> f32 {
         self.grid_pad() * 0.5
     }
+    pub fn menu_button_margin(&self) -> f32 {
+        self.cell_pad()
+    }
     pub fn button_panel_rect(&self, grid: &Grid) -> Rect {
         Rect::new(
             self.grid_width(grid) + self.grid_pad() * 2.0,

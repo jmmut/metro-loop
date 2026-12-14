@@ -1,4 +1,5 @@
 use crate::AnyResult;
+use juquad::shaders::alpha_blending;
 use macroquad::Error;
 use macroquad::material::{MaterialParams, load_material};
 use macroquad::miniquad::{PipelineParams, ShaderSource, UniformDesc, UniformType};
@@ -8,15 +9,21 @@ pub const TIME_NAME: &str = "time";
 pub const VALUE_NAME: &str = "value";
 pub const POSITION_NAME: &str = "position";
 pub const ASPECT_NAME: &str = "aspect_ratio";
+pub const TEXTURE_SIZE_NAME: &str = "texture_size";
+pub const TEXTURE_POS_NAME: &str = "texture_pos";
+pub const FILL_COLOR_NAME: &str = "fill_color";
 
 const VERTEX: &'static str = include_str!("shaders/vertex.glsl");
+const VERT_POS: &'static str = include_str!("shaders/vert.pos.glsl");
 const FRAG_BANDS: &'static str = include_str!("shaders/frag.bands.glsl");
 const FRAG_JULIA: &'static str = include_str!("shaders/frag.julia.glsl");
+const FRAG_OUTLINE: &'static str = include_str!("shaders/frag.outline.glsl");
 
 #[derive(Clone)]
 pub struct Materials {
     pub bands: Material,
     pub julia: Material,
+    pub outline: Material,
 }
 
 impl Materials {
@@ -24,6 +31,7 @@ impl Materials {
         Ok(Self {
             julia: init_julia_shader()?,
             bands: init_bands_shader()?,
+            outline: init_outline_shader()?,
         })
     }
 }
@@ -63,6 +71,23 @@ pub fn init_julia_shader() -> AnyResult<Material> {
         textures: vec![],
     };
     let material = load_shader("julia", VERTEX, FRAG_JULIA, params)?;
+    Ok(material)
+}
+
+pub fn init_outline_shader() -> AnyResult<Material> {
+    let params = MaterialParams {
+        pipeline_params: PipelineParams {
+            color_blend: alpha_blending(), // enable alpha-blending
+            ..Default::default()
+        },
+        uniforms: vec![
+            UniformDesc::new(TEXTURE_SIZE_NAME, UniformType::Float2),
+            UniformDesc::new(TEXTURE_POS_NAME, UniformType::Float2),
+            UniformDesc::new(FILL_COLOR_NAME, UniformType::Float4),
+        ],
+        textures: vec![],
+    };
+    let material = load_shader("outline", VERT_POS, FRAG_OUTLINE, params)?;
     Ok(material)
 }
 

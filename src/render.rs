@@ -9,9 +9,9 @@ use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
 use juquad::lazy::add_contour;
 use juquad::widgets::anchor::{Direction, Horizontal, Spot};
 use juquad::{PositionInPixels2d, SizeInPixels2d};
+use macroquad::miniquad::gl::{GLint, glGetIntegerv};
 use macroquad::prelude::*;
 use std::f64::consts::PI;
-use macroquad::miniquad::gl::{glGetIntegerv, GLint};
 
 const RAIL_VARIATION: f32 = 2.0;
 const CONSTRAINT_FAIL_VARIATION: f32 = 2.0;

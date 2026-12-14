@@ -1,9 +1,13 @@
+use crate::render::get_safe_sample_count;
 use crate::scenes::main_menu::main_menu::MAIN_MENU_OPTIONS_STYLE;
-use crate::shaders::{ASPECT_NAME, POSITION_NAME};
+use crate::shaders::{
+    ASPECT_NAME, FILL_COLOR_NAME, POSITION_NAME, TEXTURE_POS_NAME, TEXTURE_SIZE_NAME,
+};
 use crate::theme::Theme;
 use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
 use juquad::input::input_trait::InputTrait;
 use juquad::interpolation::{Interpolation, smoother};
+use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::{Interaction, interact};
 use macroquad::camera::{Camera2D, set_camera, set_default_camera};
 use macroquad::color::{Color, WHITE};
@@ -15,7 +19,6 @@ use macroquad::prelude::{
     render_target_ex,
 };
 use std::f32::consts::PI;
-use crate::render::get_safe_sample_count;
 
 const OPTIONS_SPEED: f64 = 0.04;
 const JULIA_POSITIONS: &[Vec2] = &[
@@ -148,19 +151,32 @@ impl Options {
             draw_rect(options_rect, state_style.bg_color);
         }
         draw_rect_lines(options_rect, 2.0, state_style.border_color);
+        let shader = &theme.resources.shaders.outline;
+        gl_use_material(shader);
+        let dimensions = mq_measure_text(
+            "SETTINGS",
+            Some(&theme.resources.title_font),
+            (theme.font_size() * 3.0) as u16,
+            1.0,
+        );
+        shader.set_uniform(TEXTURE_SIZE_NAME, vec2(dimensions.height, dimensions.width));
+        let x = options_rect.center().x;
+        let y = options_rect.y + theme.menu_button_margin();
+        shader.set_uniform(TEXTURE_POS_NAME, vec2(x, y));
+        shader.set_uniform(FILL_COLOR_NAME, state_style.text_color);
         draw_text_ex(
             "SETTINGS",
-            options_rect.center().x,
-            options_rect.y + theme.menu_button_margin(),
+            x,
+            y,
             TextParams {
                 font: Some(&theme.resources.title_font),
                 font_size: (theme.font_size() * 3.0) as u16,
-                font_scale: 1.0,
-                font_scale_aspect: 1.0,
                 rotation: PI * 0.5,
-                color: state_style.text_color,
+                color: state_style.border_color,
+                ..TextParams::default()
             },
         );
+        gl_use_default_material();
     }
 }
 

@@ -15,14 +15,14 @@ async fn main() -> Result<(), AnyError> {
     let args = parse_args()?;
     let mut theme = scenes::loading_screen(args.sound_enabled).await?;
     let mut game_track = GameTrack::new(args.section, args.level, &theme.resources.levels)?;
-    let mut next_stage = NextStage::MainMenu;
+    let mut next_stage = NextStage::new_main_menu();
     loop {
         next_stage = match next_stage {
-            NextStage::MainMenu => scenes::main_menu(&mut theme).await?,
+            NextStage::MainMenu { options } => scenes::main_menu(options, &mut theme).await?,
             NextStage::LevelSelector => scenes::level_selector(&mut theme, &mut game_track).await?,
             NextStage::Play => scenes::play(&mut theme, &mut game_track).await?,
             NextStage::Help => scenes::help(&mut theme).await?,
-            NextStage::Options => scenes::options(&mut theme).await?,
+            NextStage::Options { options } => scenes::options(options, &mut theme).await?,
             NextStage::Quit => return Ok(()),
         };
         next_frame().await // necessary to stop using events from the previous scene

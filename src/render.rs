@@ -11,6 +11,7 @@ use juquad::widgets::anchor::{Direction, Horizontal, Spot};
 use juquad::{PositionInPixels2d, SizeInPixels2d};
 use macroquad::prelude::*;
 use std::f64::consts::PI;
+use macroquad::miniquad::gl::{glGetIntegerv, GLint};
 
 const RAIL_VARIATION: f32 = 2.0;
 const CONSTRAINT_FAIL_VARIATION: f32 = 2.0;
@@ -1126,4 +1127,18 @@ pub fn draw_triangles(vertices: &[Vec2], color: Color) {
         };
         draw_triangle(vertices[prev_prev], vertices[prev], vertices[i], color);
     }
+}
+pub fn get_safe_sample_count(desired_sample_count: i32) -> i32 {
+    let mut max_samples: GLint = 0;
+    let mut max_integer_samples: GLint = 0;
+    const GL_MAX_INTEGER_SAMPLES: u32 = 0x9110;
+    const GL_MAX_SAMPLES: u32 = 0x8D57;
+    unsafe { glGetIntegerv(GL_MAX_INTEGER_SAMPLES, &mut max_integer_samples) }
+    // dbg!(max_integer_samples);
+    unsafe { glGetIntegerv(GL_MAX_SAMPLES, &mut max_samples) }
+    // dbg!(max_samples);
+    let sample_count = desired_sample_count
+        .min(max_integer_samples)
+        .min(max_samples);
+    sample_count
 }

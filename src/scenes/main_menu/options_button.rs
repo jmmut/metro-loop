@@ -1,5 +1,4 @@
 use crate::scenes::main_menu::main_menu::MAIN_MENU_OPTIONS_STYLE;
-use crate::scenes::play::reset_render_target;
 use crate::shaders::{ASPECT_NAME, POSITION_NAME};
 use crate::theme::Theme;
 use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
@@ -10,10 +9,15 @@ use macroquad::camera::{Camera2D, set_camera, set_default_camera};
 use macroquad::color::{Color, WHITE};
 use macroquad::material::{gl_use_default_material, gl_use_material};
 use macroquad::math::{Rect, Vec2, vec2};
-use macroquad::prelude::{RenderTarget, TextParams, clear_background, draw_text_ex, draw_texture};
+use macroquad::miniquad::FilterMode;
+use macroquad::prelude::{
+    RenderTarget, RenderTargetParams, TextParams, clear_background, draw_text_ex, draw_texture,
+    render_target_ex,
+};
 use std::f32::consts::PI;
+use crate::render::get_safe_sample_count;
 
-const OPTIONS_SPEED: f64 = 0.05;
+const OPTIONS_SPEED: f64 = 0.04;
 const JULIA_POSITIONS: &[Vec2] = &[
     vec2(0.27218938, 0.003968239),
     vec2(0.27066445, 0.0050890446),
@@ -56,6 +60,7 @@ pub struct Options {
     pub julia_positions: Vec<Vec2>,
     pub animation: Vec2,
     pub animation_duration: f64,
+    pub force_texture_update_once: bool,
 }
 impl Default for Options {
     fn default() -> Self {
@@ -77,13 +82,26 @@ impl Options {
             animation,
             animation_duration,
             rect,
+            force_texture_update_once: true,
         }
     }
 
     pub fn update_layout(options_rect: Rect, theme: &Theme, options: &mut Options) {
         if theme.preferences.texture_animations {
             if options.rect.size() != options_rect.size() {
-                options.julia_texture = Some(reset_render_target(options_rect.size(), 1.0))
+                let desired_sample_count = 9;
+                let sample_count = get_safe_sample_count(desired_sample_count);
+                let target = render_target_ex(
+                    options_rect.w as u32,
+                    options_rect.h as u32,
+                    RenderTargetParams {
+                        sample_count,
+                        ..Default::default()
+                    },
+                );
+                target.texture.set_filter(FilterMode::Nearest);
+                options.julia_texture = Some(target);
+                options.force_texture_update_once = true;
             }
         } else {
             options.julia_texture = None;
@@ -107,7 +125,10 @@ impl Options {
                 &mut options.animation,
                 &mut options.animation_duration,
             );
-            update_texture(options.rect.size(), theme, options.animation, texture);
+            if options.animate || options.force_texture_update_once {
+                options.force_texture_update_once = false;
+                update_texture(options.rect.size(), theme, options.animation, texture);
+            }
         }
         interaction
     }

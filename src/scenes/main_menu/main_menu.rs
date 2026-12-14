@@ -175,30 +175,42 @@ fn compute_main_menu_layout(screen: Vec2, theme: &Theme) -> (Rect, Rect, Rect) {
     let button_margin = theme.menu_button_margin();
     let panel_size = Vec2::splat(screen.x.min(screen.y)) - 2.0 * button_margin;
     let panel_pos = vec2(screen.x * 0.5 - panel_size.x * 0.5, button_margin);
-    let panel = to_rect(panel_pos, panel_size);
+    let panel = round_rect(to_rect(panel_pos, panel_size));
 
     let options_anchor = Anchor::from_right(panel, Vertical::Center, Vec2::default());
     let options_rect = options_anchor.get_rect(panel.size() * OPTIONS_SIZE_COEF);
+    let options_rect = round_rect(options_rect);
 
     let campaign_anchor = Anchor::from_top(panel, Horizontal::Left, Vec2::default());
-    let campaign_rect = campaign_anchor.get_rect(vec2(
+    let campaign_size = vec2(
         panel.size().x - options_rect.w - button_margin,
         panel.size().y * 0.8,
-    ));
+    );
+    let campaign_rect = round_rect(campaign_anchor.get_rect(campaign_size));
 
     let exit_anchor = Anchor::below(campaign_rect, Horizontal::Left, button_margin);
-    let exit_rect = exit_anchor.get_rect(vec2(
+    let exit_size = vec2(
         campaign_rect.w,
         panel.size().y - button_margin - campaign_rect.h,
-    ));
+    );
+    let exit_rect = round_rect(exit_anchor.get_rect(exit_size));
     (options_rect, campaign_rect, exit_rect)
 }
+
+pub fn round_rect(rect: Rect) -> Rect {
+    let x = rect.x.round();
+    let y = rect.y.round();
+    let w = (rect.x + rect.w).round() - x;
+    let h = (rect.y + rect.h).round() - y;
+    Rect { x, y, w, h }
+}
+
 pub fn compute_options_layout(screen: Vec2, theme: &Theme) -> Rect {
     let button_margin = theme.menu_button_margin();
     let panel_size = Vec2::splat(screen.x.min(screen.y)) - 2.0 * button_margin;
 
     let options_anchor = Anchor::top_left(button_margin, button_margin);
     let options_size = panel_size * OPTIONS_SIZE_COEF;
-    let options_rect = options_anchor.get_rect(options_size);
+    let options_rect = round_rect(options_anchor.get_rect(options_size));
     options_rect
 }

@@ -179,10 +179,10 @@ pub fn new_layout(screen_width: f32, screen_height: f32) -> Layout {
     const FONT_SIZE: f32 = 16.0;
 
     let update_scale = |value: f32| choose_scale(screen_width, screen_height, value);
-    let font_size = update_scale(FONT_SIZE);
-    let grid_pad = update_scale(GRID_PAD);
-    let cell_pad = update_scale(CELL_PAD);
-    let rail_width = update_scale(RAIL_WIDTH);
+    let font_size = update_scale(FONT_SIZE).round();
+    let grid_pad = update_scale(GRID_PAD).round();
+    let cell_pad = update_scale(CELL_PAD).round();
+    let rail_width = update_scale(RAIL_WIDTH).round();
 
     Layout {
         screen_width,

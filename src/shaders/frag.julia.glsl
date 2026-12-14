@@ -8,7 +8,7 @@ uniform sampler2D Texture;
 uniform vec2 position;
 uniform float aspect_ratio;
 
-const int max_iterations = 100;
+const int max_iterations = 200;
 
 /// complex product (imaginary numbers): (a+bi)*(c+di) = a*c - b*d + (a*d + b*c)*i
 vec2 complex_product(vec2 v1, vec2 v2) {

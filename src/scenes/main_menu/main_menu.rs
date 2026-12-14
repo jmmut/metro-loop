@@ -1,20 +1,20 @@
+use crate::scenes::main_menu::campaign::Campaign;
+use crate::scenes::main_menu::exit;
 use crate::scenes::main_menu::options_button::{Options, pinpoint_animation_stage};
-use crate::scenes::main_menu::{campaign, exit};
 use crate::theme::Theme;
 use crate::{
-    AnyError, BACKGROUND, FAILING, HOVERED_CELL, NextStage, STATIC_RAIL, STYLE, SUCCESS, USER_FIX_MARKER, new_layout,
+    AnyError, BACKGROUND, FAILING, HOVERED_CELL, NextStage, STATIC_RAIL, STYLE, SUCCESS,
+    USER_FIX_MARKER, new_layout,
 };
 use juquad::draw::to_rect;
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
-use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::Style;
-use macroquad::color::WHITE;
+use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
-    Color, Image, Rect, Vec2, clear_background,
-    next_frame, screen_height, screen_width, vec2,
+    Color, Rect, Vec2, clear_background, next_frame, screen_height, screen_width, vec2,
 };
 
 pub const MAIN_MENU_CAMPAIGN_STYLE: Style = get_main_menu_style(SUCCESS);
@@ -41,10 +41,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
     let mut previous_time = now();
 
     let mut options = Options::new();
-
-    let mut campaign_image = Image::gen_image_color(1, 1, BACKGROUND);
-    let mut sample = 0.5_f64;
-
+    let mut campaign = Campaign::new();
     let mut exit_elapsed = 0.0;
     loop {
         let current_time = now();
@@ -63,7 +60,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
 
         if screen != previous_screen {
             Options::update_layout(options_rect, &theme, &mut options);
-            campaign_image = Image::gen_image_color((campaign_rect.w) as u16, 1, WHITE);
+            Campaign::update_layout(campaign_rect, &mut campaign);
         }
         previous_screen = screen;
 
@@ -78,17 +75,11 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         Options::render(interaction, &theme, &options);
 
         ////////////////// campaign
-        let interaction = campaign::interact_campaign(
-            campaign_rect,
-            &input,
-            theme,
-            &mut sample,
-            &mut campaign_image,
-        );
+        let interaction = Campaign::interact(&input, theme, &mut campaign);
         if interaction.is_clicked() {
             return Ok(NextStage::LevelSelector);
         }
-        campaign::render_campaign(interaction, &campaign_image, campaign_rect, &theme);
+        Campaign::render(interaction, &theme, &campaign);
 
         ////////////////////// exit
         let interaction = exit::interact(delta_time, exit_rect, &input, theme, &mut exit_elapsed);

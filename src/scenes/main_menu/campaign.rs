@@ -1,17 +1,57 @@
-use crate::TRANSPARENT;
+use crate::scenes::main_menu::campaign;
 use crate::scenes::main_menu::main_menu::MAIN_MENU_CAMPAIGN_STYLE;
 use crate::scenes::play::new_text_pad;
 use crate::theme::{Theme, render_text};
+use crate::{BACKGROUND, TRANSPARENT};
 use juquad::draw::{draw_rect, draw_rect_lines};
 use juquad::input::input_trait::InputTrait;
 use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::anchor::{Anchor, Horizontal};
-use juquad::widgets::{Interaction, StateStyle, Widget, interact};
+use juquad::widgets::{Interaction, StateStyle, Widget};
 use macroquad::color::WHITE;
 use macroquad::math::{Rect, Vec2, vec2};
 use macroquad::prelude::{DrawTextureParams, Image, Texture2D, draw_texture_ex};
 
-pub fn interact_campaign(
+pub struct Campaign {
+    rect: Rect,
+    image: Image,
+    sample: f64,
+}
+
+impl Campaign {
+    pub fn new() -> Self {
+        let rect = Rect::default();
+        let image = Image::gen_image_color(1, 1, BACKGROUND);
+        let sample = 0.5_f64;
+        Self {
+            rect,
+            image,
+            sample,
+        }
+    }
+    pub fn update_layout(campaign_rect: Rect, campaign: &mut Campaign) {
+        campaign.rect = campaign_rect;
+        campaign.image = Image::gen_image_color(campaign_rect.w as u16, 1, WHITE);
+    }
+    pub fn interact(
+        input: &Box<dyn InputTrait>,
+        theme: &Theme,
+        campaign: &mut Campaign,
+    ) -> Interaction {
+        campaign::interact(
+            campaign.rect,
+            &input,
+            theme,
+            &mut campaign.sample,
+            &mut campaign.image,
+        )
+    }
+    pub fn render(interaction: Interaction, theme: &Theme, campaign: &Campaign) {
+        render(interaction, &campaign.image, campaign.rect, theme)
+    }
+}
+
+fn interact(
     campaign_rect: Rect,
     input: &Box<dyn InputTrait>,
     theme: &Theme,
@@ -19,7 +59,7 @@ pub fn interact_campaign(
     campaign_image: &mut Image,
 ) -> Interaction {
     let phi = (1.0 + 5.0_f64.sqrt()) * 0.5;
-    let interaction = interact(campaign_rect, &input);
+    let interaction = juquad::widgets::interact(campaign_rect, &input);
     if interaction.is_hovered() && theme.preferences.texture_animations {
         let pixels = campaign_image.get_image_data_mut();
         for pixel in pixels {
@@ -35,12 +75,7 @@ pub fn interact_campaign(
     interaction
 }
 
-pub fn render_campaign(
-    interaction: Interaction,
-    campaign_image: &Image,
-    campaign_rect: Rect,
-    theme: &Theme,
-) {
+fn render(interaction: Interaction, campaign_image: &Image, campaign_rect: Rect, theme: &Theme) {
     let state_style = MAIN_MENU_CAMPAIGN_STYLE.choose(interaction);
     if theme.preferences.texture_animations {
         draw_texture_ex(

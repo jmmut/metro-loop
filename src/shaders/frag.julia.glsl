@@ -9,6 +9,7 @@ uniform vec2 position;
 uniform float aspect_ratio;
 
 const int max_iterations = 200;
+const float divergence = 1.0; // for low max iterations and no gamma correction, a 1.5 looks more dramatic
 
 /// complex product (imaginary numbers): (a+bi)*(c+di) = a*c - b*d + (a*d + b*c)*i
 vec2 complex_product(vec2 v1, vec2 v2) {
@@ -19,16 +20,18 @@ vec2 complex_product(vec2 v1, vec2 v2) {
 /// if it returned a float [0, 1] the colors would stretch, making more difficult to discern borders
 int iterate(vec2 z, vec2 c) {
     float radius = 30.0;
+    float radius_sq = radius * radius;
     for (int n=0; n<max_iterations; n++)
     {
         // z = complex_product(complex_product(z, z),z) + c;
         z = complex_product(z, z) + c;
         // z = complex_product(z, z) + c;
-        if(sqrt(z.x*z.x + z.y*z.y) > radius)
+        if (dot(z, z) > radius_sq) {
             return n;
+        }
     }
 
-    return max_iterations;
+    return int(float(max_iterations) * divergence);
 }
 
 int mandelbrot_float_precision(vec2 uv) {
@@ -66,7 +69,9 @@ vec3 penta(vec2 uv) {
 void main() {
     // int diverges = mandelbrot_float_precision(uv);
     int diverges = julia_float_precision(uv);
-    float color = float(diverges) / float(max_iterations);
+    float color = float(diverges) / (float(max_iterations) * divergence);
+//    color = uv.y;
+    color = pow(color, 2.0); // gamma correction
     vec3 res = vec3(color, color, color);
     // vec3 res = penta(uv);
     gl_FragColor = vec4(res, 1.0);

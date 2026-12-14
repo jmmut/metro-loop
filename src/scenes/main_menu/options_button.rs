@@ -77,12 +77,14 @@ impl Options {
     }
 
     pub fn update_layout(options_rect: Rect, theme: &Theme, options: &mut Options) {
-        options.rect = options_rect;
-        options.julia_texture = if theme.preferences.texture_animations {
-            Some(reset_render_target(options_rect.size(), 1.0))
+        if theme.preferences.texture_animations {
+            if options.rect.size() != options_rect.size() {
+                options.julia_texture = Some(reset_render_target(options_rect.size(), 1.0))
+            }
         } else {
-            None
-        };
+            options.julia_texture = None;
+        }
+        options.rect = options_rect;
     }
 
     pub fn interact(

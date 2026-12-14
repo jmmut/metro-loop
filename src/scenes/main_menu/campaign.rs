@@ -30,8 +30,10 @@ impl Campaign {
         }
     }
     pub fn update_layout(campaign_rect: Rect, campaign: &mut Campaign) {
+        if campaign_rect.size() != campaign.rect.size() {
+            campaign.image = Image::gen_image_color(campaign_rect.w as u16, 1, WHITE);
+        }
         campaign.rect = campaign_rect;
-        campaign.image = Image::gen_image_color(campaign_rect.w as u16, 1, WHITE);
     }
     pub fn interact(
         input: &Box<dyn InputTrait>,

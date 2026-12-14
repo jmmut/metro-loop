@@ -1,23 +1,19 @@
-use crate::scenes::main_menu::exit;
 use crate::scenes::main_menu::options_button::{Options, pinpoint_animation_stage};
-use crate::scenes::play::new_text_pad;
-use crate::theme::{Theme, render_text};
+use crate::scenes::main_menu::{campaign, exit};
+use crate::theme::Theme;
 use crate::{
-    AnyError, BACKGROUND, FAILING, HOVERED_CELL, NextStage, STATIC_RAIL, STYLE, SUCCESS,
-    TRANSPARENT, USER_FIX_MARKER, new_layout,
+    AnyError, BACKGROUND, FAILING, HOVERED_CELL, NextStage, STATIC_RAIL, STYLE, SUCCESS, USER_FIX_MARKER, new_layout,
 };
-use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
+use juquad::draw::to_rect;
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
-use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
-use juquad::widgets::{Interaction, Widget};
-use juquad::widgets::{StateStyle, Style, interact};
+use juquad::widgets::Style;
 use macroquad::color::WHITE;
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
-    Color, DrawTextureParams, Image, Rect, Texture2D, Vec2, clear_background, draw_texture_ex,
+    Color, Image, Rect, Vec2, clear_background,
     next_frame, screen_height, screen_width, vec2,
 };
 
@@ -82,7 +78,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         Options::render(interaction, &theme, &options);
 
         ////////////////// campaign
-        let interaction = interact_campaign(
+        let interaction = campaign::interact_campaign(
             campaign_rect,
             &input,
             theme,
@@ -92,7 +88,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         if interaction.is_clicked() {
             return Ok(NextStage::LevelSelector);
         }
-        render_campaign(interaction, &campaign_image, campaign_rect, &theme);
+        campaign::render_campaign(interaction, &campaign_image, campaign_rect, &theme);
 
         ////////////////////// exit
         let interaction = exit::interact(delta_time, exit_rect, &input, theme, &mut exit_elapsed);
@@ -115,84 +111,6 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         }
         previous_time = current_time;
         next_frame().await;
-    }
-}
-
-fn interact_campaign(
-    campaign_rect: Rect,
-    input: &Box<dyn InputTrait>,
-    theme: &Theme,
-    sample: &mut f64,
-    campaign_image: &mut Image,
-) -> Interaction {
-    let phi = (1.0 + 5.0_f64.sqrt()) * 0.5;
-    let interaction = interact(campaign_rect, &input);
-    if interaction.is_hovered() && theme.preferences.texture_animations {
-        let pixels = campaign_image.get_image_data_mut();
-        for pixel in pixels {
-            pixel[0] = pixel[0].max(1) - 1;
-            pixel[1] = pixel[1].max(1) - 1;
-            pixel[2] = pixel[2].max(1) - 1;
-        }
-        let pixel_x =
-            (campaign_image.width as f32 * *sample as f32) as u32 % campaign_image.width as u32;
-        campaign_image.set_pixel(pixel_x, 0, WHITE);
-        *sample = (*sample + phi).fract();
-    }
-    interaction
-}
-
-fn render_campaign(
-    interaction: Interaction,
-    campaign_image: &Image,
-    campaign_rect: Rect,
-    theme: &Theme,
-) {
-    let state_style = MAIN_MENU_CAMPAIGN_STYLE.choose(interaction);
-    if theme.preferences.texture_animations {
-        draw_texture_ex(
-            &Texture2D::from_image(&campaign_image),
-            campaign_rect.x,
-            campaign_rect.y,
-            state_style.bg_color,
-            DrawTextureParams {
-                dest_size: Some(campaign_rect.size()),
-                ..DrawTextureParams::default()
-            },
-        );
-    } else {
-        draw_rect(campaign_rect, state_style.bg_color);
-    }
-    draw_rect_lines(campaign_rect, 2.0, state_style.border_color);
-    let button_margin_v = Vec2::splat(theme.menu_button_margin());
-    let anchor = Anchor::from_top(campaign_rect, Horizontal::Left, button_margin_v);
-    let pad = vec2(0.0, 0.5);
-    let mut campaign_text = new_text_pad(
-        "CAMPAIGN",
-        anchor,
-        2.0 * theme.font_size(),
-        Some(&theme.resources.title_font),
-        pad,
-        mq_measure_text,
-    );
-    let text_height_repetition = campaign_text.rect().h - theme.font_size() * 0.75;
-    let times =
-        ((campaign_rect.h - theme.menu_button_margin()) / text_height_repetition).floor() as i32;
-    let mut color = state_style.text_color;
-    for i in 0..times {
-        render_text(
-            &campaign_text,
-            &StateStyle {
-                bg_color: TRANSPARENT,
-                text_color: color,
-                border_color: TRANSPARENT,
-            },
-        );
-        if i == 0 {
-            color.a = 0.5;
-        }
-        color.a *= 0.7;
-        campaign_text.rect.y += text_height_repetition;
     }
 }
 

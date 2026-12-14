@@ -8,7 +8,6 @@ use juquad::draw::{draw_rect, draw_rect_lines};
 use juquad::input::input_trait::InputTrait;
 use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
-use juquad::widgets::text::TextRect;
 use juquad::widgets::{Interaction, StateStyle, Widget};
 use macroquad::color::Color;
 use macroquad::math::{Rect, Vec2, vec2};

@@ -20,6 +20,7 @@ pub mod scenes {
         pub mod exit;
         pub mod main_menu;
         pub mod options_button;
+        pub mod campaign;
     }
     pub use main_menu::main_menu::main_menu;
     pub mod options;

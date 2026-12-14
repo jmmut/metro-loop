@@ -49,14 +49,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
         let screen = vec2(screen_width(), screen_height());
         theme.layout = new_layout(screen.x, screen.y);
 
-        let panel_size = Vec2::splat(screen.x.min(screen.y)) - 2.0 * theme.menu_button_margin();
-        let panel_pos = vec2(
-            screen.x * 0.5 - panel_size.x * 0.5,
-            theme.menu_button_margin(),
-        );
-        let panel = to_rect(panel_pos, panel_size);
-
-        let (options_rect, campaign_rect, exit_rect) = compute_layout(panel, theme);
+        let (options_rect, campaign_rect, exit_rect) = compute_layout(screen, theme);
 
         if screen != previous_screen {
             Options::update_layout(options_rect, &theme, &mut options);
@@ -105,7 +98,14 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
     }
 }
 
-fn compute_layout(panel: Rect, theme: &Theme) -> (Rect, Rect, Rect) {
+fn compute_layout(screen: Vec2, theme: &Theme) -> (Rect, Rect, Rect) {
+    let panel_size = Vec2::splat(screen.x.min(screen.y)) - 2.0 * theme.menu_button_margin();
+    let panel_pos = vec2(
+        screen.x * 0.5 - panel_size.x * 0.5,
+        theme.menu_button_margin(),
+    );
+    let panel = to_rect(panel_pos, panel_size);
+
     let button_margin = theme.menu_button_margin();
     let options_anchor = Anchor::from_right(panel, Vertical::Center, Vec2::default());
     let options_rect = options_anchor.get_rect(panel.size() * vec2(0.3, 1.0));

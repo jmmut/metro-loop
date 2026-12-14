@@ -57,7 +57,11 @@ pub struct Options {
     pub animation: Vec2,
     pub animation_duration: f64,
 }
-
+impl Default for Options {
+    fn default() -> Self {
+        Options::new()
+    }
+}
 impl Options {
     pub fn new() -> Self {
         let rect = Rect::default();

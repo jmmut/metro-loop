@@ -96,7 +96,7 @@ pub async fn level_selector(
         }
         let anchor = Anchor::from_bottom(panel, Horizontal::Center, button_margin_v);
         if is_key_pressed(KeyCode::Escape) || new_imm_button("MENU", anchor, theme).1.is_clicked() {
-            return Ok(NextStage::MainMenu);
+            return Ok(NextStage::new_main_menu()); // TODO
         }
 
         next_frame().await;

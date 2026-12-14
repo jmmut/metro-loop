@@ -45,12 +45,12 @@ pub enum Transition {
                                 // TODO from and to campaign
 }
 
-pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
+pub async fn main_menu(options: Option<Options>, theme: &mut Theme) -> Result<NextStage, AnyError> {
     let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
     // let mut previous_screen = Vec2::default();
     let mut previous_time = now();
 
-    let mut options = Options::new();
+    let mut options = options.unwrap_or_default();
     let mut campaign = Campaign::new();
     let mut exit_elapsed = 0.0;
 
@@ -63,7 +63,9 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
 
         update_transition(delta_time, &mut transition);
         if let Transition::Options = transition {
-            return Ok(NextStage::Options);
+            return Ok(NextStage::Options {
+                options: Some(options),
+            });
         }
         let (options_rect, campaign_rect, exit_rect) = compute_layout(screen, &transition, theme);
 
@@ -112,7 +114,7 @@ pub async fn main_menu(theme: &mut Theme) -> Result<NextStage, AnyError> {
             );
         }
         if is_key_pressed(KeyCode::R) {
-            return Ok(NextStage::MainMenu);
+            return Ok(NextStage::new_main_menu());
         }
         previous_time = current_time;
         next_frame().await;
@@ -191,7 +193,7 @@ fn compute_main_menu_layout(screen: Vec2, theme: &Theme) -> (Rect, Rect, Rect) {
     ));
     (options_rect, campaign_rect, exit_rect)
 }
-fn compute_options_layout(screen: Vec2, theme: &Theme) -> Rect {
+pub fn compute_options_layout(screen: Vec2, theme: &Theme) -> Rect {
     let button_margin = theme.menu_button_margin();
     let panel_size = Vec2::splat(screen.x.min(screen.y)) - 2.0 * button_margin;
 

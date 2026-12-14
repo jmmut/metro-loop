@@ -1,5 +1,7 @@
 use crate::render::{draw_line_thickness, render_cross_style, render_tick_style};
 use crate::scenes::help::virtual_rect;
+use crate::scenes::main_menu::main_menu::compute_options_layout;
+use crate::scenes::main_menu::options_button::Options;
 use crate::slider::Slider;
 use crate::theme::{
     Theme, labels_from_theme, new_button, new_text_group_generic, render_button, render_text,
@@ -15,6 +17,7 @@ use juquad::widgets::text::TextRect;
 use juquad::widgets::{Interaction, StateStyle, Widget, interact};
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::math::Rect;
+use macroquad::miniquad::date::now;
 use macroquad::prelude::{Vec2, clear_background, next_frame, screen_height, screen_width, vec2};
 use std::ops::{Add, Sub};
 
@@ -22,14 +25,20 @@ const PLUS_MINUS_THICKNESS: f32 = 0.6;
 const PLUS_MINUS_PAD: f32 = 0.3;
 const PLUS_MINUS_PAD_END: f32 = 1.0 - PLUS_MINUS_PAD;
 
-pub async fn options(theme: &mut Theme) -> Result<NextStage, AnyError> {
+pub async fn options(options: Option<Options>, theme: &mut Theme) -> Result<NextStage, AnyError> {
+    let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
     let mut screen = vec2(screen_width(), screen_height());
     let mut volume = change_volume(theme, vec2(0.0, 0.0));
+    let mut options = options.unwrap_or_default();
+    let mut previous_time = now();
     loop {
+        let current_time = now();
+        let delta_time = current_time - previous_time;
         let new_screen = vec2(screen_width(), screen_height());
         if new_screen != screen {
             screen = new_screen;
             theme.layout = new_layout(screen.x, screen.y);
+            Options::update_layout(compute_options_layout(screen, theme), theme, &mut options);
             volume = change_volume(theme, vec2(0.0, 0.0));
         }
         let panel = Rect::new(
@@ -83,10 +92,18 @@ pub async fn options(theme: &mut Theme) -> Result<NextStage, AnyError> {
         let anchor_point = vec2(panel.center().x, panel.bottom() - theme.button_margin());
 
         let mut back = new_button("MENU", Anchor::bottom_center_v(anchor_point), theme);
-        if is_key_pressed(KeyCode::Escape) || back.interact().is_clicked() {
-            return Ok(NextStage::MainMenu);
+        let interaction = Options::interact(delta_time, &input, theme, &mut options);
+        if interaction.is_clicked()
+            || is_key_pressed(KeyCode::Escape)
+            || back.interact().is_clicked()
+        {
+            return Ok(NextStage::MainMenu {
+                options: Some(options),
+            });
         }
+        Options::render(interaction, theme, &options);
         render_button(&back);
+        previous_time = current_time;
         next_frame().await
     }
 }

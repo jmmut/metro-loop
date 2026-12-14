@@ -39,6 +39,7 @@ pub mod scenes {
 
 use crate::logic::constraints::{Constraints, RailCoord};
 use crate::logic::grid::{Grid, get};
+use crate::scenes::main_menu::options_button::Options;
 use crate::theme::Layout;
 use juquad::widgets::anchor::Vertical;
 use juquad::widgets::{StateStyle, Style};
@@ -199,12 +200,17 @@ pub fn new_layout(screen_width: f32, screen_height: f32) -> Layout {
 }
 
 pub enum NextStage {
-    MainMenu,
+    MainMenu { options: Option<Options> },
     LevelSelector,
     Play,
     Help,
-    Options,
+    Options { options: Option<Options> },
     Quit,
+}
+impl NextStage {
+    pub fn new_main_menu() -> Self {
+        Self::MainMenu { options: None }
+    }
 }
 
 pub const fn color_average(color_1: Color, color_2: Color) -> Color {

@@ -9,6 +9,8 @@ use crate::{
     RAIL, TEXT_STYLE, UNREACHABLE_RAIL, new_layout,
 };
 use juquad::draw::draw_rect;
+use juquad::input::input_macroquad::InputMacroquad;
+use juquad::input::input_trait::InputTrait;
 use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
 use juquad::widgets::text::TextRect;
@@ -19,12 +21,18 @@ use macroquad::math::{IVec2, Rect, Vec2};
 use macroquad::prelude::{
     clear_background, draw_rectangle, next_frame, screen_height, screen_width, vec2,
 };
+use crate::scenes::main_menu::campaign::Campaign;
+use crate::scenes::main_menu::main_menu::{compute_campaign_layout, Transition};
+use crate::scenes::main_menu::options_button::Options;
 
 pub async fn level_selector(
+    campaign: Option<Campaign>,
     theme: &mut Theme,
     game_track: &mut GameTrack,
 ) -> Result<NextStage, AnyError> {
+    let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
     let mut screen = vec2(screen_width(), screen_height());
+    let mut campaign = campaign.unwrap_or_default();
     let button_margin_v = Vec2::splat(theme.button_margin());
     let longest_section = theme
         .resources
@@ -44,6 +52,7 @@ pub async fn level_selector(
             screen = new_screen;
             theme.layout =
                 new_layout(screen.x, screen.y).resize_grid(grid_sections, longest_section);
+            Campaign::update_layout(compute_campaign_layout(screen, theme), &mut campaign);
         }
 
         let mouse_pos = Vec2::from(mouse_position());
@@ -94,9 +103,12 @@ pub async fn level_selector(
                 new_rendered_tooltip_at(text, icon_rect, mouse_pos, theme);
             }
         }
-        let anchor = Anchor::from_bottom(panel, Horizontal::Center, button_margin_v);
-        if is_key_pressed(KeyCode::Escape) || new_imm_button("MENU", anchor, theme).1.is_clicked() {
-            return Ok(NextStage::new_main_menu()); // TODO
+        // let anchor = Anchor::from_bottom(panel, Horizontal::Center, button_margin_v);
+        let interaction = Campaign::interact(&input, theme, &mut campaign);
+        Campaign::render(interaction, theme, &campaign);
+        if is_key_pressed(KeyCode::Escape) || interaction.is_clicked()
+            /*|| new_imm_button("MENU", anchor, theme).1.is_clicked()*/ {
+            return Ok(NextStage::MainMenu {options: None, campaign: Some(campaign), transition: Some(Transition::FromCampaignToMainMenu(0.0))}); // TODO
         }
 
         next_frame().await;

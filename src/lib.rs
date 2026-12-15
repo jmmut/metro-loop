@@ -204,6 +204,7 @@ pub fn new_layout(screen_width: f32, screen_height: f32) -> Layout {
 pub enum NextStage {
     MainMenu {
         options: Option<Options>,
+        campaign: Option<Campaign>,
         transition: Option<Transition>,
     },
     LevelSelector {
@@ -220,6 +221,7 @@ impl NextStage {
     pub fn new_main_menu() -> Self {
         Self::MainMenu {
             options: None,
+            campaign: None,
             transition: None,
         }
     }

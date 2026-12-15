@@ -116,7 +116,7 @@ impl Options {
         options: &mut Options,
     ) -> Interaction {
         let interaction = interact(options.rect, input);
-        options.animate = interaction.is_hovered_or_clicked();
+        options.animate = interaction.is_hovered() || interaction.is_down();
         if let Some(texture) = &mut options.julia_texture {
             update_animation_state(
                 options.animate,
@@ -163,7 +163,7 @@ impl Options {
                 },
             );
         };
-        if interaction.is_hovered() && julia_texture.is_some() {
+        if (interaction.is_hovered() || interaction.is_down()) && julia_texture.is_some() {
             let shader = &theme.resources.shaders.outline;
             gl_use_material(shader);
             shader.set_uniform(OUTLINE_COLOR_NAME, state_style.border_color);

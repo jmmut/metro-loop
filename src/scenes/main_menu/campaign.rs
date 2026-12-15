@@ -17,7 +17,11 @@ pub struct Campaign {
     image: Image,
     sample: f64,
 }
-
+impl Default for Campaign {
+    fn default() -> Self {
+        Campaign::new()
+    }
+}
 impl Campaign {
     pub fn new() -> Self {
         let rect = Rect::default();
@@ -62,7 +66,7 @@ fn interact(
 ) -> Interaction {
     let phi = (1.0 + 5.0_f64.sqrt()) * 0.5;
     let interaction = juquad::widgets::interact(campaign_rect, &input);
-    if interaction.is_hovered() && theme.preferences.texture_animations {
+    if (interaction.is_hovered() || interaction.is_down()) && theme.preferences.texture_animations {
         let pixels = campaign_image.get_image_data_mut();
         for pixel in pixels {
             pixel[0] = pixel[0].max(1) - 1;

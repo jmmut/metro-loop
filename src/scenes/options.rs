@@ -99,6 +99,7 @@ pub async fn options(options: Option<Options>, theme: &mut Theme) -> Result<Next
         {
             return Ok(NextStage::MainMenu {
                 options: Some(options),
+                campaign: None,
                 transition: Some(Transition::FromOptionsToMainMenu(0.0)),
             });
         }

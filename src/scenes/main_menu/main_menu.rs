@@ -9,10 +9,10 @@ use crate::{
 use juquad::draw::to_rect;
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
-use juquad::interpolation::{Interpolation, smooth};
-use juquad::widgets::Style;
+use juquad::interpolation::{smooth, smoother, Interpolation};
+use juquad::widgets::{Interaction, Style};
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
-use macroquad::input::{KeyCode, is_key_pressed};
+use macroquad::input::{is_key_pressed, KeyCode, MouseButton};
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
     Color, Rect, Vec2, clear_background, next_frame, screen_height, screen_width, vec2,
@@ -21,7 +21,7 @@ use macroquad::prelude::{
 pub const MAIN_MENU_CAMPAIGN_STYLE: Style = get_main_menu_style(SUCCESS);
 pub const MAIN_MENU_OPTIONS_STYLE: Style = get_main_menu_style(USER_FIX_MARKER);
 pub const MAIN_MENU_EXIT_STYLE: Style = get_main_menu_style(FAILING);
-const ANIMATION_DURATION: f32 = 3.0;
+const ANIMATION_DURATION: f32 = 0.7;
 
 const fn get_main_menu_style(color: Color) -> Style {
     let mut style = STYLE;
@@ -45,11 +45,12 @@ pub enum Transition {
     Campaign,
     FromMainMenuToCampaign(f32), // from 0 to 1
     FromCampaignToMainMenu(f32), // from 0 to 1
-                                 // Queue,
+    // Queue(Vec<Transition>), // TODO would this be good? if a user can queue a lot is that perceived as a bug?
 }
 
 pub async fn main_menu(
     options: Option<Options>,
+    campaign: Option<Campaign>,
     transition: Option<Transition>,
     theme: &mut Theme,
 ) -> Result<NextStage, AnyError> {
@@ -58,7 +59,7 @@ pub async fn main_menu(
     let mut previous_time = now();
 
     let mut options = options.unwrap_or_default();
-    let mut campaign = Campaign::new();
+    let mut campaign = campaign.unwrap_or_default();
     let mut exit_elapsed = 0.0;
 
     let mut transition = transition.unwrap_or(Transition::MainMenu);
@@ -184,12 +185,13 @@ fn update_transition(delta_time: f64, transition: &mut Transition) {
 fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect, Rect, Rect) {
     let (mm_options_rect, mm_campaign_rect, mm_exit_rect) = compute_main_menu_layout(screen, theme);
     let o_options_rect = compute_options_layout(screen, theme);
-    let c_campaign_rect = compute_campaign_layout(screen, mm_options_rect.size(), theme);
+    let c_campaign_rect = compute_campaign_layout_reuse(screen, mm_options_rect.size(), theme);
+    let smooth_func = smoother;
     match transition {
         Transition::MainMenu => (mm_options_rect, mm_campaign_rect, mm_exit_rect),
         Transition::FromMainMenuToOptions(t) => {
             let diff = o_options_rect.point() - mm_options_rect.point();
-            let interp = Interpolation::new(vec2(0.0, 0.0), diff).at(smooth(*t));
+            let interp = Interpolation::new(vec2(0.0, 0.0), diff).at(smooth_func(*t));
             (
                 mm_options_rect.offset(interp),
                 mm_campaign_rect.offset(interp),
@@ -198,7 +200,7 @@ fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect
         }
         Transition::FromOptionsToMainMenu(t) => {
             let diff = o_options_rect.point() - mm_options_rect.point();
-            let interp = Interpolation::new(diff, vec2(0.0, 0.0)).at(smooth(*t));
+            let interp = Interpolation::new(diff, vec2(0.0, 0.0)).at(smooth_func(*t));
             (
                 mm_options_rect.offset(interp),
                 mm_campaign_rect.offset(interp),
@@ -213,7 +215,7 @@ fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect
         }
         Transition::FromMainMenuToCampaign(t) => {
             let diff = c_campaign_rect.point() - mm_campaign_rect.point();
-            let interp = Interpolation::new(vec2(0.0, 0.0), diff).at(smooth(*t));
+            let interp = Interpolation::new(vec2(0.0, 0.0), diff).at(smooth_func(*t));
             (
                 mm_options_rect.offset(interp),
                 mm_campaign_rect.offset(interp),
@@ -222,7 +224,7 @@ fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect
         }
         Transition::FromCampaignToMainMenu(t) => {
             let diff = c_campaign_rect.point() - mm_campaign_rect.point();
-            let interp = Interpolation::new(diff, vec2(0.0, 0.0)).at(smooth(*t));
+            let interp = Interpolation::new(diff, vec2(0.0, 0.0)).at(smooth_func(*t));
             (
                 mm_options_rect.offset(interp),
                 mm_campaign_rect.offset(interp),
@@ -233,6 +235,7 @@ fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect
 }
 
 const OPTIONS_SIZE_COEF: Vec2 = vec2(0.3, 1.0);
+const CAMPAIGN_SIZE_COEF: Vec2 = vec2(1.0, 0.8);
 
 fn compute_main_menu_layout(screen: Vec2, theme: &Theme) -> (Rect, Rect, Rect) {
     let button_margin = theme.menu_button_margin();
@@ -247,8 +250,8 @@ fn compute_main_menu_layout(screen: Vec2, theme: &Theme) -> (Rect, Rect, Rect) {
     let campaign_anchor = Anchor::from_top(panel, Horizontal::Left, Vec2::default());
     let campaign_size = vec2(
         panel.size().x - options_rect.w - button_margin,
-        panel.size().y * 0.8,
-    );
+        panel.size().y,
+    ) * CAMPAIGN_SIZE_COEF;
     let campaign_rect = round_rect(campaign_anchor.get_rect(campaign_size));
 
     let exit_anchor = Anchor::below(campaign_rect, Horizontal::Left, button_margin);
@@ -282,16 +285,22 @@ pub fn compute_options_layout(screen: Vec2, theme: &Theme) -> Rect {
     options_rect
 }
 
-pub fn compute_campaign_layout(screen: Vec2, options_size: Vec2, theme: &Theme) -> Rect {
+pub fn compute_campaign_layout(screen: Vec2, theme: &Theme) -> Rect {
+    let o_options_rect = compute_options_layout(screen, theme);
+    let c_campaign_rect = compute_campaign_layout_reuse(screen, o_options_rect.size(), theme);
+    c_campaign_rect
+}
+pub fn compute_campaign_layout_reuse(screen: Vec2, options_size: Vec2, theme: &Theme) -> Rect {
     let button_margin = theme.menu_button_margin();
     let panel_size = get_panel_size(screen, button_margin);
 
     let campaign_anchor = Anchor::bottom_right_v(screen - Vec2::splat(button_margin));
     let campaign_size = vec2(
         panel_size.x - options_size.x - button_margin,
-        panel_size.y * 0.8,
-    );
+        panel_size.y,
+    )* CAMPAIGN_SIZE_COEF;
     let campaign_rect = round_rect(campaign_anchor.get_rect(campaign_size));
 
     campaign_rect
 }
+

@@ -251,6 +251,6 @@ fn render_vert(rect: Rect, theme: &Theme, state_style: &StateStyle, size: Vec2) 
 fn render_from_to(rect: Rect, theme: &Theme, state_style: &StateStyle, from: Vec2, to: Vec2) {
     let from = rect.point() + from;
     let to = rect.point() + to;
-    let thickness = theme.cell_pad() * PLUS_MINUS_THICKNESS;
+    let thickness = theme.small_margin() * PLUS_MINUS_THICKNESS;
     draw_line_thickness(from, to, thickness, state_style.text_color);
 }

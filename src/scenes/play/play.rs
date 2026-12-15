@@ -412,7 +412,7 @@ fn render_title(theme: &Theme, state: &State) {
         right_corner,
         right_corner - vec2(0.0, rect.h),
         right_corner_end,
-        STATIC_RAIL,
+        NEGATIVE_TEXT_STYLE.bg_color,
     );
 
     // subtitle

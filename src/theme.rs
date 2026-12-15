@@ -122,6 +122,9 @@ impl Theme {
     pub fn cell_pad(&self) -> f32 {
         self.layout.cell_pad
     }
+    pub fn ui_pad(&self) -> f32 {
+        self.layout.cell_pad
+    }
     pub fn rail_width(&self) -> f32 {
         self.layout.rail_width
     }
@@ -158,6 +161,9 @@ impl Theme {
     }
     pub fn button_margin(&self) -> f32 {
         self.grid_pad() * 0.5
+    }
+    pub fn small_margin(&self) -> f32 {
+        self.rail_width()
     }
     pub fn menu_button_margin(&self) -> f32 {
         self.cell_pad()

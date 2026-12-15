@@ -1048,15 +1048,15 @@ pub fn render_tick_style(rect: Rect, theme: &Theme, state_style: &StateStyle) ->
         mid.y,
         mid.x,
         end.y,
-        theme.cell_pad(),
+        theme.small_margin(),
         state_style.text_color,
     );
     draw_line(
-        mid.x - theme.cell_pad() * 0.5,
+        mid.x - theme.small_margin() * 0.5,
         end.y,
         end.x,
         start.y,
-        theme.cell_pad(),
+        theme.small_margin(),
         state_style.text_color,
     );
     rect
@@ -1084,17 +1084,17 @@ pub fn render_cross_style(rect: Rect, theme: &Theme, state_style: &StateStyle) -
     draw_line(
         start.x,
         start.y,
-        end.x,
-        end.y,
-        theme.cell_pad(),
+        end.x+0.5,
+        end.y+0.5,
+        theme.small_margin(),
         state_style.text_color,
     );
     draw_line(
+        end.x+0.5,
+        start.y-0.5,
         start.x,
         end.y,
-        end.x,
-        start.y,
-        theme.cell_pad(),
+        theme.small_margin(),
         state_style.text_color,
     );
     rect

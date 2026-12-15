@@ -9,10 +9,10 @@ use crate::{
 use juquad::draw::to_rect;
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
-use juquad::interpolation::{smooth, smoother, Interpolation};
-use juquad::widgets::{Interaction, Style};
+use juquad::interpolation::{Interpolation, smoother};
+use juquad::widgets::Style;
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
-use macroquad::input::{is_key_pressed, KeyCode, MouseButton};
+use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
     Color, Rect, Vec2, clear_background, next_frame, screen_height, screen_width, vec2,
@@ -21,7 +21,7 @@ use macroquad::prelude::{
 pub const MAIN_MENU_CAMPAIGN_STYLE: Style = get_main_menu_style(SUCCESS);
 pub const MAIN_MENU_OPTIONS_STYLE: Style = get_main_menu_style(USER_FIX_MARKER);
 pub const MAIN_MENU_EXIT_STYLE: Style = get_main_menu_style(FAILING);
-const ANIMATION_DURATION: f32 = 0.7;
+const ANIMATION_DURATION: f32 = 0.3;
 
 const fn get_main_menu_style(color: Color) -> Style {
     let mut style = STYLE;
@@ -45,7 +45,7 @@ pub enum Transition {
     Campaign,
     FromMainMenuToCampaign(f32), // from 0 to 1
     FromCampaignToMainMenu(f32), // from 0 to 1
-    // Queue(Vec<Transition>), // TODO would this be good? if a user can queue a lot is that perceived as a bug?
+                                 // Queue(Vec<Transition>), // TODO would this be good? if a user can queue a lot is that perceived as a bug?
 }
 
 pub async fn main_menu(
@@ -90,7 +90,7 @@ pub async fn main_menu(
 
         ////////////////////// options
         let interaction = Options::interact(delta_time, &input, &theme, &mut options);
-        if interaction.is_clicked() {
+        if interaction.is_pressed() {
             transition = match transition {
                 Transition::MainMenu => Transition::FromMainMenuToOptions(0.0),
                 Transition::FromMainMenuToOptions(t) => Transition::FromOptionsToMainMenu(1.0 - t),
@@ -107,7 +107,7 @@ pub async fn main_menu(
 
         ////////////////// campaign
         let interaction = Campaign::interact(&input, theme, &mut campaign);
-        if interaction.is_clicked() {
+        if interaction.is_pressed() {
             transition = match transition {
                 Transition::MainMenu => Transition::FromMainMenuToCampaign(0.0),
                 Transition::FromMainMenuToCampaign(t) => {
@@ -295,12 +295,9 @@ pub fn compute_campaign_layout_reuse(screen: Vec2, options_size: Vec2, theme: &T
     let panel_size = get_panel_size(screen, button_margin);
 
     let campaign_anchor = Anchor::bottom_right_v(screen - Vec2::splat(button_margin));
-    let campaign_size = vec2(
-        panel_size.x - options_size.x - button_margin,
-        panel_size.y,
-    )* CAMPAIGN_SIZE_COEF;
+    let campaign_size =
+        vec2(panel_size.x - options_size.x - button_margin, panel_size.y) * CAMPAIGN_SIZE_COEF;
     let campaign_rect = round_rect(campaign_anchor.get_rect(campaign_size));
 
     campaign_rect
 }
-

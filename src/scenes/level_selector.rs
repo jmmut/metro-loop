@@ -1,6 +1,8 @@
 use crate::level_history::{GameTrack, Solved};
 use crate::logic::pixel_grid::{Coord, option_equals_cell};
 use crate::render::{Animation, RenderRail, cell_top_left, render_rail};
+use crate::scenes::main_menu::campaign::Campaign;
+use crate::scenes::main_menu::main_menu::{Transition, compute_campaign_layout};
 use crate::scenes::play::default_pixel_to_coord;
 use crate::scenes::play::panel::{get_tick_or_cross_rect, render_tick_or_cross};
 use crate::theme::{Theme, new_imm_button, new_text, render_text, render_tooltip};
@@ -21,9 +23,6 @@ use macroquad::math::{IVec2, Rect, Vec2};
 use macroquad::prelude::{
     clear_background, draw_rectangle, next_frame, screen_height, screen_width, vec2,
 };
-use crate::scenes::main_menu::campaign::Campaign;
-use crate::scenes::main_menu::main_menu::{compute_campaign_layout, Transition};
-use crate::scenes::main_menu::options_button::Options;
 
 pub async fn level_selector(
     campaign: Option<Campaign>,
@@ -106,9 +105,14 @@ pub async fn level_selector(
         // let anchor = Anchor::from_bottom(panel, Horizontal::Center, button_margin_v);
         let interaction = Campaign::interact(&input, theme, &mut campaign);
         Campaign::render(interaction, theme, &campaign);
-        if is_key_pressed(KeyCode::Escape) || interaction.is_clicked()
-            /*|| new_imm_button("MENU", anchor, theme).1.is_clicked()*/ {
-            return Ok(NextStage::MainMenu {options: None, campaign: Some(campaign), transition: Some(Transition::FromCampaignToMainMenu(0.0))}); // TODO
+        if is_key_pressed(KeyCode::Escape) || interaction.is_pressed()
+        /*|| new_imm_button("MENU", anchor, theme).1.is_clicked()*/
+        {
+            return Ok(NextStage::MainMenu {
+                options: None,
+                campaign: Some(campaign),
+                transition: Some(Transition::FromCampaignToMainMenu(0.0)),
+            }); // TODO
         }
 
         next_frame().await;

@@ -18,8 +18,14 @@ async fn main() -> Result<(), AnyError> {
     let mut next_stage = NextStage::new_main_menu();
     loop {
         next_stage = match next_stage {
-            NextStage::MainMenu { options } => scenes::main_menu(options, &mut theme).await?,
-            NextStage::LevelSelector => scenes::level_selector(&mut theme, &mut game_track).await?,
+            NextStage::MainMenu {
+                options,
+                campaign,
+                transition,
+            } => scenes::main_menu(options, campaign, transition, &mut theme).await?,
+            NextStage::LevelSelector { campaign } => {
+                scenes::level_selector(campaign, &mut theme, &mut game_track).await?
+            }
             NextStage::Play => scenes::play(&mut theme, &mut game_track).await?,
             NextStage::Help => scenes::help(&mut theme).await?,
             NextStage::Options { options } => scenes::options(options, &mut theme).await?,

@@ -37,7 +37,7 @@ impl Slider {
             if input.is_mouse_button_down(MouseButton::Left) {
                 (Interaction::Pressing, mouse_coef.x)
             } else if input.is_mouse_button_released(MouseButton::Left) {
-                (Interaction::Clicked, mouse_coef.x)
+                (Interaction::Released, mouse_coef.x)
             } else {
                 (Interaction::Hovered, current_coef)
             }

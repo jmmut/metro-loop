@@ -93,7 +93,7 @@ pub async fn options(options: Option<Options>, theme: &mut Theme) -> Result<Next
 
         let mut back = new_button("MENU", Anchor::bottom_center_v(anchor_point), theme);
         let interaction = Options::interact(delta_time, &input, theme, &mut options);
-        if interaction.is_clicked()
+        if interaction.is_pressed()
             || is_key_pressed(KeyCode::Escape)
             || back.interact().is_clicked()
         {

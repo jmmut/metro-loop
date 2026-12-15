@@ -1,6 +1,6 @@
 use crate::render::{draw_line_thickness, render_cross_style, render_tick_style};
 use crate::scenes::help::virtual_rect;
-use crate::scenes::main_menu::main_menu::compute_options_layout;
+use crate::scenes::main_menu::main_menu::{Transition, compute_options_layout};
 use crate::scenes::main_menu::options_button::Options;
 use crate::slider::Slider;
 use crate::theme::{
@@ -99,6 +99,7 @@ pub async fn options(options: Option<Options>, theme: &mut Theme) -> Result<Next
         {
             return Ok(NextStage::MainMenu {
                 options: Some(options),
+                transition: Some(Transition::FromOptionsToMainMenu(0.0)),
             });
         }
         Options::render(interaction, theme, &options);

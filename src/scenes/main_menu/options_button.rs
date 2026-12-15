@@ -1,8 +1,6 @@
 use crate::render::get_safe_sample_count;
 use crate::scenes::main_menu::main_menu::MAIN_MENU_OPTIONS_STYLE;
-use crate::shaders::{
-    ASPECT_NAME, OUTLINE_COLOR_NAME, POSITION_NAME,
-};
+use crate::shaders::{ASPECT_NAME, OUTLINE_COLOR_NAME, POSITION_NAME};
 use crate::theme::Theme;
 use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
 use juquad::input::input_trait::InputTrait;

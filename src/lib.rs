@@ -39,6 +39,7 @@ pub mod scenes {
 
 use crate::logic::constraints::{Constraints, RailCoord};
 use crate::logic::grid::{Grid, get};
+use crate::scenes::main_menu::main_menu::Transition;
 use crate::scenes::main_menu::options_button::Options;
 use crate::theme::Layout;
 use juquad::widgets::anchor::Vertical;
@@ -200,16 +201,24 @@ pub fn new_layout(screen_width: f32, screen_height: f32) -> Layout {
 }
 
 pub enum NextStage {
-    MainMenu { options: Option<Options> },
+    MainMenu {
+        options: Option<Options>,
+        transition: Option<Transition>,
+    },
     LevelSelector,
     Play,
     Help,
-    Options { options: Option<Options> },
+    Options {
+        options: Option<Options>,
+    },
     Quit,
 }
 impl NextStage {
     pub fn new_main_menu() -> Self {
-        Self::MainMenu { options: None }
+        Self::MainMenu {
+            options: None,
+            transition: None,
+        }
     }
 }
 

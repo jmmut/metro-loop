@@ -45,7 +45,11 @@ pub enum Transition {
                                 // TODO from and to campaign
 }
 
-pub async fn main_menu(options: Option<Options>, theme: &mut Theme) -> Result<NextStage, AnyError> {
+pub async fn main_menu(
+    options: Option<Options>,
+    transition: Option<Transition>,
+    theme: &mut Theme,
+) -> Result<NextStage, AnyError> {
     let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
     // let mut previous_screen = Vec2::default();
     let mut previous_time = now();
@@ -54,7 +58,7 @@ pub async fn main_menu(options: Option<Options>, theme: &mut Theme) -> Result<Ne
     let mut campaign = Campaign::new();
     let mut exit_elapsed = 0.0;
 
-    let mut transition = Transition::MainMenu;
+    let mut transition = transition.unwrap_or(Transition::MainMenu);
     loop {
         let current_time = now();
         let delta_time = current_time - previous_time;

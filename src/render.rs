@@ -872,7 +872,7 @@ pub fn draw_blockade(
     let forward_peak = direction * (length_scalar * 0.5 - theme.cell_pad() * 0.5);
     let forward_long = forward_peak - direction * trail;
     let forward = forward_long - direction * (length_scalar * 0.1);
-    let almost_forward = forward - forward.normalize();
+    let almost_forward = forward - forward.normalize() * theme.rail_gap();
     let leftward = to_left * half_width;
     // let leftward_gap = to_left * (theme.cell_pad() * 0.5);
     let leftward_gap = to_left * half_width;
@@ -911,7 +911,7 @@ pub fn draw_blockade(
             mid - forward + leftward_gap,
             mid - forward - leftward_gap,
         ],
-        BACKGROUND_2,
+        BACKGROUND,
     );
     draw_triangles(
         &[

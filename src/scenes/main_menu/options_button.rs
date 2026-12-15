@@ -1,8 +1,10 @@
+use crate::STYLE;
 use crate::render::get_safe_sample_count;
 use crate::scenes::main_menu::main_menu::MAIN_MENU_OPTIONS_STYLE;
 use crate::shaders::{
-    ASPECT_NAME, FILL_COLOR_NAME, POSITION_NAME, TEXTURE_POS_NAME, TEXTURE_SIZE_NAME,
+    ASPECT_NAME, OUTLINE_COLOR_NAME, POSITION_NAME, TEXTURE_POS_NAME, TEXTURE_SIZE_NAME, VALUE_NAME,
 };
+use crate::slider::Slider;
 use crate::theme::Theme;
 use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
 use juquad::input::input_trait::InputTrait;
@@ -137,9 +139,19 @@ impl Options {
     }
 
     pub fn render(interaction: Interaction, theme: &Theme, options: &Options) {
+        static mut VALUE: f32 = 0.6;
+        let slider_value = unsafe { VALUE };
+        let mut slider = Slider::new(0.0, 1.0, slider_value, Rect::new(0.0, 0.0, 200.0, 50.0));
+        let slider_value = slider.interact();
+        unsafe {
+            VALUE = slider_value;
+        }
+        slider.render(&STYLE);
+
         let options_rect = options.rect;
         let julia_texture = &options.julia_texture;
         let state_style = MAIN_MENU_OPTIONS_STYLE.choose(interaction);
+        // let state_style = if interaction.is_hovered() {MAIN_MENU_OPTIONS_STYLE.at_rest} else {MAIN_MENU_OPTIONS_STYLE.hovered};
         if let Some(texture) = &julia_texture {
             draw_texture(
                 &texture.texture,
@@ -151,32 +163,41 @@ impl Options {
             draw_rect(options_rect, state_style.bg_color);
         }
         draw_rect_lines(options_rect, 2.0, state_style.border_color);
-        let shader = &theme.resources.shaders.outline;
-        gl_use_material(shader);
-        let dimensions = mq_measure_text(
-            "SETTINGS",
-            Some(&theme.resources.title_font),
-            (theme.font_size() * 3.0) as u16,
-            1.0,
-        );
-        shader.set_uniform(TEXTURE_SIZE_NAME, vec2(dimensions.height, dimensions.width));
         let x = options_rect.center().x;
         let y = options_rect.y + theme.menu_button_margin();
-        shader.set_uniform(TEXTURE_POS_NAME, vec2(x, y));
-        shader.set_uniform(FILL_COLOR_NAME, state_style.text_color);
-        draw_text_ex(
-            "SETTINGS",
-            x,
-            y,
-            TextParams {
-                font: Some(&theme.resources.title_font),
-                font_size: (theme.font_size() * 3.0) as u16,
-                rotation: PI * 0.5,
-                color: state_style.border_color,
-                ..TextParams::default()
-            },
-        );
-        gl_use_default_material();
+
+        let draw_settings = || {
+            draw_text_ex(
+                "SETTINGS",
+                x,
+                y,
+                TextParams {
+                    font: Some(&theme.resources.title_font),
+                    font_size: (theme.font_size() * 3.0) as u16,
+                    rotation: PI * 0.5,
+                    color: state_style.text_color,
+                    ..TextParams::default()
+                },
+            );
+        };
+        if interaction.is_hovered() && julia_texture.is_some() {
+            let shader = &theme.resources.shaders.outline;
+            gl_use_material(shader);
+            // let dimensions = mq_measure_text(
+            //     "SETTINGS",
+            //     Some(&theme.resources.title_font),
+            //     (theme.font_size() * 3.0) as u16,
+            //     1.0,
+            // );
+            // shader.set_uniform(TEXTURE_SIZE_NAME, vec2(dimensions.height, dimensions.width));
+            // shader.set_uniform(TEXTURE_POS_NAME, vec2(x, y));
+            shader.set_uniform(OUTLINE_COLOR_NAME, state_style.border_color);
+            // shader.set_uniform(VALUE_NAME, slider_value);
+            draw_settings();
+            gl_use_default_material();
+        } else {
+            draw_settings();
+        }
     }
 }
 

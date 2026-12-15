@@ -1,6 +1,7 @@
 use crate::scenes::main_menu::campaign;
 use crate::scenes::main_menu::main_menu::MAIN_MENU_CAMPAIGN_STYLE;
 use crate::scenes::play::new_text_pad;
+use crate::shaders::{OUTLINE_COLOR_NAME, TEXTURE_POS_NAME, TEXTURE_SIZE_NAME};
 use crate::theme::{Theme, render_text};
 use crate::{BACKGROUND, TRANSPARENT};
 use juquad::draw::{draw_rect, draw_rect_lines};
@@ -12,7 +13,6 @@ use macroquad::color::WHITE;
 use macroquad::material::{gl_use_default_material, gl_use_material};
 use macroquad::math::{Rect, Vec2, vec2};
 use macroquad::prelude::{DrawTextureParams, Image, Texture2D, draw_texture_ex};
-use crate::shaders::{FILL_COLOR_NAME, TEXTURE_POS_NAME, TEXTURE_SIZE_NAME};
 
 pub struct Campaign {
     rect: Rect,
@@ -110,35 +110,20 @@ fn render(interaction: Interaction, campaign_image: &Image, campaign_rect: Rect,
     let text_height_repetition = campaign_text.rect().h - theme.font_size() * 0.75;
     let times =
         ((campaign_rect.h - theme.menu_button_margin()) / text_height_repetition).floor() as i32;
-    let mut color = state_style.text_color;
+    let mut text_color = state_style.text_color;
     for i in 0..times {
+        render_text(
+            &campaign_text,
+            &StateStyle {
+                bg_color: TRANSPARENT,
+                text_color,
+                border_color: TRANSPARENT,
+            },
+        );
         if i == 0 {
-            let shader = &theme.resources.shaders.outline;
-            gl_use_material(shader);
-            shader.set_uniform(FILL_COLOR_NAME, state_style.text_color);
-            render_text(
-                &campaign_text,
-                &StateStyle {
-                    bg_color: TRANSPARENT,
-                    text_color: state_style.border_color,
-                    border_color: TRANSPARENT,
-                },
-            );
-            gl_use_default_material();
-        } else {
-            render_text(
-                &campaign_text,
-                &StateStyle {
-                    bg_color: TRANSPARENT,
-                    text_color: color,
-                    border_color: TRANSPARENT,
-                },
-            );
+            text_color.a = 0.5;
         }
-        if i == 0 {
-            color.a = 0.5;
-        }
-        color.a *= 0.7;
+        text_color.a *= 0.7;
         campaign_text.rect.y += text_height_repetition;
     }
 }

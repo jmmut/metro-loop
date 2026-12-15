@@ -11,7 +11,7 @@ pub const POSITION_NAME: &str = "position";
 pub const ASPECT_NAME: &str = "aspect_ratio";
 pub const TEXTURE_SIZE_NAME: &str = "texture_size";
 pub const TEXTURE_POS_NAME: &str = "texture_pos";
-pub const FILL_COLOR_NAME: &str = "fill_color";
+pub const OUTLINE_COLOR_NAME: &str = "outline_color";
 
 const VERTEX: &'static str = include_str!("shaders/vertex.glsl");
 const VERT_POS: &'static str = include_str!("shaders/vert.pos.glsl");
@@ -81,9 +81,10 @@ pub fn init_outline_shader() -> AnyResult<Material> {
             ..Default::default()
         },
         uniforms: vec![
-            UniformDesc::new(TEXTURE_SIZE_NAME, UniformType::Float2),
-            UniformDesc::new(TEXTURE_POS_NAME, UniformType::Float2),
-            UniformDesc::new(FILL_COLOR_NAME, UniformType::Float4),
+            // UniformDesc::new(TEXTURE_SIZE_NAME, UniformType::Float2),
+            // UniformDesc::new(TEXTURE_POS_NAME, UniformType::Float2),
+            UniformDesc::new(OUTLINE_COLOR_NAME, UniformType::Float4),
+            // UniformDesc::new(VALUE_NAME, UniformType::Float1),
         ],
         textures: vec![],
     };

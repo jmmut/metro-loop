@@ -6,11 +6,10 @@ varying vec2 uv;
 varying vec3 pos;
 
 uniform sampler2D Texture;
-//uniform vec4 text_color;
-uniform vec4 fill_color;
+uniform vec4 outline_color;
 //uniform vec2 texture_size;
 //uniform vec2 texture_pos;
-
+//uniform float value;
 
 // apparently text is rendered only in the alpha channel, and both the letters and the background
 // are white. This was unnecessarily hard to reverse engineer!
@@ -166,21 +165,32 @@ void main() {
     
     
     
-    float close_neighbours = 8.0;
-    if (sampled.a == 1.0) {
-//        float inner_alpha = (corners + adjacent_4) / close_neighbours;
+//    float close_neighbours = 8.0;
+//    if (sampled.a == 1.0) {
+////        float inner_alpha = (corners + adjacent_4) / close_neighbours;
+////        gl_FragColor = mix(text_color, fill_color, inner_alpha);
+//        float inner_alpha = alpha_surrounding_weighted / neighbours_weighted;
 //        gl_FragColor = mix(text_color, fill_color, inner_alpha);
-        float inner_alpha = alpha_surrounding_weighted / neighbours_weighted;
-        gl_FragColor = mix(text_color, fill_color, inner_alpha);
+////        float inner_alpha = alpha_surrounding / neighbours;
+////        gl_FragColor = mix(text_color, fill_color, inner_alpha);
+//    } else {
 //        float inner_alpha = alpha_surrounding / neighbours;
-//        gl_FragColor = mix(text_color, fill_color, inner_alpha);
-    } else {
-        float inner_alpha = alpha_surrounding / neighbours;
-//        inner_alpha *= 1.2;
-        gl_FragColor = mix(vec4(0.0, 0.0, 0.0, 0.0), text_color, inner_alpha);
-//        gl_FragColor = vec4(0.0, 0.0, 0.0, 0.0);
-    }
+////        inner_alpha *= 1.2;
+//        gl_FragColor = mix(vec4(0.0, 0.0, 0.0, 0.0), text_color, inner_alpha);
+////        gl_FragColor = vec4(0.0, 0.0, 0.0, 0.0);
+//    }
     
+    float outer_alpha = alpha_surrounding / neighbours;
+    float cut = 0.6;
+//    float cut = value;
+    float multiplier = min(cut, 1.0 - cut);
+    float line = 1.0 - abs(outer_alpha - cut) * (1.0 / multiplier);
+    if (outer_alpha> cut) {
+        gl_FragColor =  mix(color, outline_color, line);
+    } else {
+        gl_FragColor = vec4(outline_color.rgb, line);
+    }
+
 //    } else if (sampled.a > 0.5) {
 //        gl_FragColor = mix(text_color, fill_color, (sampled.a - 0.5) * 2.0);
 //    } else {

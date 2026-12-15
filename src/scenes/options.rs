@@ -86,7 +86,7 @@ pub async fn options(options: Option<Options>, theme: &mut Theme) -> Result<Next
         change_font_ui(theme, &font_size_text);
         change_rows(theme, &rows_text);
         change_columns(theme, &columns_text);
-        change_bands(theme, &bands_text);
+        change_bands(theme, &mut options, screen, &bands_text);
         interact_volume(&mut volume, theme, volume_text);
 
         let anchor_point = vec2(panel.center().x, panel.bottom() - theme.button_margin());
@@ -140,12 +140,14 @@ fn change_columns(theme: &mut Theme, text_rect: &TextRect) {
     let new = new.clamp(3, 51);
     *theme.preferred_columns_mut() = new;
 }
-fn change_bands(theme: &mut Theme, text_rect: &TextRect) {
+fn change_bands(theme: &mut Theme, options: &mut Options, screen: Vec2, text_rect: &TextRect) {
     let current = theme.preferences.texture_animations;
     let anchor = Anchor::rightwards(text_rect.rect(), Vertical::Center, theme.cell_pad());
     let (rect_button, interaction) = next_icon_button(text_rect, virtual_rect(anchor));
     if interaction.is_clicked() {
         theme.preferences.texture_animations = !current;
+        *options = Options::new();
+        Options::update_layout(compute_options_layout(screen, theme), theme, options);
     }
     render_text(&text_rect, &TEXT_STYLE);
     let state_style = STYLE.choose(interaction);

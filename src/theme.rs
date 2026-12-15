@@ -373,7 +373,7 @@ pub fn new_text_group_generic(anchor: Anchor, theme: &Theme, labels: LabelGroup)
     }
 }
 pub fn render_text(text_rect: &TextRect, style: &StateStyle) {
-    // draw_rect(text_rect.rect(), style.bg_color);
+    draw_rect(text_rect.rect(), style.bg_color);
     text_rect.render_default(style)
 }
 pub fn render_tooltip(text_rect: &TextRect, style: &StateStyle) {

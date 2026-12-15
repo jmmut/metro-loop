@@ -192,7 +192,7 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
         }
 
         if panel.main_menu.interaction().is_clicked() || is_key_pressed(KeyCode::Escape) {
-            return Ok(NextStage::LevelSelector);
+            return Ok(NextStage::LevelSelector { campaign: None });
         }
         if panel.help.interaction().is_clicked() {
             return Ok(NextStage::Help);

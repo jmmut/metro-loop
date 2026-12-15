@@ -39,6 +39,7 @@ pub mod scenes {
 
 use crate::logic::constraints::{Constraints, RailCoord};
 use crate::logic::grid::{Grid, get};
+use crate::scenes::main_menu::campaign::Campaign;
 use crate::scenes::main_menu::main_menu::Transition;
 use crate::scenes::main_menu::options_button::Options;
 use crate::theme::Layout;
@@ -205,7 +206,9 @@ pub enum NextStage {
         options: Option<Options>,
         transition: Option<Transition>,
     },
-    LevelSelector,
+    LevelSelector {
+        campaign: Option<Campaign>,
+    },
     Play,
     Help,
     Options {

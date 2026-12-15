@@ -21,7 +21,7 @@ use macroquad::prelude::{
 pub const MAIN_MENU_CAMPAIGN_STYLE: Style = get_main_menu_style(SUCCESS);
 pub const MAIN_MENU_OPTIONS_STYLE: Style = get_main_menu_style(USER_FIX_MARKER);
 pub const MAIN_MENU_EXIT_STYLE: Style = get_main_menu_style(FAILING);
-const ANIMATION_DURATION: f32 = 0.7;
+const ANIMATION_DURATION: f32 = 3.0;
 
 const fn get_main_menu_style(color: Color) -> Style {
     let mut style = STYLE;
@@ -42,7 +42,10 @@ pub enum Transition {
     FromMainMenuToOptions(f32), // from 0 to 1
     Options,
     FromOptionsToMainMenu(f32), // from 0 to 1
-                                // TODO from and to campaign
+    Campaign,
+    FromMainMenuToCampaign(f32), // from 0 to 1
+    FromCampaignToMainMenu(f32), // from 0 to 1
+                                 // Queue,
 }
 
 pub async fn main_menu(
@@ -70,6 +73,10 @@ pub async fn main_menu(
             return Ok(NextStage::Options {
                 options: Some(options),
             });
+        } else if let Transition::Campaign = transition {
+            return Ok(NextStage::LevelSelector {
+                campaign: Some(campaign),
+            });
         }
         let (options_rect, campaign_rect, exit_rect) = compute_layout(screen, &transition, theme);
 
@@ -86,10 +93,13 @@ pub async fn main_menu(
             transition = match transition {
                 Transition::MainMenu => Transition::FromMainMenuToOptions(0.0),
                 Transition::FromMainMenuToOptions(t) => Transition::FromOptionsToMainMenu(1.0 - t),
-                Transition::Options => {
+                Transition::Options | Transition::Campaign => {
                     panic!("logic error");
                 }
                 Transition::FromOptionsToMainMenu(t) => Transition::FromMainMenuToOptions(1.0 - t),
+                Transition::FromMainMenuToCampaign(_) | Transition::FromCampaignToMainMenu(_) => {
+                    Transition::FromMainMenuToOptions(0.0)
+                }
             }
         }
         Options::render(interaction, &theme, &options);
@@ -97,7 +107,21 @@ pub async fn main_menu(
         ////////////////// campaign
         let interaction = Campaign::interact(&input, theme, &mut campaign);
         if interaction.is_clicked() {
-            return Ok(NextStage::LevelSelector);
+            transition = match transition {
+                Transition::MainMenu => Transition::FromMainMenuToCampaign(0.0),
+                Transition::FromMainMenuToCampaign(t) => {
+                    Transition::FromCampaignToMainMenu(1.0 - t)
+                }
+                Transition::Options | Transition::Campaign => {
+                    panic!("logic error");
+                }
+                Transition::FromCampaignToMainMenu(t) => {
+                    Transition::FromMainMenuToCampaign(1.0 - t)
+                }
+                Transition::FromMainMenuToOptions(_) | Transition::FromOptionsToMainMenu(_) => {
+                    Transition::FromMainMenuToCampaign(0.0)
+                }
+            }
         }
         Campaign::render(interaction, &theme, &campaign);
 
@@ -129,6 +153,7 @@ fn update_transition(delta_time: f64, transition: &mut Transition) {
     match transition {
         Transition::MainMenu => {}
         Transition::Options => {}
+        Transition::Campaign => {}
         Transition::FromMainMenuToOptions(t) => {
             *t += delta_time as f32 / ANIMATION_DURATION;
             if *t >= 1.0 {
@@ -141,12 +166,25 @@ fn update_transition(delta_time: f64, transition: &mut Transition) {
                 *transition = Transition::MainMenu;
             }
         }
+        Transition::FromMainMenuToCampaign(t) => {
+            *t += delta_time as f32 / ANIMATION_DURATION;
+            if *t >= 1.0 {
+                *transition = Transition::Campaign;
+            }
+        }
+        Transition::FromCampaignToMainMenu(t) => {
+            *t += delta_time as f32 / ANIMATION_DURATION;
+            if *t >= 1.0 {
+                *transition = Transition::MainMenu;
+            }
+        }
     }
 }
 
 fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect, Rect, Rect) {
     let (mm_options_rect, mm_campaign_rect, mm_exit_rect) = compute_main_menu_layout(screen, theme);
     let o_options_rect = compute_options_layout(screen, theme);
+    let c_campaign_rect = compute_campaign_layout(screen, mm_options_rect.size(), theme);
     match transition {
         Transition::MainMenu => (mm_options_rect, mm_campaign_rect, mm_exit_rect),
         Transition::FromMainMenuToOptions(t) => {
@@ -170,6 +208,27 @@ fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect
         Transition::Options => {
             panic!("logic error");
         }
+        Transition::Campaign => {
+            panic!("logic error");
+        }
+        Transition::FromMainMenuToCampaign(t) => {
+            let diff = c_campaign_rect.point() - mm_campaign_rect.point();
+            let interp = Interpolation::new(vec2(0.0, 0.0), diff).at(smooth(*t));
+            (
+                mm_options_rect.offset(interp),
+                mm_campaign_rect.offset(interp),
+                mm_exit_rect.offset(interp),
+            )
+        }
+        Transition::FromCampaignToMainMenu(t) => {
+            let diff = c_campaign_rect.point() - mm_campaign_rect.point();
+            let interp = Interpolation::new(diff, vec2(0.0, 0.0)).at(smooth(*t));
+            (
+                mm_options_rect.offset(interp),
+                mm_campaign_rect.offset(interp),
+                mm_exit_rect.offset(interp),
+            )
+        }
     }
 }
 
@@ -177,7 +236,7 @@ const OPTIONS_SIZE_COEF: Vec2 = vec2(0.3, 1.0);
 
 fn compute_main_menu_layout(screen: Vec2, theme: &Theme) -> (Rect, Rect, Rect) {
     let button_margin = theme.menu_button_margin();
-    let panel_size = Vec2::splat(screen.x.min(screen.y)) - 2.0 * button_margin;
+    let panel_size = get_panel_size(screen, button_margin);
     let panel_pos = vec2(screen.x * 0.5 - panel_size.x * 0.5, button_margin);
     let panel = round_rect(to_rect(panel_pos, panel_size));
 
@@ -201,6 +260,10 @@ fn compute_main_menu_layout(screen: Vec2, theme: &Theme) -> (Rect, Rect, Rect) {
     (options_rect, campaign_rect, exit_rect)
 }
 
+fn get_panel_size(screen: Vec2, button_margin: f32) -> Vec2 {
+    Vec2::splat(screen.x.min(screen.y)) - 2.0 * button_margin
+}
+
 pub fn round_rect(rect: Rect) -> Rect {
     let x = rect.x.round();
     let y = rect.y.round();
@@ -211,10 +274,24 @@ pub fn round_rect(rect: Rect) -> Rect {
 
 pub fn compute_options_layout(screen: Vec2, theme: &Theme) -> Rect {
     let button_margin = theme.menu_button_margin();
-    let panel_size = Vec2::splat(screen.x.min(screen.y)) - 2.0 * button_margin;
+    let panel_size = get_panel_size(screen, button_margin);
 
     let options_anchor = Anchor::top_left(button_margin, button_margin);
     let options_size = panel_size * OPTIONS_SIZE_COEF;
     let options_rect = round_rect(options_anchor.get_rect(options_size));
     options_rect
+}
+
+pub fn compute_campaign_layout(screen: Vec2, options_size: Vec2, theme: &Theme) -> Rect {
+    let button_margin = theme.menu_button_margin();
+    let panel_size = get_panel_size(screen, button_margin);
+
+    let campaign_anchor = Anchor::bottom_right_v(screen - Vec2::splat(button_margin));
+    let campaign_size = vec2(
+        panel_size.x - options_size.x - button_margin,
+        panel_size.y * 0.8,
+    );
+    let campaign_rect = round_rect(campaign_anchor.get_rect(campaign_size));
+
+    campaign_rect
 }

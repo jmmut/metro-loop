@@ -1,7 +1,7 @@
 use crate::scenes::main_menu::campaign;
-use crate::scenes::main_menu::main_menu::MAIN_MENU_CAMPAIGN_STYLE;
+use crate::scenes::main_menu::main_menu::{MAIN_MENU_CAMPAIGN_STYLE, get_campaign_text_rect};
 use crate::scenes::play::new_text_pad;
-use crate::theme::{Theme, render_text};
+use crate::theme::{Theme, new_text, new_text_internal, render_text};
 use crate::{BACKGROUND, TRANSPARENT};
 use juquad::draw::{draw_rect, draw_rect_lines};
 use juquad::input::input_trait::InputTrait;
@@ -98,18 +98,27 @@ fn render(interaction: Interaction, campaign_image: &Image, campaign_rect: Rect,
         draw_rect(campaign_rect, state_style.bg_color);
     }
     draw_rect_lines(campaign_rect, 2.0, state_style.border_color);
-    let button_margin_v = Vec2::splat(theme.menu_button_margin());
-    let anchor = Anchor::from_top(campaign_rect, Horizontal::Left, button_margin_v);
-    let pad = vec2(0.0, 0.5);
-    let mut campaign_text = new_text_pad(
+    // let button_margin_v = Vec2::splat(theme.menu_button_margin());
+    let no_pad = vec2(0.0, 0.0);
+    // let anchor = Anchor::from_top(campaign_rect, Horizontal::Left, button_margin_v);
+    let anchor = Anchor::from_top(campaign_rect, Horizontal::Left, no_pad);
+    let mut campaign_text = new_text_internal(
         "CAMPAIGN",
         anchor,
-        2.0 * theme.font_size(),
+        2.0,
+        &theme.layout,
         Some(&theme.resources.title_font),
-        pad,
-        mq_measure_text,
     );
-    let text_height_repetition = campaign_text.rect().h - theme.font_size() * 0.75;
+    // let pad = vec2(0.0, 0.5);
+    // let mut campaign_text = new_text_pad(
+    //     "CAMPAIGN",
+    //     anchor,
+    //     2.0 * theme.font_size(),
+    //     Some(&theme.resources.title_font),
+    //     pad,
+    //     mq_measure_text,
+    // );
+    let text_height_repetition = campaign_text.rect().h - theme.font_size() * 1.5;
     let times =
         ((campaign_rect.h - theme.menu_button_margin()) / text_height_repetition).floor() as i32;
     let mut text_color = state_style.text_color;

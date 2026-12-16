@@ -1,7 +1,7 @@
 use crate::scenes::main_menu::campaign::Campaign;
 use crate::scenes::main_menu::exit;
 use crate::scenes::main_menu::options_button::{Options, pinpoint_animation_stage};
-use crate::theme::Theme;
+use crate::theme::{Theme, new_text, new_text_internal};
 use crate::{
     AnyError, BACKGROUND, FAILING, HOVERED_CELL, NextStage, STATIC_RAIL, STYLE, SUCCESS,
     USER_FIX_MARKER, new_layout,
@@ -11,7 +11,9 @@ use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
 use juquad::interpolation::{Interpolation, smoother};
 use juquad::widgets::Style;
+use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
+use juquad::widgets::text::TextRect;
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
@@ -21,7 +23,9 @@ use macroquad::prelude::{
 pub const MAIN_MENU_CAMPAIGN_STYLE: Style = get_main_menu_style(SUCCESS);
 pub const MAIN_MENU_OPTIONS_STYLE: Style = get_main_menu_style(USER_FIX_MARKER);
 pub const MAIN_MENU_EXIT_STYLE: Style = get_main_menu_style(FAILING);
-const ANIMATION_DURATION: f32 = 0.3;
+const ANIMATION_DURATION: f32 = 0.3
+    // * 10.0
+;
 
 const fn get_main_menu_style(color: Color) -> Style {
     let mut style = STYLE;
@@ -216,18 +220,23 @@ fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect
         Transition::FromMainMenuToCampaign(t) => {
             let diff = c_campaign_rect.point() - mm_campaign_rect.point();
             let interp = Interpolation::new(vec2(0.0, 0.0), diff).at(smooth_func(*t));
+            let interp_size = Interpolation::new(mm_campaign_rect.size(), c_campaign_rect.size());
+            let campaign_size = interp_size.at(smooth_func(*t));
+
             (
                 mm_options_rect.offset(interp),
-                mm_campaign_rect.offset(interp),
+                to_rect(mm_campaign_rect.offset(interp).point(), campaign_size),
                 mm_exit_rect.offset(interp),
             )
         }
         Transition::FromCampaignToMainMenu(t) => {
             let diff = c_campaign_rect.point() - mm_campaign_rect.point();
             let interp = Interpolation::new(diff, vec2(0.0, 0.0)).at(smooth_func(*t));
+            let interp_size = Interpolation::new(c_campaign_rect.size(), mm_campaign_rect.size());
+            let campaign_size = interp_size.at(smooth_func(*t));
             (
                 mm_options_rect.offset(interp),
-                mm_campaign_rect.offset(interp),
+                to_rect(mm_campaign_rect.offset(interp).point(), campaign_size),
                 mm_exit_rect.offset(interp),
             )
         }
@@ -236,6 +245,7 @@ fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect
 
 const OPTIONS_SIZE_COEF: Vec2 = vec2(0.3, 1.0);
 const CAMPAIGN_SIZE_COEF: Vec2 = vec2(1.0, 0.8);
+const CAMPAIGN_SMALL_SIZE_COEF: Vec2 = vec2(0.9, 0.2);
 
 fn compute_main_menu_layout(screen: Vec2, theme: &Theme) -> (Rect, Rect, Rect) {
     let button_margin = theme.menu_button_margin();
@@ -291,13 +301,25 @@ pub fn compute_campaign_layout(screen: Vec2, theme: &Theme) -> Rect {
     c_campaign_rect
 }
 pub fn compute_campaign_layout_reuse(screen: Vec2, options_size: Vec2, theme: &Theme) -> Rect {
+    let text_rect = get_campaign_text_rect(screen, theme);
+    // let campaign_size =
+    //     vec2(panel_size.x - options_size.x - button_margin, panel_size.y) * CAMPAIGN_SMALL_SIZE_COEF;
+    // let campaign_rect = round_rect(campaign_anchor.get_rect(campaign_size));
+
+    text_rect.rect()
+}
+
+pub fn get_campaign_text_rect(screen: Vec2, theme: &Theme) -> TextRect {
     let button_margin = theme.menu_button_margin();
-    let panel_size = get_panel_size(screen, button_margin);
+    // let panel_size = get_panel_size(screen, button_margin);
 
-    let campaign_anchor = Anchor::bottom_right_v(screen - Vec2::splat(button_margin));
-    let campaign_size =
-        vec2(panel_size.x - options_size.x - button_margin, panel_size.y) * CAMPAIGN_SIZE_COEF;
-    let campaign_rect = round_rect(campaign_anchor.get_rect(campaign_size));
-
-    campaign_rect
+    let anchor = Anchor::bottom_right_v(screen - Vec2::splat(button_margin));
+    let campaign_text = new_text_internal(
+        "CAMPAIGN",
+        anchor,
+        2.0,
+        &theme.layout,
+        Some(&theme.resources.title_font),
+    );
+    campaign_text
 }

@@ -5,7 +5,9 @@ use crate::render::{
     grid_size_intersection_size, render_rail,
 };
 use crate::scenes::main_menu::campaign::Campaign;
-use crate::scenes::main_menu::main_menu::{compute_campaign_layout, compute_play_layout, Transition, interp_rect};
+use crate::scenes::main_menu::main_menu::{
+    Transition, compute_campaign_layout, compute_play_layout, interp_rect,
+};
 use crate::scenes::play::pixel_to_coord_pos;
 use crate::theme::{Theme, new_text, render_tooltip};
 use crate::{
@@ -35,19 +37,12 @@ pub async fn level_selector(
     let mut screen = vec2(screen_width(), screen_height());
     let mut previous_time = now();
     let mut campaign = campaign.unwrap_or_default();
-    let button_margin_v = Vec2::splat(theme.button_margin());
-    let longest_section = theme
-        .resources
-        .levels
-        .sections
-        .iter()
-        .max_by(|a, b| a.levels.len().cmp(&b.levels.len()))
-        .unwrap()
-        .levels
-        .len() as i32;
-    let grid_sections = 8.max(theme.resources.levels.sections.len() + 1) as i32;
-    let uniform_rows = theme.resources.levels.sections.len() as i32;
-    theme.layout.resize_grid_mut(grid_sections, longest_section);
+    // let button_margin_v = Vec2::splat(theme.button_margin());
+    let dimensions = get_levels_grid_dimension(theme);
+    // let grid_sections = 8.max(theme.resources.levels.sections.len() + 1) as i32;
+    theme
+        .layout
+        .resize_grid_mut(dimensions.row(), dimensions.column());
     let mut selected_level = game_track.get_next_unsolved_ids(theme).await;
     loop {
         let current_time = now();
@@ -56,29 +51,20 @@ pub async fn level_selector(
         if new_screen != screen {
             screen = new_screen;
             theme.layout =
-                new_layout(screen.x, screen.y).resize_grid(grid_sections, longest_section);
+                new_layout(screen.x, screen.y).resize_grid(dimensions.row(), dimensions.column());
         }
         Transition::update(delta_time, &mut transition);
         if let Transition::Play = transition {
             return Ok(NextStage::Play);
         }
-        Campaign::update_layout(compute_layout(&transition, screen, theme), &mut campaign);
-
-        let grid_dimensions = Coord::new_i(uniform_rows, longest_section);
-        let available_width = screen.x - campaign.rect().w - 2.0 * theme.menu_button_margin();
-        let screen_rect = Rect::new(0.0, 0.0, available_width, screen.y);
-        let big_margin = Vec2::splat(theme.grid_pad_intersection());
-        let anchor = Anchor::from_top(screen_rect, Horizontal::Center, vec2(0.0, 0.0));
-        let grid_size = grid_size_intersection_size(theme, uniform_rows, longest_section);
-        let grid_size = grid_size + 2.0 * big_margin;
-        let grid_rect = anchor.get_rect(grid_size);
+        let (campaign_rect, grid_rect) = compute_layout(&transition, screen, theme);
+        Campaign::update_layout(campaign_rect, &mut campaign);
 
         let mouse_pos = Vec2::from(mouse_position());
-        let hovered_cell =
-            pixel_to_coord_pos(mouse_pos, grid_dimensions, grid_rect.point(), &theme);
+        let hovered_cell = pixel_to_coord_pos(mouse_pos, dimensions, grid_rect.point(), &theme);
 
         clear_background(BACKGROUND);
-        draw_rail_grid(grid_dimensions, theme, grid_rect.point());
+        draw_rail_grid(dimensions, theme, grid_rect.point());
         // draw_rect_lines(grid_rect, 2.0, macroquad::color::RED);
         render_solved(
             &game_track.levels_solved,
@@ -100,7 +86,7 @@ pub async fn level_selector(
                 panic!("logic error: selected a non-existent level");
             }
         }
-        
+
         // let anchor = Anchor::from_bottom(panel, Horizontal::Center, button_margin_v);
         let interaction = Campaign::interact(&input, theme, &mut campaign);
         Campaign::render(interaction, theme, &campaign);
@@ -117,6 +103,20 @@ pub async fn level_selector(
         previous_time = current_time;
         next_frame().await;
     }
+}
+
+fn get_levels_grid_dimension(theme: &Theme) -> Coord {
+    let longest_section = theme
+        .resources
+        .levels
+        .sections
+        .iter()
+        .max_by(|a, b| a.levels.len().cmp(&b.levels.len()))
+        .unwrap()
+        .levels
+        .len() as i32;
+    let uniform_rows = theme.resources.levels.sections.len() as i32;
+    Coord::new_i(uniform_rows, longest_section)
 }
 
 pub fn new_tooltip(text: &str, mouse_pos: Vec2, theme: &Theme) -> TextRect {
@@ -192,15 +192,15 @@ fn render_solved_at(
     );
 }
 
-// fn compute_layout(transition: &Transition, screen: Vec2, theme: &Theme) -> (Rect, Rect) {
-fn compute_layout(transition: &Transition, screen: Vec2, theme: &Theme) -> Rect {
+fn compute_layout(transition: &Transition, screen: Vec2, theme: &Theme) -> (Rect, Rect) {
     let p_campaign = compute_play_layout(screen, theme);
     let c_campaign = compute_campaign_layout(screen, theme);
     let smooth_func = smoother;
-    match transition {    
+    let campaign_rect = match transition {
         Transition::FromPlayToCampaign(t) => interp_rect(p_campaign, c_campaign, smooth_func, *t),
-        Transition::FromCampaignToPlay(t) => interp_rect(p_campaign
-                                                         , c_campaign, smooth_func, 1.0 - *t),
+        Transition::FromCampaignToPlay(t) => {
+            interp_rect(p_campaign, c_campaign, smooth_func, 1.0 - *t)
+        }
         Transition::Campaign => c_campaign,
         _ => {
             panic!(
@@ -208,5 +208,16 @@ fn compute_layout(transition: &Transition, screen: Vec2, theme: &Theme) -> Rect 
                 transition
             );
         }
-    }
+    };
+
+    let grid_dimensions = get_levels_grid_dimension(theme);
+    let available_width = screen.x - campaign_rect.w - 2.0 * theme.menu_button_margin();
+    let screen_rect = Rect::new(0.0, 0.0, available_width, screen.y);
+    let big_margin = Vec2::splat(theme.grid_pad_intersection());
+    let anchor = Anchor::from_top(screen_rect, Horizontal::Center, vec2(0.0, 0.0));
+    let grid_size =
+        grid_size_intersection_size(theme, grid_dimensions.row(), grid_dimensions.column());
+    let grid_size = grid_size + 2.0 * big_margin;
+    let grid_rect = anchor.get_rect(grid_size);
+    (campaign_rect, grid_rect)
 }

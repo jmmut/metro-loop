@@ -18,7 +18,7 @@ use crate::theme::{Theme, new_text, render_text, render_tooltip};
 use crate::{
     AnyError, BACKGROUND, BACKGROUND_2, BACKGROUND_TEXT_STYLE, CACHE_TEXTURE,
     DEFAULT_SHOW_SOLUTION, MAX_CELLS_COEF, NEGATIVE_TEXT_STYLE, NextStage, SHOW_FPS, SHOW_SLIDER,
-    STATIC_RAIL, STEP_GENERATION, STYLE, TEXT_STYLE, TOOLTIP_DELAY, TRIANGLE, new_layout_v,
+    STEP_GENERATION, STYLE, TEXT_STYLE, TOOLTIP_DELAY, TRIANGLE, new_layout_v,
 };
 use juquad::draw::{draw_rect, to_rect};
 use juquad::lazy::text::mq_measure_text;

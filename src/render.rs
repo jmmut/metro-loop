@@ -1084,14 +1084,14 @@ pub fn render_cross_style(rect: Rect, theme: &Theme, state_style: &StateStyle) -
     draw_line(
         start.x,
         start.y,
-        end.x+0.5,
-        end.y+0.5,
+        end.x + 0.5,
+        end.y + 0.5,
         theme.small_margin(),
         state_style.text_color,
     );
     draw_line(
-        end.x+0.5,
-        start.y-0.5,
+        end.x + 0.5,
+        start.y - 0.5,
         start.x,
         end.y,
         theme.small_margin(),

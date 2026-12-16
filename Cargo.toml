@@ -7,7 +7,7 @@ default-run = "metro-loop"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-macroquad = { version = "=0.4.16", default-features = false }
+macroquad = { version = "=0.4.16", default-features = false, features = ["audio"]}
 #quad-snd = "=0.2.8"
 juquad = { git = "https://github.com/jmmut/juquad.git", tag = "0.24.0" }
 #juquad = { path = "../juquad/" }

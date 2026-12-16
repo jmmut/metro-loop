@@ -81,7 +81,9 @@ impl Sounds {
             Vec::new()
         }
     }
-
+    pub fn get_volume(&self) -> f32 {
+        self.volume
+    }
     pub fn set_volume(&mut self, volume: f32) {
         self.volume = volume;
         for SoundConfig { sound, volume_coef } in self.list_sound_configs() {

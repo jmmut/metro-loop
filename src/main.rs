@@ -2,6 +2,7 @@ use macroquad::miniquad::date::now;
 use macroquad::prelude::{Conf, next_frame};
 use macroquad::rand::srand;
 use metro_loop::level_history::GameTrack;
+use metro_loop::theme::Theme;
 use metro_loop::{
     AnyError, AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH,
     NextStage, STARTING_LEVEL, STARTING_SECTION, scenes,
@@ -11,16 +12,29 @@ use std::str::FromStr;
 
 #[macroquad::main(window_conf)]
 async fn main() {
-    if let Err(e) = fallible_main().await {
+    if let Err(e) = fallible_main_sound().await {
         println!("Error: {}", e)
     }
 }
-async fn fallible_main() -> AnyResult<()> {
+
+async fn fallible_main_sound() -> AnyResult<()> {
     let seed = now() as u64;
     srand(seed);
 
     let args = parse_args()?;
     let mut theme = scenes::loading_screen(args.sound_enabled).await?;
+    let res = fallible_main(args, &mut theme).await;
+    let sounds = &mut theme.resources.sounds;
+    let mut volume = sounds.get_volume();
+    for _ in 0..4 {
+        volume *= 0.5;
+        sounds.set_volume(volume);
+    }
+    sounds.set_volume(0.0);
+    res
+}
+
+async fn fallible_main(args: Args, theme: &mut Theme) -> AnyResult<()> {
     let mut game_track = GameTrack::new(args.section, args.level, &theme.resources.levels)?;
     let mut next_stage = NextStage::new_main_menu();
     loop {
@@ -29,13 +43,13 @@ async fn fallible_main() -> AnyResult<()> {
                 options,
                 campaign,
                 transition,
-            } => scenes::main_menu(options, campaign, transition, &mut theme).await?,
+            } => scenes::main_menu(options, campaign, transition, theme).await?,
             NextStage::LevelSelector { campaign } => {
-                scenes::level_selector(campaign, &mut theme, &mut game_track).await?
+                scenes::level_selector(campaign, theme, &mut game_track).await?
             }
-            NextStage::Play => scenes::play(&mut theme, &mut game_track).await?,
-            NextStage::Help => scenes::help(&mut theme).await?,
-            NextStage::Options { options } => scenes::options(options, &mut theme).await?,
+            NextStage::Play => scenes::play(theme, &mut game_track).await?,
+            NextStage::Help => scenes::help(theme).await?,
+            NextStage::Options { options } => scenes::options(options, theme).await?,
             NextStage::Quit => return Ok(()),
         };
         next_frame().await // necessary to stop using events from the previous scene

@@ -194,9 +194,9 @@ impl<SoundLoader> TryFrom<LoadingSounds<SoundLoader>> for Sounds {
 }
 
 const INCORRECT: &[u8] = include_bytes!("../../assets/sound/incorrect.wav");
-const BACKGROUND_INTRO: &[u8] = include_bytes!("../../assets/sound/background_intro.ogg");
+const BACKGROUND_INTRO: &[u8] = include_bytes!("../../assets/sound/background_2_intro.ogg");
 const SATISFIED: &[u8] = include_bytes!("../../assets/sound/satisfied.wav");
-const BACKGROUND_SONG: &[u8] = include_bytes!("../../assets/sound/background.ogg");
+const BACKGROUND_SONG: &[u8] = include_bytes!("../../assets/sound/background_2.ogg");
 
 pub async fn loading_screen(sound_enabled: bool) -> Result<Theme, AnyError> {
     let loading_sounds = if sound_enabled {

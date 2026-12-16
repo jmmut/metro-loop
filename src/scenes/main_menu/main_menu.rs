@@ -1,7 +1,7 @@
 use crate::scenes::main_menu::campaign::Campaign;
 use crate::scenes::main_menu::exit;
 use crate::scenes::main_menu::options_button::{Options, pinpoint_animation_stage};
-use crate::theme::{Theme, new_text, new_text_internal};
+use crate::theme::{Theme, new_text_internal};
 use crate::{
     AnyError, BACKGROUND, FAILING, HOVERED_CELL, NextStage, STATIC_RAIL, STYLE, SUCCESS,
     USER_FIX_MARKER, new_layout,
@@ -26,6 +26,10 @@ pub const MAIN_MENU_EXIT_STYLE: Style = get_main_menu_style(FAILING);
 const ANIMATION_DURATION: f32 = 0.3
     // * 10.0
 ;
+
+const OPTIONS_SIZE_COEF: Vec2 = vec2(0.3, 1.0);
+const CAMPAIGN_SIZE_COEF: Vec2 = vec2(1.0, 0.8);
+// const CAMPAIGN_SMALL_SIZE_COEF: Vec2 = vec2(0.9, 0.2);
 
 const fn get_main_menu_style(color: Color) -> Style {
     let mut style = STYLE;
@@ -189,27 +193,29 @@ fn update_transition(delta_time: f64, transition: &mut Transition) {
 fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect, Rect, Rect) {
     let (mm_options_rect, mm_campaign_rect, mm_exit_rect) = compute_main_menu_layout(screen, theme);
     let o_options_rect = compute_options_layout(screen, theme);
-    let c_campaign_rect = compute_campaign_layout_reuse(screen, mm_options_rect.size(), theme);
+    let text_rect = get_campaign_text_rect(screen, theme);
+    let c_campaign_rect = text_rect.rect();
     let smooth_func = smoother;
+    let interp_from_to = |from: Rect, to: Rect, t: f32| -> (Rect, Rect, Rect) {
+        let diff = to.point() - from.point();
+        let interp = Interpolation::new(vec2(0.0, 0.0), diff).at(smooth_func(t));
+        (
+            mm_options_rect.offset(interp),
+            mm_campaign_rect.offset(interp),
+            mm_exit_rect.offset(interp),
+        )
+    };
+    let interp_size_campaign = |t: f32| {
+        let (mm_options_rect, mm_campaign_rect, mm_exit_rect) =
+            interp_from_to(mm_campaign_rect, c_campaign_rect, t);
+        let mm_campaign_rect = interp_size(mm_campaign_rect, c_campaign_rect, smooth_func, t);
+        (mm_options_rect, mm_campaign_rect, mm_exit_rect)
+    };
     match transition {
         Transition::MainMenu => (mm_options_rect, mm_campaign_rect, mm_exit_rect),
-        Transition::FromMainMenuToOptions(t) => {
-            let diff = o_options_rect.point() - mm_options_rect.point();
-            let interp = Interpolation::new(vec2(0.0, 0.0), diff).at(smooth_func(*t));
-            (
-                mm_options_rect.offset(interp),
-                mm_campaign_rect.offset(interp),
-                mm_exit_rect.offset(interp),
-            )
-        }
+        Transition::FromMainMenuToOptions(t) => interp_from_to(mm_options_rect, o_options_rect, *t),
         Transition::FromOptionsToMainMenu(t) => {
-            let diff = o_options_rect.point() - mm_options_rect.point();
-            let interp = Interpolation::new(diff, vec2(0.0, 0.0)).at(smooth_func(*t));
-            (
-                mm_options_rect.offset(interp),
-                mm_campaign_rect.offset(interp),
-                mm_exit_rect.offset(interp),
-            )
+            interp_from_to(mm_options_rect, o_options_rect, 1.0 - *t)
         }
         Transition::Options => {
             panic!("logic error");
@@ -217,35 +223,17 @@ fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect
         Transition::Campaign => {
             panic!("logic error");
         }
-        Transition::FromMainMenuToCampaign(t) => {
-            let diff = c_campaign_rect.point() - mm_campaign_rect.point();
-            let interp = Interpolation::new(vec2(0.0, 0.0), diff).at(smooth_func(*t));
-            let interp_size = Interpolation::new(mm_campaign_rect.size(), c_campaign_rect.size());
-            let campaign_size = interp_size.at(smooth_func(*t));
-
-            (
-                mm_options_rect.offset(interp),
-                to_rect(mm_campaign_rect.offset(interp).point(), campaign_size),
-                mm_exit_rect.offset(interp),
-            )
-        }
-        Transition::FromCampaignToMainMenu(t) => {
-            let diff = c_campaign_rect.point() - mm_campaign_rect.point();
-            let interp = Interpolation::new(diff, vec2(0.0, 0.0)).at(smooth_func(*t));
-            let interp_size = Interpolation::new(c_campaign_rect.size(), mm_campaign_rect.size());
-            let campaign_size = interp_size.at(smooth_func(*t));
-            (
-                mm_options_rect.offset(interp),
-                to_rect(mm_campaign_rect.offset(interp).point(), campaign_size),
-                mm_exit_rect.offset(interp),
-            )
-        }
+        Transition::FromMainMenuToCampaign(t) => interp_size_campaign(*t),
+        Transition::FromCampaignToMainMenu(t) => interp_size_campaign(1.0 - *t),
     }
 }
 
-const OPTIONS_SIZE_COEF: Vec2 = vec2(0.3, 1.0);
-const CAMPAIGN_SIZE_COEF: Vec2 = vec2(1.0, 0.8);
-const CAMPAIGN_SMALL_SIZE_COEF: Vec2 = vec2(0.9, 0.2);
+fn interp_size(from: Rect, to: Rect, smooth_func: fn(f32) -> f32, t: f32) -> Rect {
+    let interp_size = Interpolation::new(from.size(), to.size());
+    let campaign_size = interp_size.at(smooth_func(t));
+    let result = to_rect(from.point(), campaign_size);
+    result
+}
 
 fn compute_main_menu_layout(screen: Vec2, theme: &Theme) -> (Rect, Rect, Rect) {
     let button_margin = theme.menu_button_margin();
@@ -296,17 +284,9 @@ pub fn compute_options_layout(screen: Vec2, theme: &Theme) -> Rect {
 }
 
 pub fn compute_campaign_layout(screen: Vec2, theme: &Theme) -> Rect {
-    let o_options_rect = compute_options_layout(screen, theme);
-    let c_campaign_rect = compute_campaign_layout_reuse(screen, o_options_rect.size(), theme);
-    c_campaign_rect
-}
-pub fn compute_campaign_layout_reuse(screen: Vec2, options_size: Vec2, theme: &Theme) -> Rect {
     let text_rect = get_campaign_text_rect(screen, theme);
-    // let campaign_size =
-    //     vec2(panel_size.x - options_size.x - button_margin, panel_size.y) * CAMPAIGN_SMALL_SIZE_COEF;
-    // let campaign_rect = round_rect(campaign_anchor.get_rect(campaign_size));
-
-    text_rect.rect()
+    let c_campaign_rect = text_rect.rect();
+    c_campaign_rect
 }
 
 pub fn get_campaign_text_rect(screen: Vec2, theme: &Theme) -> TextRect {

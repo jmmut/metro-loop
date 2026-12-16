@@ -1,15 +1,13 @@
 use crate::scenes::main_menu::campaign;
-use crate::scenes::main_menu::main_menu::{MAIN_MENU_CAMPAIGN_STYLE, get_campaign_text_rect};
-use crate::scenes::play::new_text_pad;
-use crate::theme::{Theme, new_text, new_text_internal, render_text};
+use crate::scenes::main_menu::main_menu::MAIN_MENU_CAMPAIGN_STYLE;
+use crate::theme::{Theme, new_text_internal, render_text};
 use crate::{BACKGROUND, TRANSPARENT};
 use juquad::draw::{draw_rect, draw_rect_lines};
 use juquad::input::input_trait::InputTrait;
-use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::{Interaction, StateStyle, Widget};
 use macroquad::color::WHITE;
-use macroquad::math::{Rect, Vec2, vec2};
+use macroquad::math::{Rect, vec2};
 use macroquad::prelude::{DrawTextureParams, Image, Texture2D, draw_texture_ex};
 
 pub struct Campaign {

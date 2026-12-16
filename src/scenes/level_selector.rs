@@ -5,7 +5,7 @@ use crate::render::{
     grid_size_intersection_size, render_rail,
 };
 use crate::scenes::main_menu::campaign::Campaign;
-use crate::scenes::main_menu::main_menu::{Transition, compute_campaign_layout};
+use crate::scenes::main_menu::main_menu::{compute_campaign_layout, compute_play_layout, Transition, interp_rect};
 use crate::scenes::play::pixel_to_coord_pos;
 use crate::theme::{Theme, new_text, render_tooltip};
 use crate::{
@@ -15,21 +15,25 @@ use crate::{
 use juquad::draw::draw_rect;
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
+use juquad::interpolation::smoother;
 use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::text::TextRect;
 use macroquad::input::{KeyCode, is_key_pressed, is_mouse_button_pressed, mouse_position};
 use macroquad::math::{IVec2, Rect, Vec2};
+use macroquad::miniquad::date::now;
 use macroquad::prelude::{
     MouseButton, clear_background, draw_rectangle, next_frame, screen_height, screen_width, vec2,
 };
 
 pub async fn level_selector(
     campaign: Option<Campaign>,
+    mut transition: Transition,
     theme: &mut Theme,
     game_track: &mut GameTrack,
 ) -> Result<NextStage, AnyError> {
     let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
     let mut screen = vec2(screen_width(), screen_height());
+    let mut previous_time = now();
     let mut campaign = campaign.unwrap_or_default();
     let button_margin_v = Vec2::splat(theme.button_margin());
     let longest_section = theme
@@ -46,16 +50,23 @@ pub async fn level_selector(
     theme.layout.resize_grid_mut(grid_sections, longest_section);
     let mut selected_level = game_track.get_next_unsolved_ids(theme).await;
     loop {
+        let current_time = now();
+        let delta_time = current_time - previous_time;
         let new_screen = vec2(screen_width(), screen_height());
         if new_screen != screen {
             screen = new_screen;
             theme.layout =
                 new_layout(screen.x, screen.y).resize_grid(grid_sections, longest_section);
         }
-        Campaign::update_layout(compute_campaign_layout(screen, theme), &mut campaign);
+        Transition::update(delta_time, &mut transition);
+        if let Transition::Play = transition {
+            return Ok(NextStage::Play);
+        }
+        Campaign::update_layout(compute_layout(&transition, screen, theme), &mut campaign);
 
         let grid_dimensions = Coord::new_i(uniform_rows, longest_section);
-        let screen_rect = Rect::new(0.0, 0.0, screen.x, screen.y);
+        let available_width = screen.x - campaign.rect().w - 2.0 * theme.menu_button_margin();
+        let screen_rect = Rect::new(0.0, 0.0, available_width, screen.y);
         let big_margin = Vec2::splat(theme.grid_pad_intersection());
         let anchor = Anchor::from_top(screen_rect, Horizontal::Center, vec2(0.0, 0.0));
         let grid_size = grid_size_intersection_size(theme, uniform_rows, longest_section);
@@ -84,11 +95,12 @@ pub async fn level_selector(
                 .select(coord.row(), coord.column(), &theme.resources.levels, theme)
                 .await
             {
-                return Ok(NextStage::Play);
+                transition = Transition::FromCampaignToPlay(0.0);
             } else {
                 panic!("logic error: selected a non-existent level");
             }
         }
+        
         // let anchor = Anchor::from_bottom(panel, Horizontal::Center, button_margin_v);
         let interaction = Campaign::interact(&input, theme, &mut campaign);
         Campaign::render(interaction, theme, &campaign);
@@ -98,10 +110,11 @@ pub async fn level_selector(
             return Ok(NextStage::MainMenu {
                 options: None,
                 campaign: Some(campaign),
-                transition: Some(Transition::FromCampaignToMainMenu(0.0)),
+                transition: Transition::FromCampaignToMainMenu(0.0),
             }); // TODO
         }
 
+        previous_time = current_time;
         next_frame().await;
     }
 }
@@ -177,4 +190,23 @@ fn render_solved_at(
         theme.cell_height(),
         color,
     );
+}
+
+// fn compute_layout(transition: &Transition, screen: Vec2, theme: &Theme) -> (Rect, Rect) {
+fn compute_layout(transition: &Transition, screen: Vec2, theme: &Theme) -> Rect {
+    let p_campaign = compute_play_layout(screen, theme);
+    let c_campaign = compute_campaign_layout(screen, theme);
+    let smooth_func = smoother;
+    match transition {    
+        Transition::FromPlayToCampaign(t) => interp_rect(p_campaign, c_campaign, smooth_func, *t),
+        Transition::FromCampaignToPlay(t) => interp_rect(p_campaign
+                                                         , c_campaign, smooth_func, 1.0 - *t),
+        Transition::Campaign => c_campaign,
+        _ => {
+            panic!(
+                "logic error: computing campaign layout on a transition '{:?}'",
+                transition
+            );
+        }
+    }
 }

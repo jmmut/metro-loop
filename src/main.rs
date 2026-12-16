@@ -44,8 +44,8 @@ async fn fallible_main(args: Args, theme: &mut Theme) -> AnyResult<()> {
                 campaign,
                 transition,
             } => scenes::main_menu(options, campaign, transition, theme).await?,
-            NextStage::LevelSelector { campaign } => {
-                scenes::level_selector(campaign, theme, &mut game_track).await?
+            NextStage::LevelSelector { campaign, transition } => {
+                scenes::level_selector(campaign, transition, theme, &mut game_track).await?
             }
             NextStage::Play => scenes::play(theme, &mut game_track).await?,
             NextStage::Help => scenes::help(theme).await?,

@@ -205,10 +205,11 @@ pub enum NextStage {
     MainMenu {
         options: Option<Options>,
         campaign: Option<Campaign>,
-        transition: Option<Transition>,
+        transition: Transition,
     },
     LevelSelector {
         campaign: Option<Campaign>,
+        transition: Transition,
     },
     Play,
     Help,
@@ -222,7 +223,7 @@ impl NextStage {
         Self::MainMenu {
             options: None,
             campaign: None,
-            transition: None,
+            transition: Transition::MainMenu,
         }
     }
 }

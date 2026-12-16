@@ -42,6 +42,7 @@ use macroquad::prelude::{
     gl_use_default_material, gl_use_material, next_frame, screen_height, screen_width,
 };
 use macroquad::rand::rand;
+use crate::scenes::main_menu::main_menu::Transition;
 
 pub struct State<'a> {
     game_track: &'a mut GameTrack,
@@ -191,7 +192,7 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
         }
 
         if panel.main_menu.interaction().is_clicked() || is_key_pressed(KeyCode::Escape) {
-            return Ok(NextStage::LevelSelector { campaign: None });
+            return Ok(NextStage::LevelSelector { campaign: None, transition: Transition::FromPlayToCampaign(0.0)});
         }
         if panel.help.interaction().is_clicked() {
             return Ok(NextStage::Help);

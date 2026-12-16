@@ -45,21 +45,47 @@ const fn get_main_menu_style(color: Color) -> Style {
     style
 }
 
+#[derive(Debug)]
 pub enum Transition {
     MainMenu,
-    FromMainMenuToOptions(f32), // from 0 to 1
     Options,
+    FromMainMenuToOptions(f32), // from 0 to 1
     FromOptionsToMainMenu(f32), // from 0 to 1
     Campaign,
     FromMainMenuToCampaign(f32), // from 0 to 1
     FromCampaignToMainMenu(f32), // from 0 to 1
-                                 // Queue(Vec<Transition>), // TODO would this be good? if a user can queue a lot is that perceived as a bug?
+    Play,
+    FromPlayToCampaign(f32), // from 0 to 1
+    FromCampaignToPlay(f32), // from 0 to 1
+                             // Queue(Vec<Transition>), // TODO would this be good? if a user can queue a lot is that perceived as a bug?
+}
+impl Transition {
+    pub fn update(delta_time: f64, transition: &mut Transition) {
+        let destination_t = match transition {
+            Transition::MainMenu => None,
+            Transition::Options => None,
+            Transition::Campaign => None,
+            Transition::Play => None,
+            Transition::FromMainMenuToOptions(t) => Some((Transition::Options, t)),
+            Transition::FromOptionsToMainMenu(t) => Some((Transition::MainMenu, t)),
+            Transition::FromMainMenuToCampaign(t) => Some((Transition::Campaign, t)),
+            Transition::FromCampaignToMainMenu(t) => Some((Transition::MainMenu, t)),
+            Transition::FromPlayToCampaign(t) => Some((Transition::Campaign, t)),
+            Transition::FromCampaignToPlay(t) => Some((Transition::Play, t)),
+        };
+        if let Some((destination, t)) = destination_t {
+            *t += delta_time as f32 / ANIMATION_DURATION;
+            if *t >= 1.0 {
+                *transition = destination;
+            }
+        }
+    }
 }
 
 pub async fn main_menu(
     options: Option<Options>,
     campaign: Option<Campaign>,
-    transition: Option<Transition>,
+    mut transition: Transition,
     theme: &mut Theme,
 ) -> Result<NextStage, AnyError> {
     let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
@@ -70,14 +96,13 @@ pub async fn main_menu(
     let mut campaign = campaign.unwrap_or_default();
     let mut exit_elapsed = 0.0;
 
-    let mut transition = transition.unwrap_or(Transition::MainMenu);
     loop {
         let current_time = now();
         let delta_time = current_time - previous_time;
         let screen = vec2(screen_width(), screen_height());
         theme.layout = new_layout(screen.x, screen.y);
 
-        update_transition(delta_time, &mut transition);
+        Transition::update(delta_time, &mut transition);
         if let Transition::Options = transition {
             return Ok(NextStage::Options {
                 options: Some(options),
@@ -85,6 +110,7 @@ pub async fn main_menu(
         } else if let Transition::Campaign = transition {
             return Ok(NextStage::LevelSelector {
                 campaign: Some(campaign),
+                transition,
             });
         }
         let (options_rect, campaign_rect, exit_rect) = compute_layout(screen, &transition, theme);
@@ -102,12 +128,15 @@ pub async fn main_menu(
             transition = match transition {
                 Transition::MainMenu => Transition::FromMainMenuToOptions(0.0),
                 Transition::FromMainMenuToOptions(t) => Transition::FromOptionsToMainMenu(1.0 - t),
-                Transition::Options | Transition::Campaign => {
-                    panic!("logic error");
-                }
                 Transition::FromOptionsToMainMenu(t) => Transition::FromMainMenuToOptions(1.0 - t),
                 Transition::FromMainMenuToCampaign(_) | Transition::FromCampaignToMainMenu(_) => {
                     Transition::FromMainMenuToOptions(0.0)
+                }
+                _ => {
+                    panic!(
+                        "logic error: main menu options pressed on a transition '{:?}'",
+                        transition
+                    );
                 }
             }
         }
@@ -121,14 +150,17 @@ pub async fn main_menu(
                 Transition::FromMainMenuToCampaign(t) => {
                     Transition::FromCampaignToMainMenu(1.0 - t)
                 }
-                Transition::Options | Transition::Campaign => {
-                    panic!("logic error");
-                }
                 Transition::FromCampaignToMainMenu(t) => {
                     Transition::FromMainMenuToCampaign(1.0 - t)
                 }
                 Transition::FromMainMenuToOptions(_) | Transition::FromOptionsToMainMenu(_) => {
                     Transition::FromMainMenuToCampaign(0.0)
+                }
+                _ => {
+                    panic!(
+                        "logic error: main menu campaign pressed on a transition '{:?}'",
+                        transition
+                    );
                 }
             }
         }
@@ -158,45 +190,14 @@ pub async fn main_menu(
     }
 }
 
-fn update_transition(delta_time: f64, transition: &mut Transition) {
-    match transition {
-        Transition::MainMenu => {}
-        Transition::Options => {}
-        Transition::Campaign => {}
-        Transition::FromMainMenuToOptions(t) => {
-            *t += delta_time as f32 / ANIMATION_DURATION;
-            if *t >= 1.0 {
-                *transition = Transition::Options;
-            }
-        }
-        Transition::FromOptionsToMainMenu(t) => {
-            *t += delta_time as f32 / ANIMATION_DURATION;
-            if *t >= 1.0 {
-                *transition = Transition::MainMenu;
-            }
-        }
-        Transition::FromMainMenuToCampaign(t) => {
-            *t += delta_time as f32 / ANIMATION_DURATION;
-            if *t >= 1.0 {
-                *transition = Transition::Campaign;
-            }
-        }
-        Transition::FromCampaignToMainMenu(t) => {
-            *t += delta_time as f32 / ANIMATION_DURATION;
-            if *t >= 1.0 {
-                *transition = Transition::MainMenu;
-            }
-        }
-    }
-}
-
 fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect, Rect, Rect) {
     let (mm_options_rect, mm_campaign_rect, mm_exit_rect) = compute_main_menu_layout(screen, theme);
     let o_options_rect = compute_options_layout(screen, theme);
     let text_rect = get_campaign_text_rect(screen, theme);
-    let c_campaign_rect = text_rect.rect();
+    let c_campaign_rect = compute_campaign_layout(screen, theme);
+    let p_campaign_rect = text_rect.rect();
     let smooth_func = smoother;
-    let interp_from_to = |from: Rect, to: Rect, t: f32| -> (Rect, Rect, Rect) {
+    let interp_pos = |from: Rect, to: Rect, t: f32| -> (Rect, Rect, Rect) {
         let diff = to.point() - from.point();
         let interp = Interpolation::new(vec2(0.0, 0.0), diff).at(smooth_func(t));
         (
@@ -205,33 +206,35 @@ fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect
             mm_exit_rect.offset(interp),
         )
     };
-    let interp_size_campaign = |t: f32| {
-        let (mm_options_rect, mm_campaign_rect, mm_exit_rect) =
-            interp_from_to(mm_campaign_rect, c_campaign_rect, t);
-        let mm_campaign_rect = interp_size(mm_campaign_rect, c_campaign_rect, smooth_func, t);
-        (mm_options_rect, mm_campaign_rect, mm_exit_rect)
-    };
-    match transition {
+    #[rustfmt::skip]
+    let rects = match transition {
         Transition::MainMenu => (mm_options_rect, mm_campaign_rect, mm_exit_rect),
-        Transition::FromMainMenuToOptions(t) => interp_from_to(mm_options_rect, o_options_rect, *t),
-        Transition::FromOptionsToMainMenu(t) => {
-            interp_from_to(mm_options_rect, o_options_rect, 1.0 - *t)
+        Transition::FromMainMenuToOptions(t) => interp_pos(mm_options_rect, o_options_rect, *t),
+        Transition::FromOptionsToMainMenu(t) => interp_pos(mm_options_rect, o_options_rect, 1.0 - *t),
+        
+        Transition::FromMainMenuToCampaign(t) => interp_pos(mm_campaign_rect, c_campaign_rect, *t),
+        Transition::FromCampaignToMainMenu(t) => interp_pos(mm_campaign_rect, c_campaign_rect, 1.0 - *t),
+
+        _ => {
+            panic!(
+                "logic error: computing main_menu layout on a transition '{:?}'",
+                transition
+            );
         }
-        Transition::Options => {
-            panic!("logic error");
-        }
-        Transition::Campaign => {
-            panic!("logic error");
-        }
-        Transition::FromMainMenuToCampaign(t) => interp_size_campaign(*t),
-        Transition::FromCampaignToMainMenu(t) => interp_size_campaign(1.0 - *t),
-    }
+    };
+    rects
 }
 
-fn interp_size(from: Rect, to: Rect, smooth_func: fn(f32) -> f32, t: f32) -> Rect {
+pub fn interp_rect(from: Rect, to: Rect, smooth_func: fn(f32) -> f32, t: f32) -> Rect {
+    let pos = Interpolation::new(from.point(), to.point()).at(smooth_func(t));
+    let size = Interpolation::new(from.size(), to.size()).at(smooth_func(t));
+    let result = to_rect(pos, size);
+    result
+}
+pub fn interp_size(from: Rect, to: Rect, smooth_func: fn(f32) -> f32, t: f32) -> Rect {
     let interp_size = Interpolation::new(from.size(), to.size());
-    let campaign_size = interp_size.at(smooth_func(t));
-    let result = to_rect(from.point(), campaign_size);
+    let size = interp_size.at(smooth_func(t));
+    let result = to_rect(from.point(), size);
     result
 }
 
@@ -283,7 +286,7 @@ pub fn compute_options_layout(screen: Vec2, theme: &Theme) -> Rect {
     options_rect
 }
 
-pub fn compute_campaign_layout(screen: Vec2, theme: &Theme) -> Rect {
+pub fn compute_play_layout(screen: Vec2, theme: &Theme) -> Rect {
     let text_rect = get_campaign_text_rect(screen, theme);
     let c_campaign_rect = text_rect.rect();
     c_campaign_rect
@@ -302,4 +305,21 @@ pub fn get_campaign_text_rect(screen: Vec2, theme: &Theme) -> TextRect {
         Some(&theme.resources.title_font),
     );
     campaign_text
+}
+
+pub fn compute_campaign_layout(screen: Vec2, theme: &Theme) -> Rect {
+    let o_options_rect = compute_options_layout(screen, theme);
+    let c_campaign_rect = compute_campaign_layout_reuse(screen, o_options_rect.size(), theme);
+    c_campaign_rect
+}
+pub fn compute_campaign_layout_reuse(screen: Vec2, options_size: Vec2, theme: &Theme) -> Rect {
+    let button_margin = theme.menu_button_margin();
+    let panel_size = get_panel_size(screen, button_margin);
+
+    let campaign_anchor = Anchor::bottom_right_v(screen - Vec2::splat(button_margin));
+    let campaign_size =
+        vec2(panel_size.x - options_size.x - button_margin, panel_size.y) * CAMPAIGN_SIZE_COEF;
+    let campaign_rect = round_rect(campaign_anchor.get_rect(campaign_size));
+
+    campaign_rect
 }

@@ -50,9 +50,12 @@ If that fails, you might need some system packages. If you're on linux, see how 
   - [/] grid
     - [/] active blocks bands
       - [ ] antialias in bands
+      - [ ] fix horizontal artifacts
   - [ ] buttons
   - [ ] satisfaction (blocked by ebi)
-- [ ] level selection (blocked by ebi)
+- [ ] level selection
+  - [ ] get images
+  - [ ] get japanese image
 - [ ] help
 
 ### Minor

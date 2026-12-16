@@ -267,24 +267,7 @@ pub fn render_grid_pos(
     top_left: PositionInPixels2d,
 ) {
     // base rail grid
-    for i_row in 0..=grid.rows() {
-        let left = top_left_rail_intersection_pos(i_row, 0, theme, top_left);
-        let right = top_left_rail_intersection_pos(i_row, grid.columns(), theme, top_left);
-        draw_line_thickness(left, right, theme.rail_width(), STATIC_RAIL);
-    }
-    for i_column in 0..=grid.columns() {
-        let left = top_left_rail_intersection_pos(0, i_column, theme, top_left);
-        let right = top_left_rail_intersection_pos(grid.rows(), i_column, theme, top_left);
-        draw_line_thickness(left, right, theme.rail_width(), STATIC_RAIL);
-    }
-    let center = top_left_rail_intersection_pos(0, 0, theme, top_left);
-    draw_diamond(center, theme.rail_width());
-    let center = top_left_rail_intersection_pos(0, grid.columns(), theme, top_left);
-    draw_diamond(center, theme.rail_width());
-    let center = top_left_rail_intersection_pos(grid.rows(), 0, theme, top_left);
-    draw_diamond(center, theme.rail_width());
-    let center = top_left_rail_intersection_pos(grid.rows(), grid.columns(), theme, top_left);
-    draw_diamond(center, theme.rail_width());
+    draw_rail_grid(grid.size(), theme, top_left);
 
     // fix markers
     for i_row in 0..grid.rows() {
@@ -355,6 +338,29 @@ pub fn render_grid_pos(
             draw_intersection(grid, theme, animations, top_left, i_row, i_column);
         }
     }
+}
+
+pub fn draw_rail_grid(grid_size: Coord, theme: &Theme, top_left: PositionInPixels2d) {
+    let rows = grid_size.row();
+    let columns = grid_size.column();
+    for i_row in 0..=rows {
+        let left = top_left_rail_intersection_pos(i_row, 0, theme, top_left);
+        let right = top_left_rail_intersection_pos(i_row, columns, theme, top_left);
+        draw_line_thickness(left, right, theme.rail_width(), STATIC_RAIL);
+    }
+    for i_column in 0..=columns {
+        let left = top_left_rail_intersection_pos(0, i_column, theme, top_left);
+        let right = top_left_rail_intersection_pos(rows, i_column, theme, top_left);
+        draw_line_thickness(left, right, theme.rail_width(), STATIC_RAIL);
+    }
+    let center = top_left_rail_intersection_pos(0, 0, theme, top_left);
+    draw_diamond(center, theme.rail_width());
+    let center = top_left_rail_intersection_pos(0, columns, theme, top_left);
+    draw_diamond(center, theme.rail_width());
+    let center = top_left_rail_intersection_pos(rows, 0, theme, top_left);
+    draw_diamond(center, theme.rail_width());
+    let center = top_left_rail_intersection_pos(rows, columns, theme, top_left);
+    draw_diamond(center, theme.rail_width());
 }
 
 fn draw_diamond(center: Vec2, diameter: f32) {

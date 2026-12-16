@@ -1,6 +1,6 @@
 use crate::level_history::{GameTrack, Solved};
 use crate::logic::pixel_grid::{Coord, option_equals_cell};
-use crate::render::{Animation, RenderRail, cell_top_left, render_rail};
+use crate::render::{Animation, RenderRail, cell_top_left, draw_rail_grid, render_rail};
 use crate::scenes::main_menu::campaign::Campaign;
 use crate::scenes::main_menu::main_menu::{Transition, compute_campaign_layout};
 use crate::scenes::play::default_pixel_to_coord;
@@ -51,13 +51,18 @@ pub async fn level_selector(
             screen = new_screen;
             theme.layout =
                 new_layout(screen.x, screen.y).resize_grid(grid_sections, longest_section);
-            Campaign::update_layout(compute_campaign_layout(screen, theme), &mut campaign);
         }
+        Campaign::update_layout(compute_campaign_layout(screen, theme), &mut campaign);
 
         let mouse_pos = Vec2::from(mouse_position());
         let hovered_cell = default_pixel_to_coord(mouse_pos, &theme);
 
         clear_background(BACKGROUND);
+        let grid_size = Coord::new_i(
+            theme.resources.levels.sections.len() as i32,
+            longest_section,
+        );
+        draw_rail_grid(grid_size, theme, vec2(0.0, 0.0));
         render_solved(&game_track.levels_solved, &hovered_cell, theme);
 
         let panel = theme.default_button_panel_rect();

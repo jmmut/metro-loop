@@ -148,7 +148,6 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
                 &render_target,
                 &mut refresh_render,
             );
-            set_default_camera();
         }
         clear_background(BACKGROUND);
         let cells = if state.showing_solution {
@@ -383,6 +382,9 @@ fn refresh_static_texture(
     panel.render_static(theme);
     render_title(theme, state);
     render_grid_and_constraints(&theme, &state, animations);
+    if render_target.is_some() {
+        set_default_camera();
+    }
 }
 
 fn render_title(theme: &Theme, state: &State) {

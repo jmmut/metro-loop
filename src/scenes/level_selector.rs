@@ -17,10 +17,10 @@ use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
 use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::text::TextRect;
-use macroquad::input::{KeyCode, is_key_pressed, mouse_position};
+use macroquad::input::{KeyCode, is_key_pressed, is_mouse_button_pressed, mouse_position};
 use macroquad::math::{IVec2, Rect, Vec2};
 use macroquad::prelude::{
-    clear_background, draw_rectangle, next_frame, screen_height, screen_width, vec2,
+    MouseButton, clear_background, draw_rectangle, next_frame, screen_height, screen_width, vec2,
 };
 
 pub async fn level_selector(
@@ -75,37 +75,18 @@ pub async fn level_selector(
             grid_rect.point(),
             theme,
         );
+        selected_level = hovered_cell;
 
-        if let Some(coord) = selected_level.clone() {
+        if is_mouse_button_pressed(MouseButton::Left)
+            && let Some(coord) = selected_level.clone()
+        {
             if game_track
                 .select(coord.row(), coord.column(), &theme.resources.levels, theme)
                 .await
             {
-                // let anchor = Anchor::from_top(panel, Horizontal::Center, button_margin_v);
-                // let level_name = game_track.current.to_string();
-                // let title = new_text(&level_name, anchor, 1.0, theme);
-                // render_text(&title, &TEXT_STYLE);
-                // let subtitle = &game_track.get_current().subtitle;
-                //
-                // let icon_rect = get_tick_or_cross_rect(&title);
-                // let solved = game_track.is_solved(coord.row(), coord.column());
-                // render_tick_or_cross(icon_rect, solved, theme);
-                // let text = if solved {
-                //     "Level is solved"
-                // } else {
-                //     "Level is unsolved"
-                // };
-                // let anchor = Anchor::rightwards(title.rect(), Vertical::Center, theme.cell_pad());
-                // if new_imm_button("PLAY", anchor, theme).1.is_clicked() {
-                //     return Ok(NextStage::Play);
-                // }
-                // let anchor = Anchor::below(title.rect(), Horizontal::Center, theme.button_margin());
-                // let subtitle_box = new_text(subtitle, anchor, 1.0, theme);
-                // render_text(&subtitle_box, &TEXT_STYLE);
-                //
-                // render_rails_on_selected_level(coord, solved, theme);
-                //
-                // new_rendered_tooltip_at(text, icon_rect, mouse_pos, theme);
+                return Ok(NextStage::Play);
+            } else {
+                panic!("logic error: selected a non-existent level");
             }
         }
         // let anchor = Anchor::from_bottom(panel, Horizontal::Center, button_margin_v);

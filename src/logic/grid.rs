@@ -4,6 +4,9 @@ use crate::logic::intersection::{
 };
 use crate::logic::pixel_grid::Coord;
 use crate::logic::rails::Rails;
+use crate::render::grid_size_intersection;
+use crate::theme::Theme;
+use juquad::SizeInPixels2d;
 use juquad::widgets::anchor::{Horizontal, Vertical};
 use macroquad::prelude::{IVec2, ivec2};
 use std::fmt::{Debug, Display, Formatter};
@@ -91,8 +94,11 @@ impl Grid {
     pub fn columns(&self) -> i32 {
         self.num_columns
     }
-    pub fn size(&self) -> Coord {
+    pub fn dimensions(&self) -> Coord {
         Coord::new_i(self.rows(), self.columns())
+    }
+    pub fn size(&self, theme: &Theme) -> SizeInPixels2d {
+        grid_size_intersection(theme, self)
     }
     pub fn recalculate_rails(&mut self) {
         let mut rail_count = 0;

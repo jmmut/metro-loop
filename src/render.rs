@@ -267,7 +267,7 @@ pub fn render_grid_pos(
     top_left: PositionInPixels2d,
 ) {
     // base rail grid
-    draw_rail_grid(grid.size(), theme, top_left);
+    draw_rail_grid(grid.dimensions(), theme, top_left);
 
     // fix markers
     for i_row in 0..grid.rows() {
@@ -1008,17 +1008,24 @@ fn top_left_rail_intersection_pos(
 
 pub fn cell_top_left_coord(coord: Coord, theme: &Theme) -> Vec2 {
     let pos: Vec2 = coord.into();
-    pos * (vec2(theme.cell_width(), theme.cell_height()) + theme.cell_pad()) + theme.grid_pad()
+    let dimensions = vec2(theme.cell_width(), theme.cell_height());
+    theme.grid_pad() + theme.cell_pad() + pos * (dimensions + theme.cell_pad())
 }
 pub fn cell_top_left(i_row: i32, i_column: i32, theme: &Theme) -> Vec2 {
-    let x = theme.grid_pad() + i_column as f32 * (theme.cell_width() + theme.cell_pad());
-    let y = theme.grid_pad() + i_row as f32 * (theme.cell_height() + theme.cell_pad());
-    vec2(x, y)
+    cell_top_left_coord(Coord::new_i(i_row, i_column), theme)
+}
+pub fn cell_top_left_pos(i_row: i32, i_column: i32, theme: &Theme, pos: Vec2) -> Vec2 {
+    cell_top_left_coord(Coord::new_i(i_row, i_column), theme) + pos
 }
 pub fn grid_size_intersection(theme: &Theme, grid: &Grid) -> SizeInPixels2d {
-    (vec2(theme.cell_width(), theme.cell_height()) + theme.cell_pad())
-        * vec2(grid.columns() as f32, grid.rows() as f32)
+    grid_size_intersection_size(theme, grid.rows(), grid.columns())
 }
+
+pub fn grid_size_intersection_size(theme: &Theme, rows: i32, columns: i32) -> Vec2 {
+    (vec2(theme.cell_width(), theme.cell_height()) + theme.cell_pad())
+        * vec2(columns as f32, rows as f32)
+}
+
 pub fn cell_center_coord(coord: Coord, theme: &Theme) -> Vec2 {
     let top_left = cell_top_left_coord(coord, theme);
     top_left + vec2(theme.cell_width(), theme.cell_height()) * 0.5

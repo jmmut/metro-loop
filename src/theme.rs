@@ -119,6 +119,9 @@ impl Theme {
     pub fn grid_pad(&self) -> f32 {
         self.layout.grid_pad
     }
+    pub fn grid_pad_intersection(&self) -> f32 {
+        self.layout.grid_pad + self.cell_pad() * 0.5
+    }
     pub fn cell_pad(&self) -> f32 {
         self.layout.cell_pad
     }

@@ -880,8 +880,26 @@ pub async fn generate_grid(visualize: bool, theme: &Theme) -> Grid {
 pub fn pixel_to_coord(pixel_pos: Vec2, grid: &Grid, theme: &Theme) -> Option<Coord> {
     pixel_to_coord_inner(
         pixel_pos,
+        vec2(0.0, 0.0),
         grid.rows(),
         grid.columns(),
+        theme.grid_pad(),
+        theme.cell_pad(),
+        theme.cell_width(),
+        theme.cell_height(),
+    )
+}
+pub fn pixel_to_coord_pos(
+    pixel_pos: Vec2,
+    dimensions: Coord,
+    grid_pos: Vec2,
+    theme: &Theme,
+) -> Option<Coord> {
+    pixel_to_coord_inner(
+        pixel_pos,
+        grid_pos,
+        dimensions.row(),
+        dimensions.column(),
         theme.grid_pad(),
         theme.cell_pad(),
         theme.cell_width(),
@@ -891,6 +909,7 @@ pub fn pixel_to_coord(pixel_pos: Vec2, grid: &Grid, theme: &Theme) -> Option<Coo
 pub fn default_pixel_to_coord(pixel_pos: Vec2, theme: &Theme) -> Option<Coord> {
     pixel_to_coord_inner(
         pixel_pos,
+        vec2(0.0, 0.0),
         theme.default_rows(),
         theme.default_columns(),
         theme.grid_pad(),
@@ -901,6 +920,7 @@ pub fn default_pixel_to_coord(pixel_pos: Vec2, theme: &Theme) -> Option<Coord> {
 }
 fn pixel_to_coord_inner(
     pixel_pos: Vec2,
+    grid_pos: Vec2,
     rows: i32,
     columns: i32,
     grid_pad: f32,
@@ -908,8 +928,8 @@ fn pixel_to_coord_inner(
     cell_width: f32,
     cell_height: f32,
 ) -> Option<Coord> {
-    let grid_indexes =
-        (pixel_pos - grid_pad + cell_pad * 0.5) / (vec2(cell_width, cell_height) + cell_pad);
+    let grid_indexes = (pixel_pos - grid_pos - grid_pad - cell_pad * 0.5)
+        / (vec2(cell_width, cell_height) + cell_pad);
     let coord: Coord = grid_indexes.into();
     if in_expanded_range_inner(coord.row(), coord.column(), rows, columns) {
         Some(coord)
@@ -940,19 +960,22 @@ mod tests {
     #[test]
     fn test_pixel_to_row_column_out_top_left() {
         let pixel = vec2(1.0, 5.0);
-        let cell_coords = pixel_to_coord_inner(pixel, 5, 5, 10.0, 2.0, 8.0, 8.0);
+        let pos = vec2(0.0, 0.0);
+        let cell_coords = pixel_to_coord_inner(pixel, pos, 5, 5, 10.0, 2.0, 8.0, 8.0);
         assert_option_coord_eq(cell_coords, None, Coord::into);
     }
     #[test]
     fn test_pixel_to_row_column() {
         let pixel = vec2(25.0, 12.0);
-        let cell_coords = pixel_to_coord_inner(pixel, 5, 5, 10.0, 2.0, 8.0, 8.0);
+        let pos = vec2(0.0, 0.0);
+        let cell_coords = pixel_to_coord_inner(pixel, pos, 5, 5, 10.0, 2.0, 8.0, 8.0);
         assert_option_coord_eq(cell_coords, Some(Coord::new_i(0, 1)), |c| c.floor().into());
     }
     #[test]
     fn test_pixel_to_row_column_in_cell_border() {
-        let pixel = vec2(28.0, 9.0);
-        let cell_coords = pixel_to_coord_inner(pixel, 5, 5, 10.0, 2.0, 8.0, 8.0);
+        let pixel = vec2(28.0, 11.0);
+        let pos = vec2(0.0, 0.0);
+        let cell_coords = pixel_to_coord_inner(pixel, pos, 5, 5, 10.0, 2.0, 8.0, 8.0);
         assert_option_coord_eq(cell_coords, Some(Coord::new_i(0, 1)), |c| c.floor().into());
     }
 }

@@ -1,24 +1,23 @@
 use crate::level_history::{GameTrack, Solved};
 use crate::logic::pixel_grid::{Coord, option_equals_cell};
-use crate::render::{Animation, RenderRail, cell_top_left, draw_rail_grid, render_rail};
+use crate::render::{
+    Animation, RenderRail, cell_top_left, cell_top_left_pos, draw_rail_grid,
+    grid_size_intersection_size, render_rail,
+};
 use crate::scenes::main_menu::campaign::Campaign;
 use crate::scenes::main_menu::main_menu::{Transition, compute_campaign_layout};
-use crate::scenes::play::default_pixel_to_coord;
-use crate::scenes::play::panel::{get_tick_or_cross_rect, render_tick_or_cross};
-use crate::theme::{Theme, new_imm_button, new_text, render_text, render_tooltip};
+use crate::scenes::play::pixel_to_coord_pos;
+use crate::theme::{Theme, new_text, render_tooltip};
 use crate::{
-    AnyError, BACKGROUND, DISABLED_CELL, ENABLED_CELL, HOVERED_CELL, NextStage, PANEL_BACKGROUND,
-    RAIL, TEXT_STYLE, UNREACHABLE_RAIL, new_layout,
+    AnyError, BACKGROUND, DISABLED_CELL, ENABLED_CELL, HOVERED_CELL, NextStage, RAIL, TEXT_STYLE,
+    UNREACHABLE_RAIL, new_layout,
 };
 use juquad::draw::draw_rect;
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
-use juquad::widgets::Widget;
-use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
+use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::text::TextRect;
-use macroquad::input::{
-    KeyCode, MouseButton, is_key_pressed, is_mouse_button_pressed, mouse_position,
-};
+use macroquad::input::{KeyCode, is_key_pressed, mouse_position};
 use macroquad::math::{IVec2, Rect, Vec2};
 use macroquad::prelude::{
     clear_background, draw_rectangle, next_frame, screen_height, screen_width, vec2,
@@ -43,6 +42,7 @@ pub async fn level_selector(
         .levels
         .len() as i32;
     let grid_sections = 8.max(theme.resources.levels.sections.len() + 1) as i32;
+    let uniform_rows = theme.resources.levels.sections.len() as i32;
     theme.layout.resize_grid_mut(grid_sections, longest_section);
     let mut selected_level = game_track.get_next_unsolved_ids(theme).await;
     loop {
@@ -54,57 +54,58 @@ pub async fn level_selector(
         }
         Campaign::update_layout(compute_campaign_layout(screen, theme), &mut campaign);
 
+        let grid_dimensions = Coord::new_i(uniform_rows, longest_section);
+        let screen_rect = Rect::new(0.0, 0.0, screen.x, screen.y);
+        let big_margin = Vec2::splat(theme.grid_pad_intersection());
+        let anchor = Anchor::from_top(screen_rect, Horizontal::Center, vec2(0.0, 0.0));
+        let grid_size = grid_size_intersection_size(theme, uniform_rows, longest_section);
+        let grid_size = grid_size + 2.0 * big_margin;
+        let grid_rect = anchor.get_rect(grid_size);
+
         let mouse_pos = Vec2::from(mouse_position());
-        let hovered_cell = default_pixel_to_coord(mouse_pos, &theme);
+        let hovered_cell =
+            pixel_to_coord_pos(mouse_pos, grid_dimensions, grid_rect.point(), &theme);
 
         clear_background(BACKGROUND);
-        let grid_size = Coord::new_i(
-            theme.resources.levels.sections.len() as i32,
-            longest_section,
+        draw_rail_grid(grid_dimensions, theme, grid_rect.point());
+        // draw_rect_lines(grid_rect, 2.0, macroquad::color::RED);
+        render_solved(
+            &game_track.levels_solved,
+            &hovered_cell,
+            grid_rect.point(),
+            theme,
         );
-        draw_rail_grid(grid_size, theme, vec2(0.0, 0.0));
-        render_solved(&game_track.levels_solved, &hovered_cell, theme);
-
-        let panel = theme.default_button_panel_rect();
-        draw_rect(panel, PANEL_BACKGROUND);
-
-        if is_mouse_button_pressed(MouseButton::Left) {
-            if !panel.contains(mouse_pos) {
-                selected_level = hovered_cell;
-            };
-        }
 
         if let Some(coord) = selected_level.clone() {
             if game_track
                 .select(coord.row(), coord.column(), &theme.resources.levels, theme)
                 .await
             {
-                let anchor = Anchor::from_top(panel, Horizontal::Center, button_margin_v);
-                let level_name = game_track.current.to_string();
-                let title = new_text(&level_name, anchor, 1.0, theme);
-                render_text(&title, &TEXT_STYLE);
-                let subtitle = &game_track.get_current().subtitle;
-
-                let icon_rect = get_tick_or_cross_rect(&title);
-                let solved = game_track.is_solved(coord.row(), coord.column());
-                render_tick_or_cross(icon_rect, solved, theme);
-                let text = if solved {
-                    "Level is solved"
-                } else {
-                    "Level is unsolved"
-                };
-                let anchor = Anchor::rightwards(title.rect(), Vertical::Center, theme.cell_pad());
-                if new_imm_button("PLAY", anchor, theme).1.is_clicked() {
-                    return Ok(NextStage::Play);
-                }
-                let anchor = Anchor::below(title.rect(), Horizontal::Center, theme.button_margin());
-                let subtitle_box = new_text(subtitle, anchor, 1.0, theme);
-                render_text(&subtitle_box, &TEXT_STYLE);
-
-                render_rails_on_selected_level(coord, solved, theme);
-
-                // new_rendered_tooltip_at(subtitle, title.rect(), mouse_pos, theme);
-                new_rendered_tooltip_at(text, icon_rect, mouse_pos, theme);
+                // let anchor = Anchor::from_top(panel, Horizontal::Center, button_margin_v);
+                // let level_name = game_track.current.to_string();
+                // let title = new_text(&level_name, anchor, 1.0, theme);
+                // render_text(&title, &TEXT_STYLE);
+                // let subtitle = &game_track.get_current().subtitle;
+                //
+                // let icon_rect = get_tick_or_cross_rect(&title);
+                // let solved = game_track.is_solved(coord.row(), coord.column());
+                // render_tick_or_cross(icon_rect, solved, theme);
+                // let text = if solved {
+                //     "Level is solved"
+                // } else {
+                //     "Level is unsolved"
+                // };
+                // let anchor = Anchor::rightwards(title.rect(), Vertical::Center, theme.cell_pad());
+                // if new_imm_button("PLAY", anchor, theme).1.is_clicked() {
+                //     return Ok(NextStage::Play);
+                // }
+                // let anchor = Anchor::below(title.rect(), Horizontal::Center, theme.button_margin());
+                // let subtitle_box = new_text(subtitle, anchor, 1.0, theme);
+                // render_text(&subtitle_box, &TEXT_STYLE);
+                //
+                // render_rails_on_selected_level(coord, solved, theme);
+                //
+                // new_rendered_tooltip_at(text, icon_rect, mouse_pos, theme);
             }
         }
         // let anchor = Anchor::from_bottom(panel, Horizontal::Center, button_margin_v);
@@ -163,17 +164,18 @@ fn render_rails_on_selected_level(coord: Coord, is_solved: bool, theme: &Theme) 
     }
 }
 
-pub fn render_solved(solved: &Solved, hovered_cell: &Option<Coord>, theme: &Theme) {
+pub fn render_solved(solved: &Solved, hovered_cell: &Option<Coord>, pos: Vec2, theme: &Theme) {
     for (i_row, section) in solved.iter().enumerate() {
         for (i_column, level) in section.iter().enumerate() {
-            render_solved_at(hovered_cell, theme, i_row, i_column, level);
+            render_solved_at(hovered_cell, pos, theme, i_row, i_column, level);
         }
     }
-    render_solved_at(hovered_cell, theme, solved.len(), 0, &false);
+    render_solved_at(hovered_cell, pos, theme, solved.len(), 0, &false);
 }
 
 fn render_solved_at(
     hovered_cell: &Option<Coord>,
+    pos: Vec2,
     theme: &Theme,
     i_row: usize,
     i_column: usize,
@@ -186,7 +188,7 @@ fn render_solved_at(
     } else {
         if *level { ENABLED_CELL } else { DISABLED_CELL }
     };
-    let cell_pos = cell_top_left(i_row, i_column, theme);
+    let cell_pos = cell_top_left_pos(i_row, i_column, theme, pos);
     draw_rectangle(
         cell_pos.x,
         cell_pos.y,

@@ -7,7 +7,9 @@ use crate::render::{
 use crate::scenes::loading_screen::Resources;
 use crate::scenes::main_menu::main_menu::Transition;
 use crate::sound::Sounds;
-use crate::theme::{Theme, new_button, new_layout_v, new_text, render_button, render_disablable_button, render_text};
+use crate::theme::{
+    Theme, new_button, new_layout_v, new_text, render_button, render_disablable_button, render_text,
+};
 use crate::{
     AnyResult, BACKGROUND, DISABLED_CELL, ENABLED_CELL, FAILING, FAILING_DARK, NextStage,
     PANEL_BACKGROUND, SUCCESS, SUCCESS_DARK, TEXT_STYLE, TRANSPARENT,

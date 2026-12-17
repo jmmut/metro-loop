@@ -12,6 +12,7 @@ use macroquad::prelude::{DrawTextureParams, Image, Texture2D, draw_texture_ex};
 
 pub struct Campaign {
     rect: Rect,
+    font_size_coef: f32,
     image: Image,
     sample: f64,
 }
@@ -22,23 +23,22 @@ impl Default for Campaign {
 }
 impl Campaign {
     pub fn new() -> Self {
-        let rect = Rect::default();
-        let image = Image::gen_image_color(1, 1, BACKGROUND);
-        let sample = 0.5_f64;
         Self {
-            rect,
-            image,
-            sample,
+            rect: Rect::default(),
+            image: Image::gen_image_color(1, 1, BACKGROUND),
+            sample: 0.5_f64,
+            font_size_coef: 1.0,
         }
     }
     pub fn rect(&self) -> Rect {
         self.rect
     }
-    pub fn update_layout(campaign_rect: Rect, campaign: &mut Campaign) {
+    pub fn update_layout(campaign_rect: Rect, font_size_coef: f32, campaign: &mut Campaign) {
         if campaign_rect.size() != campaign.rect.size() {
             campaign.image = Image::gen_image_color(campaign_rect.w as u16, 1, WHITE);
         }
         campaign.rect = campaign_rect;
+        campaign.font_size_coef = font_size_coef;
     }
     pub fn interact(
         input: &Box<dyn InputTrait>,
@@ -54,7 +54,13 @@ impl Campaign {
         )
     }
     pub fn render(interaction: Interaction, theme: &Theme, campaign: &Campaign) {
-        render(interaction, &campaign.image, campaign.rect, theme)
+        render(
+            interaction,
+            &campaign.image,
+            campaign.rect,
+            campaign.font_size_coef,
+            theme,
+        )
     }
 }
 
@@ -82,7 +88,13 @@ fn interact(
     interaction
 }
 
-fn render(interaction: Interaction, campaign_image: &Image, campaign_rect: Rect, theme: &Theme) {
+fn render(
+    interaction: Interaction,
+    campaign_image: &Image,
+    campaign_rect: Rect,
+    font_size_coef: f32,
+    theme: &Theme,
+) {
     let state_style = MAIN_MENU_CAMPAIGN_STYLE.choose(interaction);
     if theme.preferences.texture_animations {
         draw_texture_ex(
@@ -106,7 +118,7 @@ fn render(interaction: Interaction, campaign_image: &Image, campaign_rect: Rect,
     let mut campaign_text = new_text_internal(
         "CAMPAIGN",
         anchor,
-        2.0,
+        font_size_coef,
         &theme.layout,
         Some(&theme.resources.title_font),
     );

@@ -6,10 +6,10 @@ use crate::render::{
 };
 use crate::scenes::main_menu::campaign_button::Campaign;
 use crate::scenes::main_menu::main_menu::{
-    Transition, compute_campaign_layout, compute_play_layout, interp_rect,
+    Transition, compute_campaign_layout, interp_rect,
 };
 use crate::scenes::play::pixel_to_coord_pos;
-use crate::theme::{Theme, new_layout, new_text, render_tooltip};
+use crate::theme::{Theme, new_layout, new_text, new_text_internal, render_tooltip};
 use crate::{
     AnyError, BACKGROUND, DISABLED_CELL, ENABLED_CELL, HOVERED_CELL, NextStage, RAIL, TEXT_STYLE,
     UNREACHABLE_RAIL,
@@ -18,6 +18,7 @@ use juquad::draw::draw_rect;
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
 use juquad::interpolation::smoother;
+use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::text::TextRect;
 use macroquad::input::{KeyCode, is_key_pressed, is_mouse_button_pressed, mouse_position};
@@ -60,8 +61,9 @@ pub async fn level_selector(
                 transition,
             });
         }
-        let (campaign_rect, grid_rect) = compute_layout(&transition, screen, theme);
-        Campaign::update_layout(campaign_rect, &mut campaign);
+        let (campaign_rect, campaign_font_coef, grid_rect) =
+            compute_layout(&transition, screen, theme);
+        Campaign::update_layout(campaign_rect, campaign_font_coef, &mut campaign);
 
         let mouse_pos = Vec2::from(mouse_position());
         let hovered_cell = pixel_to_coord_pos(mouse_pos, dimensions, grid_rect.point(), &theme);
@@ -195,16 +197,19 @@ fn render_solved_at(
     );
 }
 
-fn compute_layout(transition: &Transition, screen: Vec2, theme: &Theme) -> (Rect, Rect) {
+fn compute_layout(transition: &Transition, screen: Vec2, theme: &Theme) -> (Rect, f32, Rect) {
     let p_campaign = compute_play_layout(screen, theme);
     let c_campaign = compute_campaign_layout(screen, theme);
     let smooth_func = smoother;
-    let campaign_rect = match transition {
-        Transition::FromPlayToCampaign(t) => interp_rect(p_campaign, c_campaign, smooth_func, *t),
-        Transition::FromCampaignToPlay(t) => {
-            interp_rect(p_campaign, c_campaign, smooth_func, 1.0 - *t)
+    let (campaign_rect, campaign_font_coef) = match transition {
+        Transition::FromPlayToCampaign(t) => {
+            (interp_rect(p_campaign, c_campaign, smooth_func, *t), 2.0)
         }
-        Transition::Campaign => c_campaign,
+        Transition::FromCampaignToPlay(t) => (
+            interp_rect(p_campaign, c_campaign, smooth_func, 1.0 - *t),
+            1.0,
+        ),
+        Transition::Campaign => (c_campaign, 2.0),
         _ => {
             panic!(
                 "logic error: computing campaign layout on a transition '{:?}'",
@@ -233,5 +238,26 @@ fn compute_layout(transition: &Transition, screen: Vec2, theme: &Theme) -> (Rect
         grid_size_intersection_size(theme, grid_dimensions.row(), grid_dimensions.column());
     let grid_size = grid_size + 2.0 * big_margin;
     let grid_rect = anchor.get_rect(grid_size);
-    (campaign_rect, grid_rect)
+    (campaign_rect, campaign_font_coef, grid_rect)
+}
+
+pub fn compute_play_layout(screen: Vec2, theme: &Theme) -> Rect {
+    let text_rect = get_campaign_text_rect(screen, theme);
+    let c_campaign_rect = text_rect.rect();
+    c_campaign_rect
+}
+
+pub fn get_campaign_text_rect(screen: Vec2, theme: &Theme) -> TextRect {
+    let button_margin = theme.menu_button_margin();
+    // let panel_size = get_panel_size(screen, button_margin);
+
+    let anchor = Anchor::bottom_right_v(screen - Vec2::splat(button_margin));
+    let campaign_text = new_text_internal(
+        "CAMPAIGN",
+        anchor,
+        1.0,
+        &theme.layout,
+        Some(&theme.resources.title_font),
+    );
+    campaign_text
 }

@@ -1,5 +1,7 @@
 use macroquad::prelude::Conf;
-use metro_loop::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, fallible_main_sound};
+use metro_loop::{
+    DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, fallible_main_sound,
+};
 
 #[macroquad::main(window_conf)]
 async fn main() {
@@ -7,7 +9,6 @@ async fn main() {
         println!("Error: {}", e)
     }
 }
-
 
 fn window_conf() -> Conf {
     Conf {
@@ -18,4 +19,3 @@ fn window_conf() -> Conf {
         ..Default::default()
     }
 }
-

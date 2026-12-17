@@ -1,6 +1,9 @@
 use crate::logic::grid::Grid;
 use crate::scenes::loading_screen::Resources;
-use crate::{CELL_HEIGHT, CELL_PAD, CELL_WIDTH, DISABLED_STYLE, GRID_PAD, NUM_COLUMNS, NUM_ROWS, RAIL_WIDTH, STYLE};
+use crate::{
+    CELL_HEIGHT, CELL_PAD, CELL_WIDTH, DISABLED_STYLE, GRID_PAD, NUM_COLUMNS, NUM_ROWS, RAIL_WIDTH,
+    STYLE,
+};
 use juquad::draw::{draw_rect, draw_rect_lines};
 use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::Widget;

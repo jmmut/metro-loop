@@ -3,7 +3,10 @@ use crate::scenes::help::virtual_rect;
 use crate::scenes::main_menu::main_menu::{Transition, compute_options_layout};
 use crate::scenes::main_menu::options_button::Options;
 use crate::slider::Slider;
-use crate::theme::{Theme, labels_from_theme, new_button, new_layout, new_text_group_generic, render_button, render_text};
+use crate::theme::{
+    Theme, labels_from_theme, new_button, new_layout, new_text_group_generic, render_button,
+    render_text,
+};
 use crate::{AnyError, BACKGROUND, NextStage, PANEL_BACKGROUND, STYLE, TEXT_STYLE};
 use juquad::draw::draw_rect;
 use juquad::input::input_macroquad::InputMacroquad;

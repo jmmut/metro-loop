@@ -1,7 +1,7 @@
 use crate::scenes::main_menu::campaign_button::Campaign;
 use crate::scenes::main_menu::exit_button;
 use crate::scenes::main_menu::options_button::{Options, pinpoint_animation_stage};
-use crate::theme::{Theme, new_layout, new_text_internal};
+use crate::theme::{Theme, new_layout};
 use crate::{
     AnyError, BACKGROUND, FAILING, HOVERED_CELL, NextStage, STATIC_RAIL, STYLE, SUCCESS,
     USER_FIX_MARKER,
@@ -11,9 +11,7 @@ use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
 use juquad::interpolation::{Interpolation, smoother};
 use juquad::widgets::Style;
-use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Horizontal, Vertical};
-use juquad::widgets::text::TextRect;
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
@@ -113,10 +111,11 @@ pub async fn main_menu(
                 transition,
             });
         }
-        let (options_rect, campaign_rect, exit_rect) = compute_layout(screen, &transition, theme);
+        let (options_rect, campaign_rect, campaign_font_coef, exit_rect) =
+            compute_layout(screen, &transition, theme);
 
         Options::update_layout(options_rect, &theme, &mut options);
-        Campaign::update_layout(campaign_rect, &mut campaign);
+        Campaign::update_layout(campaign_rect, campaign_font_coef, &mut campaign);
         // previous_screen = screen;
 
         clear_background(BACKGROUND);
@@ -191,7 +190,7 @@ pub async fn main_menu(
     }
 }
 
-fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect, Rect, Rect) {
+fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect, Rect, f32, Rect) {
     let (mm_options_rect, mm_campaign_rect, mm_exit_rect) = compute_main_menu_layout(screen, theme);
     let o_options_rect = compute_options_layout(screen, theme);
     let c_campaign_rect = compute_campaign_layout(screen, theme);
@@ -221,7 +220,7 @@ fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect
             );
         }
     };
-    rects
+    (rects.0, rects.1, 2.0, rects.2)
 }
 
 pub fn interp_rect(from: Rect, to: Rect, smooth_func: fn(f32) -> f32, t: f32) -> Rect {
@@ -283,27 +282,6 @@ pub fn compute_options_layout(screen: Vec2, theme: &Theme) -> Rect {
     let options_size = panel_size * OPTIONS_SIZE_COEF;
     let options_rect = round_rect(options_anchor.get_rect(options_size));
     options_rect
-}
-
-pub fn compute_play_layout(screen: Vec2, theme: &Theme) -> Rect {
-    let text_rect = get_campaign_text_rect(screen, theme);
-    let c_campaign_rect = text_rect.rect();
-    c_campaign_rect
-}
-
-pub fn get_campaign_text_rect(screen: Vec2, theme: &Theme) -> TextRect {
-    let button_margin = theme.menu_button_margin();
-    // let panel_size = get_panel_size(screen, button_margin);
-
-    let anchor = Anchor::bottom_right_v(screen - Vec2::splat(button_margin));
-    let campaign_text = new_text_internal(
-        "CAMPAIGN",
-        anchor,
-        2.0,
-        &theme.layout,
-        Some(&theme.resources.title_font),
-    );
-    campaign_text
 }
 
 pub fn compute_campaign_layout(screen: Vec2, theme: &Theme) -> Rect {

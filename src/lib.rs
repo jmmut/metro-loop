@@ -5,6 +5,7 @@ pub mod logic {
     pub mod pixel_grid;
     pub mod rails;
 }
+pub mod args;
 pub mod level_history;
 pub mod levels;
 pub mod render;
@@ -12,7 +13,6 @@ pub mod shaders;
 pub mod slider;
 pub mod sound;
 pub mod theme;
-pub mod args;
 
 pub mod scenes {
     pub mod help;

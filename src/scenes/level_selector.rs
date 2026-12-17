@@ -9,10 +9,10 @@ use crate::scenes::main_menu::main_menu::{
     Transition, compute_campaign_layout, compute_play_layout, interp_rect,
 };
 use crate::scenes::play::pixel_to_coord_pos;
-use crate::theme::{Theme, new_text, render_tooltip};
+use crate::theme::{Theme, new_layout, new_text, render_tooltip};
 use crate::{
     AnyError, BACKGROUND, DISABLED_CELL, ENABLED_CELL, HOVERED_CELL, NextStage, RAIL, TEXT_STYLE,
-    UNREACHABLE_RAIL, new_layout,
+    UNREACHABLE_RAIL,
 };
 use juquad::draw::draw_rect;
 use juquad::input::input_macroquad::InputMacroquad;

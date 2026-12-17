@@ -13,14 +13,14 @@ use crate::render::{
     render_constraints, render_grid, top_left_rail_intersection,
 };
 use crate::scenes::main_menu::campaign_button::Campaign;
-use crate::scenes::main_menu::main_menu::{Transition, compute_play_layout};
+use crate::scenes::main_menu::main_menu::Transition;
 use crate::scenes::play::panel::Panel;
 use crate::shaders::{TIME_NAME, VALUE_NAME};
-use crate::theme::{Theme, new_text, render_text, render_tooltip};
+use crate::theme::{Theme, new_layout_v, new_text, render_text, render_tooltip};
 use crate::{
     AnyError, BACKGROUND, BACKGROUND_2, BACKGROUND_TEXT_STYLE, CACHE_TEXTURE,
     DEFAULT_SHOW_SOLUTION, MAX_CELLS_COEF, NEGATIVE_TEXT_STYLE, NextStage, SHOW_FPS, SHOW_SLIDER,
-    STEP_GENERATION, STYLE, TEXT_STYLE, TOOLTIP_DELAY, TRIANGLE, new_layout_v,
+    STEP_GENERATION, STYLE, TEXT_STYLE, TOOLTIP_DELAY, TRIANGLE,
 };
 use juquad::draw::{draw_rect, to_rect};
 use juquad::input::input_macroquad::InputMacroquad;

@@ -13,9 +13,9 @@ use metro_loop::levels::{Levels, RawLevels, RawSection};
 use metro_loop::scenes::loading_screen::Resources;
 use metro_loop::shaders::Materials;
 use metro_loop::sound::Sounds;
-use metro_loop::theme::{Preferences, Theme};
+use metro_loop::theme::{Preferences, Theme, new_layout};
 use metro_loop::{
-    AnyError, BACKGROUND, DEFAULT_WINDOW_TITLE, DISABLED_CELL, color_average_weight, new_layout,
+    AnyError, BACKGROUND, DEFAULT_WINDOW_TITLE, DISABLED_CELL, color_average_weight,
     width_to_height_default,
 };
 

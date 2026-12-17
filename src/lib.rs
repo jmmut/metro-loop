@@ -12,6 +12,7 @@ pub mod shaders;
 pub mod slider;
 pub mod sound;
 pub mod theme;
+pub mod args;
 
 pub mod scenes {
     pub mod help;
@@ -37,15 +38,19 @@ pub mod scenes {
     pub use play::play::play;
 }
 
+use crate::args::{Args, parse_args};
+use crate::level_history::GameTrack;
 use crate::logic::constraints::{Constraints, RailCoord};
 use crate::logic::grid::{Grid, get};
 use crate::scenes::main_menu::campaign_button::Campaign;
 use crate::scenes::main_menu::main_menu::Transition;
 use crate::scenes::main_menu::options_button::Options;
-use crate::theme::Layout;
+use crate::theme::Theme;
 use juquad::widgets::anchor::Vertical;
 use juquad::widgets::{StateStyle, Style};
+use macroquad::miniquad::date::now;
 use macroquad::prelude::*;
+use macroquad::rand::srand;
 
 pub const STARTING_SECTION: i32 = 0;
 pub const STARTING_LEVEL: i32 = 0;
@@ -174,31 +179,47 @@ pub const GRID_PAD: f32 = 60.0;
 pub type AnyError = Box<dyn std::error::Error>;
 pub type AnyResult<T> = Result<T, AnyError>;
 
-pub fn new_layout_v(screen: Vec2) -> Layout {
-    new_layout(screen.x, screen.y)
-}
-pub fn new_layout(screen_width: f32, screen_height: f32) -> Layout {
-    const FONT_SIZE: f32 = 16.0;
+pub async fn fallible_main_sound() -> AnyResult<()> {
+    let seed = now() as u64;
+    srand(seed);
 
-    let update_scale = |value: f32| choose_scale(screen_width, screen_height, value);
-    let font_size = update_scale(FONT_SIZE).round();
-    let grid_pad = update_scale(GRID_PAD).round();
-    let cell_pad = update_scale(CELL_PAD).round();
-    let rail_width = update_scale(RAIL_WIDTH).round();
-
-    Layout {
-        screen_width,
-        screen_height,
-        font_size,
-        cell_width: CELL_WIDTH,
-        cell_height: CELL_HEIGHT,
-        grid_pad,
-        cell_pad,
-        rail_width,
-        default_rows: NUM_ROWS,
-        default_columns: NUM_COLUMNS,
+    let args = parse_args()?;
+    let mut theme = scenes::loading_screen(args.sound_enabled).await?;
+    let res = fallible_main(args, &mut theme).await;
+    let sounds = &mut theme.resources.sounds;
+    let mut volume = sounds.get_volume();
+    for _ in 0..4 {
+        volume *= 0.5;
+        sounds.set_volume(volume);
     }
-    .readjust()
+    sounds.set_volume(0.0);
+    res
+}
+
+async fn fallible_main(args: Args, theme: &mut Theme) -> AnyResult<()> {
+    let mut game_track = GameTrack::new(args.section, args.level, &theme.resources.levels)?;
+    let mut next_stage = NextStage::new_main_menu();
+    loop {
+        next_stage = match next_stage {
+            NextStage::MainMenu {
+                options,
+                campaign,
+                transition,
+            } => scenes::main_menu(options, campaign, transition, theme).await?,
+            NextStage::LevelSelector {
+                campaign,
+                transition,
+            } => scenes::level_selector(campaign, transition, theme, &mut game_track).await?,
+            NextStage::Play {
+                campaign,
+                transition,
+            } => scenes::play(campaign, transition, theme, &mut game_track).await?,
+            NextStage::Help => scenes::help(theme).await?,
+            NextStage::Options { options } => scenes::options(options, theme).await?,
+            NextStage::Quit => return Ok(()),
+        };
+        next_frame().await // necessary to stop using events from the previous scene
+    }
 }
 
 pub enum NextStage {

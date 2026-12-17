@@ -1,10 +1,10 @@
 use crate::scenes::main_menu::campaign_button::Campaign;
 use crate::scenes::main_menu::exit_button;
 use crate::scenes::main_menu::options_button::{Options, pinpoint_animation_stage};
-use crate::theme::{Theme, new_text_internal};
+use crate::theme::{Theme, new_layout, new_text_internal};
 use crate::{
     AnyError, BACKGROUND, FAILING, HOVERED_CELL, NextStage, STATIC_RAIL, STYLE, SUCCESS,
-    USER_FIX_MARKER, new_layout,
+    USER_FIX_MARKER,
 };
 use juquad::draw::to_rect;
 use juquad::input::input_macroquad::InputMacroquad;

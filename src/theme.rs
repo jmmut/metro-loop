@@ -1,6 +1,6 @@
 use crate::logic::grid::Grid;
 use crate::scenes::loading_screen::Resources;
-use crate::{DISABLED_STYLE, NUM_COLUMNS, NUM_ROWS, STYLE};
+use crate::{CELL_HEIGHT, CELL_PAD, CELL_WIDTH, DISABLED_STYLE, GRID_PAD, NUM_COLUMNS, NUM_ROWS, RAIL_WIDTH, STYLE};
 use juquad::draw::{draw_rect, draw_rect_lines};
 use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::Widget;
@@ -47,6 +47,34 @@ pub struct Layout {
     pub rail_width: f32,
     pub default_rows: i32,
     pub default_columns: i32,
+}
+
+pub fn new_layout_v(screen: Vec2) -> Layout {
+    new_layout(screen.x, screen.y)
+}
+
+pub fn new_layout(screen_width: f32, screen_height: f32) -> Layout {
+    const FONT_SIZE: f32 = 16.0;
+
+    let update_scale = |value: f32| crate::choose_scale(screen_width, screen_height, value);
+    let font_size = update_scale(FONT_SIZE).round();
+    let grid_pad = update_scale(GRID_PAD).round();
+    let cell_pad = update_scale(CELL_PAD).round();
+    let rail_width = update_scale(RAIL_WIDTH).round();
+
+    Layout {
+        screen_width,
+        screen_height,
+        font_size,
+        cell_width: CELL_WIDTH,
+        cell_height: CELL_HEIGHT,
+        grid_pad,
+        cell_pad,
+        rail_width,
+        default_rows: NUM_ROWS,
+        default_columns: NUM_COLUMNS,
+    }
+    .readjust()
 }
 
 impl Layout {
@@ -388,7 +416,8 @@ pub fn render_tooltip(text_rect: &TextRect, style: &StateStyle) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, new_layout};
+    use crate::theme::new_layout;
+    use crate::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH};
 
     #[ignore] // no need to continually test the layout, only when doing layout refactoring
     #[test]

@@ -1,10 +1,10 @@
 use crate::levels::Levels;
 use crate::shaders::Materials;
 use crate::sound::Sounds;
-use crate::theme::{Preferences, Theme, new_text_unloaded, render_text};
+use crate::theme::{Preferences, Theme, new_layout, new_text_unloaded, render_text};
 use crate::{
     AnyError, BACKGROUND, DEFAULT_VOLUME, DISABLED_CELL, FAILING, RAIL, RAIL_BORDER, STYLE,
-    SUCCESS, TRANSPARENT, new_layout,
+    SUCCESS, TRANSPARENT,
 };
 use juquad::draw::{draw_rect, draw_rect_lines};
 use juquad::resource_loader::{Progress, ResourceLoader};

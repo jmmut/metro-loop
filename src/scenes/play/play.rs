@@ -12,7 +12,8 @@ use crate::render::{
     draw_user_rail_constraints, grid_size_intersection, render_cells_pos_texture,
     render_constraints, render_grid, top_left_rail_intersection,
 };
-use crate::scenes::main_menu::main_menu::Transition;
+use crate::scenes::main_menu::campaign::Campaign;
+use crate::scenes::main_menu::main_menu::{Transition, compute_play_layout};
 use crate::scenes::play::panel::Panel;
 use crate::shaders::{TIME_NAME, VALUE_NAME};
 use crate::theme::{Theme, new_text, render_text, render_tooltip};
@@ -22,6 +23,8 @@ use crate::{
     STEP_GENERATION, STYLE, TEXT_STYLE, TOOLTIP_DELAY, TRIANGLE, new_layout_v,
 };
 use juquad::draw::{draw_rect, to_rect};
+use juquad::input::input_macroquad::InputMacroquad;
+use juquad::input::input_trait::InputTrait;
 use juquad::lazy::text::mq_measure_text;
 use juquad::lazy::{Interactable, Renderable, WidgetTrait, set_positions};
 use juquad::widgets::Widget;
@@ -75,7 +78,13 @@ enum Tooltip {
     EditSolution,
 }
 
-pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextStage, AnyError> {
+pub async fn play(
+    campaign: Option<Campaign>,
+    transition: Transition,
+    theme: &mut Theme,
+    game_track: &mut GameTrack,
+) -> Result<NextStage, AnyError> {
+    let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
     let mut screen = vec2(screen_width(), screen_height());
     theme.layout = new_layout_v(screen);
     let (mut state, mut panel) = setup(theme, game_track);
@@ -89,6 +98,7 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
     } else {
         None
     };
+    let mut campaign = campaign.unwrap_or_default();
     let mut refresh_render = true;
     let mut resize = false;
     let mut debug_mouse = None;
@@ -106,7 +116,10 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
         if new_screen != screen || resize {
             screen = new_screen;
             theme.layout = new_layout_v(screen);
-            return Ok(NextStage::Play);
+            return Ok(NextStage::Play {
+                campaign: Some(campaign),
+                transition,
+            });
         }
 
         let (pos, hovered_cell) = handle_events(
@@ -118,6 +131,7 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
             &mut right_click_pressed,
         );
         state = handle_panel_ui(theme, state, &mut panel, &mut refresh_render).await;
+        let campaign_interaction = Campaign::interact(&input, theme, &mut campaign);
         if refresh_render || !CACHE_TEXTURE {
             update_panel_if_solved(&theme, &mut state, &mut panel);
         }
@@ -131,11 +145,11 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
         );
 
         update_texture(
+            &state,
+            time_since_previous_frame,
             &mut bands_texture,
             &mut theme.resources.shaders.bands,
-            &mut state,
             &mut elapsed_in_shader,
-            time_since_previous_frame,
         );
 
         if refresh_render || !CACHE_TEXTURE {
@@ -176,6 +190,8 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
         panel.render_interactive();
         state.ui.render(pos, &theme);
 
+        Campaign::render(campaign_interaction, theme, &campaign);
+
         if SHOW_FPS {
             let text = format!("FPS: {}", get_fps());
             let text = new_text(&text, Anchor::top_left(0.0, 0.0), 1.0, &theme);
@@ -191,9 +207,12 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
             );
         }
 
-        if panel.main_menu.interaction().is_clicked() || is_key_pressed(KeyCode::Escape) {
+        if panel.main_menu.interaction().is_clicked()
+            || is_key_pressed(KeyCode::Escape)
+            || campaign_interaction.is_pressed()
+        {
             return Ok(NextStage::LevelSelector {
-                campaign: None,
+                campaign: Some(campaign),
                 transition: Transition::FromPlayToCampaign(0.0),
             });
         }
@@ -205,11 +224,11 @@ pub async fn play(theme: &mut Theme, game_track: &mut GameTrack) -> Result<NextS
 }
 
 fn update_texture(
+    state: &State,
+    time_since_last_frame: f32,
     texture: &mut Option<RenderTarget>,
     shader: &mut Material,
-    state: &mut State,
     elapsed_in_shader: &mut f32,
-    time_since_last_frame: f32,
 ) {
     if let Some(texture) = texture {
         if let Some(satisfaction) = state.cached_satisfaction

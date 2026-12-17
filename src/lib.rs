@@ -211,7 +211,10 @@ pub enum NextStage {
         campaign: Option<Campaign>,
         transition: Transition,
     },
-    Play,
+    Play {
+        campaign: Option<Campaign>,
+        transition: Transition,
+    },
     Help,
     Options {
         options: Option<Options>,

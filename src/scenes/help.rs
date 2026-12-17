@@ -5,6 +5,7 @@ use crate::render::{
     render_constraints_params, render_grid_pos,
 };
 use crate::scenes::loading_screen::Resources;
+use crate::scenes::main_menu::main_menu::Transition;
 use crate::sound::Sounds;
 use crate::theme::{
     Theme, new_button, new_text, render_button, render_disablable_button, render_text,
@@ -84,7 +85,10 @@ pub async fn help(global_theme: &mut Theme) -> AnyResult<NextStage> {
         }
 
         if is_key_pressed(KeyCode::Escape) || ui.resume.interact().is_clicked() {
-            return Ok(NextStage::Play);
+            return Ok(NextStage::Play {
+                campaign: None,
+                transition: Transition::Play,
+            });
         }
 
         render_text(&ui.title, &TEXT_STYLE);

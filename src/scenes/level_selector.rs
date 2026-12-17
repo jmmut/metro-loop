@@ -55,7 +55,10 @@ pub async fn level_selector(
         }
         Transition::update(delta_time, &mut transition);
         if let Transition::Play = transition {
-            return Ok(NextStage::Play);
+            return Ok(NextStage::Play {
+                campaign: Some(campaign),
+                transition,
+            });
         }
         let (campaign_rect, grid_rect) = compute_layout(&transition, screen, theme);
         Campaign::update_layout(campaign_rect, &mut campaign);
@@ -209,10 +212,21 @@ fn compute_layout(transition: &Transition, screen: Vec2, theme: &Theme) -> (Rect
             );
         }
     };
+    let screen_top = match transition {
+        Transition::FromCampaignToPlay(t) => smooth_func(*t) * screen.y,
+        Transition::FromPlayToCampaign(t) => smooth_func(1.0 - *t) * screen.y,
+        Transition::Campaign => 0.0,
+        _ => {
+            panic!(
+                "logic error: computing campaign layout on a transition '{:?}'",
+                transition
+            );
+        }
+    };
 
     let grid_dimensions = get_levels_grid_dimension(theme);
     let available_width = screen.x - campaign_rect.w - 2.0 * theme.menu_button_margin();
-    let screen_rect = Rect::new(0.0, 0.0, available_width, screen.y);
+    let screen_rect = Rect::new(0.0, screen_top, available_width, screen.y);
     let big_margin = Vec2::splat(theme.grid_pad_intersection());
     let anchor = Anchor::from_top(screen_rect, Horizontal::Center, vec2(0.0, 0.0));
     let grid_size =

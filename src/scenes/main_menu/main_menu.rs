@@ -193,9 +193,7 @@ pub async fn main_menu(
 fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect, Rect, Rect) {
     let (mm_options_rect, mm_campaign_rect, mm_exit_rect) = compute_main_menu_layout(screen, theme);
     let o_options_rect = compute_options_layout(screen, theme);
-    let text_rect = get_campaign_text_rect(screen, theme);
     let c_campaign_rect = compute_campaign_layout(screen, theme);
-    let p_campaign_rect = text_rect.rect();
     let smooth_func = smoother;
     let interp_pos = |from: Rect, to: Rect, t: f32| -> (Rect, Rect, Rect) {
         let diff = to.point() - from.point();

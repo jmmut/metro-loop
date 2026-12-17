@@ -207,10 +207,7 @@ pub async fn play(
             );
         }
 
-        if panel.main_menu.interaction().is_clicked()
-            || is_key_pressed(KeyCode::Escape)
-            || campaign_interaction.is_pressed()
-        {
+        if is_key_pressed(KeyCode::Escape) || campaign_interaction.is_pressed() {
             return Ok(NextStage::LevelSelector {
                 campaign: Some(campaign),
                 transition: Transition::FromPlayToCampaign(0.0),
@@ -591,7 +588,11 @@ fn use_debug_slider(
     );
     set_positions(
         &mut slider,
-        Anchor::above(panel.main_menu.rect(), Horizontal::Center, theme.cell_pad()),
+        Anchor::from_top(
+            panel.rect,
+            Horizontal::Center,
+            Vec2::splat(theme.cell_pad()),
+        ),
     );
     slider.interact();
     if *slider_value != slider.custom.current {

@@ -5,9 +5,7 @@ use crate::render::{
     grid_size_intersection_size, render_rail,
 };
 use crate::scenes::main_menu::campaign_button::Campaign;
-use crate::scenes::main_menu::main_menu::{
-    Transition, compute_campaign_layout, interp_rect,
-};
+use crate::scenes::main_menu::main_menu::{Transition, compute_campaign_layout, interp_rect};
 use crate::scenes::play::pixel_to_coord_pos;
 use crate::theme::{Theme, new_layout, new_text, new_text_internal, render_tooltip};
 use crate::{

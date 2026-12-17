@@ -31,7 +31,6 @@ pub struct Panel {
     pub help: Button,
     pub restart_game: Button,
     pub next_game: Button,
-    pub main_menu: Button,
     pub show_solution: Option<Button>,
     satisfaction: SatisfactionPanel,
     next_allowed: bool,
@@ -66,8 +65,8 @@ impl Panel {
 
         let anchor = Anchor::from_bottom(panel_rect, Horizontal::Center, button_margin_v);
         let button_group = new_button_group(anchor, theme);
-        let [show_solution, restart_game, main_menu] =
-            button_group.create([show_solution_text(false, true), "RESTART", "CAMPAIGN"]);
+        let [show_solution, restart_game] =
+            button_group.create([show_solution_text(false, true), "RESTART"]);
 
         // let fit_rect = help
         //     .rect()
@@ -83,7 +82,6 @@ impl Panel {
             help,
             restart_game,
             next_game,
-            main_menu,
             show_solution: Some(show_solution),
             satisfaction: satisfaction_panel,
             next_allowed,
@@ -176,14 +174,14 @@ impl Panel {
         }
     }
     pub fn buttons(&self) -> Vec<&Button> {
-        let mut buttons = vec![&self.main_menu, &self.restart_game, &self.help];
+        let mut buttons = vec![&self.restart_game, &self.help];
         if let Some(button) = self.show_solution.as_ref() {
             buttons.push(button)
         }
         buttons
     }
     pub fn buttons_mut(&mut self) -> Vec<&mut Button> {
-        let mut buttons = vec![&mut self.main_menu, &mut self.restart_game, &mut self.help];
+        let mut buttons = vec![&mut self.restart_game, &mut self.help];
         if self.next_allowed {
             buttons.push(&mut self.next_game);
         }

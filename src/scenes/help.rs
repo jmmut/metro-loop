@@ -603,6 +603,9 @@ pub fn virtual_rect(anchor: Anchor) -> Rect {
 pub fn empty_rect(position: Vec2) -> Rect {
     to_rect(position, Vec2::default())
 }
+pub fn rect_from_to(point_a: Vec2, point_b: Vec2) -> Rect {
+    empty_rect(point_a).combine_with(empty_rect(point_b))
+}
 pub fn render_lines(
     lines: &[&str],
     mut anchor: Anchor,

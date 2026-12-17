@@ -41,7 +41,7 @@ pub async fn level_selector(
     // let grid_sections = 8.max(theme.resources.levels.sections.len() + 1) as i32;
     theme
         .layout
-        .resize_grid_mut(dimensions.row(), dimensions.column());
+        .resize_grid_mut(dimensions.row()+1, dimensions.column());
     let mut selected_level = game_track.get_next_unsolved_ids(theme).await;
     loop {
         let current_time = now();
@@ -50,7 +50,7 @@ pub async fn level_selector(
         if new_screen != screen {
             screen = new_screen;
             theme.layout =
-                new_layout(screen.x, screen.y).resize_grid(dimensions.row(), dimensions.column());
+                new_layout(screen.x, screen.y).resize_grid(dimensions.row()+1, dimensions.column());
         }
         Transition::update(delta_time, &mut transition);
         if let Transition::Play = transition {
@@ -108,7 +108,7 @@ pub async fn level_selector(
     }
 }
 
-fn get_levels_grid_dimension(theme: &Theme) -> Coord {
+pub fn get_levels_grid_dimension(theme: &Theme) -> Coord {
     let longest_section = theme
         .resources
         .levels
@@ -215,28 +215,42 @@ fn compute_layout(transition: &Transition, screen: Vec2, theme: &Theme) -> (Rect
             );
         }
     };
-    let screen_top = match transition {
-        Transition::FromCampaignToPlay(t) => smooth_func(*t) * screen.y,
-        Transition::FromPlayToCampaign(t) => smooth_func(1.0 - *t) * screen.y,
-        Transition::Campaign => 0.0,
-        _ => {
-            panic!(
-                "logic error: computing campaign layout on a transition '{:?}'",
-                transition
-            );
-        }
+
+    let grid_rect = compute_levels_grid_layout(transition, screen, campaign_rect, theme);
+    (campaign_rect, campaign_font_coef, grid_rect.unwrap())
+}
+
+pub fn compute_levels_grid_layout(transition: &Transition, screen: Vec2, campaign_rect: Rect, theme: &Theme) -> Option<Rect> {
+    let smooth_func = smoother;
+    let fake_screen = match transition {
+        Transition::FromCampaignToPlay(t) => Some(vec2(0.0, smooth_func(*t) * screen.y)),
+        Transition::FromPlayToCampaign(t) => Some(vec2(0.0, smooth_func(1.0 - *t) * screen.y)),
+        Transition::Campaign => Some(vec2(0.0, 0.0)),
+        Transition::FromMainMenuToCampaign(t) => Some(vec2(-screen.x * smooth_func(1.0 - *t), 0.0)),
+        Transition::FromCampaignToMainMenu(t) => Some(vec2(-screen.x * smooth_func(*t), 0.0)),
+        _ => None,
+        // _ => {
+        //     panic!(
+        //         "logic error: computing campaign layout on a transition '{:?}'",
+        //         transition
+        //     );
+        // }
     };
 
-    let grid_dimensions = get_levels_grid_dimension(theme);
-    let available_width = screen.x - campaign_rect.w - 2.0 * theme.menu_button_margin();
-    let screen_rect = Rect::new(0.0, screen_top, available_width, screen.y);
-    let big_margin = Vec2::splat(theme.grid_pad_intersection());
-    let anchor = Anchor::from_top(screen_rect, Horizontal::Center, vec2(0.0, 0.0));
-    let grid_size =
-        grid_size_intersection_size(theme, grid_dimensions.row(), grid_dimensions.column());
-    let grid_size = grid_size + 2.0 * big_margin;
-    let grid_rect = anchor.get_rect(grid_size);
-    (campaign_rect, campaign_font_coef, grid_rect)
+    if let Some(fake_screen) = fake_screen {
+        let grid_dimensions = get_levels_grid_dimension(theme);
+        let available_width = screen.x - campaign_rect.w - 2.0 * theme.menu_button_margin();
+        let screen_rect = Rect::new(fake_screen.x, fake_screen.y, available_width, screen.y);
+        let big_margin = Vec2::splat(theme.grid_pad_intersection());
+        let anchor = Anchor::from_top(screen_rect, Horizontal::Center, vec2(0.0, 0.0));
+        let grid_size =
+            grid_size_intersection_size(theme, grid_dimensions.row(), grid_dimensions.column());
+        let grid_size = grid_size + 2.0 * big_margin;
+        let grid_rect = anchor.get_rect(grid_size);
+        Some(grid_rect)
+    } else {
+        None
+    }
 }
 
 pub fn compute_play_layout(screen: Vec2, theme: &Theme) -> Rect {

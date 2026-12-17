@@ -17,12 +17,16 @@ use macroquad::miniquad::date::now;
 use macroquad::prelude::{
     Color, Rect, Vec2, clear_background, next_frame, screen_height, screen_width, vec2,
 };
+use crate::render::draw_rail_grid;
+use crate::scenes::level_selector::{compute_levels_grid_layout, get_levels_grid_dimension};
+use crate::scenes::options::{compute_options_panel, create_volume_slider, render_options};
+use crate::slider::Slider;
 
 pub const MAIN_MENU_CAMPAIGN_STYLE: Style = get_main_menu_style(SUCCESS);
 pub const MAIN_MENU_OPTIONS_STYLE: Style = get_main_menu_style(USER_FIX_MARKER);
 pub const MAIN_MENU_EXIT_STYLE: Style = get_main_menu_style(FAILING);
-const ANIMATION_DURATION: f32 = 0.3
-    // * 10.0
+const ANIMATION_DURATION: f32 = 0.4
+    // * 5.0
 ;
 
 const OPTIONS_SIZE_COEF: Vec2 = vec2(0.3, 1.0);
@@ -93,26 +97,17 @@ pub async fn main_menu(
     let mut options = options.unwrap_or_default();
     let mut campaign = campaign.unwrap_or_default();
     let mut exit_elapsed = 0.0;
+    let dimensions = get_levels_grid_dimension(theme);
 
     loop {
         let current_time = now();
         let delta_time = current_time - previous_time;
         let screen = vec2(screen_width(), screen_height());
-        theme.layout = new_layout(screen.x, screen.y);
+        theme.layout = new_layout(screen.x, screen.y).resize_grid(dimensions.row() + 1, dimensions.column());
 
-        Transition::update(delta_time, &mut transition);
-        if let Transition::Options = transition {
-            return Ok(NextStage::Options {
-                options: Some(options),
-            });
-        } else if let Transition::Campaign = transition {
-            return Ok(NextStage::LevelSelector {
-                campaign: Some(campaign),
-                transition,
-            });
-        }
         let (options_rect, campaign_rect, campaign_font_coef, exit_rect) =
             compute_layout(screen, &transition, theme);
+        let levels_grid = compute_levels_grid_layout(&transition, screen, campaign_rect, theme);
 
         Options::update_layout(options_rect, &theme, &mut options);
         Campaign::update_layout(campaign_rect, campaign_font_coef, &mut campaign);
@@ -141,6 +136,17 @@ pub async fn main_menu(
         }
         Options::render(interaction, &theme, &options);
 
+        if let Transition::FromMainMenuToOptions(t) = transition {
+            let mut panel = compute_options_panel(theme, screen, &options);
+            panel.x += screen.x * smoother(1.0 - t);
+            let mut slider = create_volume_slider(theme, vec2(0.0, 0.0));
+            render_options(panel, screen, &mut slider, &mut options, theme);
+        } else if let Transition::FromOptionsToMainMenu(t) = transition {
+            let mut panel = compute_options_panel(theme, screen, &options);
+            panel.x += screen.x * smoother(t);
+            let mut slider = create_volume_slider(theme, vec2(0.0, 0.0));
+            render_options(panel, screen, &mut slider, &mut options, theme);
+        }
         ////////////////// campaign
         let interaction = Campaign::interact(&input, theme, &mut campaign);
         if interaction.is_pressed() {
@@ -165,6 +171,10 @@ pub async fn main_menu(
         }
         Campaign::render(interaction, &theme, &campaign);
 
+        if let Some(levels_grid) = levels_grid {
+            draw_rail_grid(dimensions, theme, levels_grid.point());
+        }
+        
         ////////////////////// exit
         let interaction =
             exit_button::interact(delta_time, exit_rect, &input, theme, &mut exit_elapsed);
@@ -184,6 +194,17 @@ pub async fn main_menu(
         }
         if is_key_pressed(KeyCode::R) {
             return Ok(NextStage::new_main_menu());
+        }
+        Transition::update(delta_time, &mut transition);
+        if let Transition::Options = transition {
+            return Ok(NextStage::Options {
+                options: Some(options),
+            });
+        } else if let Transition::Campaign = transition {
+            return Ok(NextStage::LevelSelector {
+                campaign: Some(campaign),
+                transition,
+            });
         }
         previous_time = current_time;
         next_frame().await;

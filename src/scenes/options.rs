@@ -1,5 +1,5 @@
 use crate::render::{draw_line_thickness, render_cross_style, render_tick_style};
-use crate::scenes::help::virtual_rect;
+use crate::scenes::help::{rect_from_to, virtual_rect};
 use crate::scenes::main_menu::main_menu::{Transition, compute_options_layout};
 use crate::scenes::main_menu::options_button::Options;
 use crate::slider::Slider;
@@ -29,7 +29,7 @@ const PLUS_MINUS_PAD_END: f32 = 1.0 - PLUS_MINUS_PAD;
 pub async fn options(options: Option<Options>, theme: &mut Theme) -> Result<NextStage, AnyError> {
     let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
     let mut screen = vec2(screen_width(), screen_height());
-    let mut volume = change_volume(theme, vec2(0.0, 0.0));
+    let mut volume = create_volume_slider(theme, vec2(0.0, 0.0));
     let mut options = options.unwrap_or_default();
     let mut previous_time = now();
     loop {
@@ -40,63 +40,18 @@ pub async fn options(options: Option<Options>, theme: &mut Theme) -> Result<Next
             screen = new_screen;
             theme.layout = new_layout(screen.x, screen.y);
             Options::update_layout(compute_options_layout(screen, theme), theme, &mut options);
-            volume = change_volume(theme, vec2(0.0, 0.0));
+            volume = create_volume_slider(theme, vec2(0.0, 0.0));
         }
-        let panel = Rect::new(
-            theme.grid_pad(),
-            theme.grid_pad(),
-            screen.x - 2.0 * theme.grid_pad(),
-            screen.y - 2.0 * theme.grid_pad(),
-        );
+        let panel = compute_options_panel(theme, screen, &options);
 
         clear_background(BACKGROUND);
-        draw_rect(panel, PANEL_BACKGROUND);
+        // draw_rect(panel, macroquad::color::RED);
 
-        let point = vec2(panel.center().x, panel.y + theme.button_margin());
+        render_options(panel, screen, &mut volume, &mut options, theme);
 
-        let current = theme.font_size();
-        let font_size_str = format!("font size: {}", current);
-        let current = theme.preferred_rows();
-        let rows_str = format!("Rows in procedural levels: {}", current);
-        let current = theme.preferred_columns();
-        let columns_str = format!("Columns in procedural levels: {}", current);
-        let bands_str = "Animated textures".to_string();
-        let current = theme.volume();
-        let volume_str = if stopped(current) {
-            "Audio volume: stopped".to_string()
-        } else {
-            format!("Audio volume: {:.2}", current)
-        };
-        let group = new_text_group_generic(
-            Anchor::top_right_v(point),
-            theme,
-            LabelGroup {
-                alignment: Horizontal::Right,
-                margin: theme.cell_pad(),
-                ..labels_from_theme(theme)
-            },
-        );
-        let [
-            font_size_text,
-            rows_text,
-            columns_text,
-            bands_text,
-            volume_text,
-        ] = group.create([font_size_str, rows_str, columns_str, bands_str, volume_str]);
-
-        change_font_ui(theme, &font_size_text);
-        change_rows(theme, &rows_text);
-        change_columns(theme, &columns_text);
-        change_bands(theme, &mut options, screen, &bands_text);
-        interact_volume(&mut volume, theme, volume_text);
-
-        let anchor_point = vec2(panel.center().x, panel.bottom() - theme.button_margin());
-
-        let mut back = new_button("MENU", Anchor::bottom_center_v(anchor_point), theme);
         let interaction = Options::interact(delta_time, &input, theme, &mut options);
         if interaction.is_pressed()
             || is_key_pressed(KeyCode::Escape)
-            || back.interact().is_clicked()
         {
             return Ok(NextStage::MainMenu {
                 options: Some(options),
@@ -105,10 +60,57 @@ pub async fn options(options: Option<Options>, theme: &mut Theme) -> Result<Next
             });
         }
         Options::render(interaction, theme, &options);
-        render_button(&back);
         previous_time = current_time;
         next_frame().await
     }
+}
+
+pub fn compute_options_panel(theme: &Theme, screen: Vec2, options: &Options) -> Rect {
+    let margin = Vec2::splat(theme.menu_button_margin());
+    let top_left = vec2(options.rect.right(), 0.0) + margin;
+    let bottom_right = screen - margin;
+    let panel = rect_from_to(top_left, bottom_right);
+    panel
+}
+
+pub fn render_options(panel: Rect, screen: Vec2, mut volume: &mut Slider, mut options: &mut Options, theme: &mut Theme) {
+    let point = vec2(panel.center().x, panel.y + theme.button_margin());
+
+    let current = theme.font_size();
+    let font_size_str = format!("font size: {}", current);
+    let current = theme.preferred_rows();
+    let rows_str = format!("Rows in procedural levels: {}", current);
+    let current = theme.preferred_columns();
+    let columns_str = format!("Columns in procedural levels: {}", current);
+    let bands_str = "Animated textures".to_string();
+    let current = theme.volume();
+    let volume_str = if stopped(current) {
+        "Audio volume: stopped".to_string()
+    } else {
+        format!("Audio volume: {:.2}", current)
+    };
+    let group = new_text_group_generic(
+        Anchor::top_right_v(point),
+        theme,
+        LabelGroup {
+            alignment: Horizontal::Right,
+            margin: theme.cell_pad(),
+            ..labels_from_theme(theme)
+        },
+    );
+    let [
+    font_size_text,
+    rows_text,
+    columns_text,
+    bands_text,
+    volume_text,
+    ] = group.create([font_size_str, rows_str, columns_str, bands_str, volume_str]);
+
+    change_font_ui(theme, &font_size_text);
+    change_rows(theme, &rows_text);
+    change_columns(theme, &columns_text);
+    change_bands(theme, &mut options, screen, &bands_text);
+    interact_volume(&mut volume, theme, volume_text);
 }
 
 fn stopped(value: f32) -> bool {
@@ -160,7 +162,7 @@ fn change_bands(theme: &mut Theme, options: &mut Options, screen: Vec2, text_rec
         render_cross_style(rect_button, theme, state_style);
     }
 }
-fn change_volume(theme: &mut Theme, anchor_point: Vec2) -> Slider {
+pub fn create_volume_slider(theme: &Theme, anchor_point: Vec2) -> Slider {
     let current = theme.volume();
     let text = format!("Audio volume: {:.2}", current);
 

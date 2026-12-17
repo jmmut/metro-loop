@@ -17,8 +17,8 @@ pub mod scenes {
     pub mod help;
     pub use help::help;
     pub mod main_menu {
-        pub mod campaign;
-        pub mod exit;
+        pub mod campaign_button;
+        pub mod exit_button;
         pub mod main_menu;
         pub mod options_button;
     }
@@ -39,7 +39,7 @@ pub mod scenes {
 
 use crate::logic::constraints::{Constraints, RailCoord};
 use crate::logic::grid::{Grid, get};
-use crate::scenes::main_menu::campaign::Campaign;
+use crate::scenes::main_menu::campaign_button::Campaign;
 use crate::scenes::main_menu::main_menu::Transition;
 use crate::scenes::main_menu::options_button::Options;
 use crate::theme::Layout;

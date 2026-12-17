@@ -53,7 +53,7 @@ If that fails, you might need some system packages. If you're on linux, see how 
       - [ ] fix horizontal artifacts
   - [ ] buttons
   - [ ] satisfaction (blocked by ebi)
-- [ ] level selection
+- [/] level selection
   - [ ] get images
   - [ ] get japanese image
 - [ ] help

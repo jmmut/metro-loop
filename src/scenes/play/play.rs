@@ -12,7 +12,7 @@ use crate::render::{
     draw_user_rail_constraints, grid_size_intersection, render_cells_pos_texture,
     render_constraints, render_grid, top_left_rail_intersection,
 };
-use crate::scenes::main_menu::campaign::Campaign;
+use crate::scenes::main_menu::campaign_button::Campaign;
 use crate::scenes::main_menu::main_menu::{Transition, compute_play_layout};
 use crate::scenes::play::panel::Panel;
 use crate::shaders::{TIME_NAME, VALUE_NAME};

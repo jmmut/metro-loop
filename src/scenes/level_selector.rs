@@ -4,7 +4,7 @@ use crate::render::{
     Animation, RenderRail, cell_top_left, cell_top_left_pos, draw_rail_grid,
     grid_size_intersection_size, render_rail,
 };
-use crate::scenes::main_menu::campaign::Campaign;
+use crate::scenes::main_menu::campaign_button::Campaign;
 use crate::scenes::main_menu::main_menu::{
     Transition, compute_campaign_layout, compute_play_layout, interp_rect,
 };

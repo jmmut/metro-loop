@@ -1,5 +1,5 @@
-use crate::scenes::main_menu::campaign::Campaign;
-use crate::scenes::main_menu::exit;
+use crate::scenes::main_menu::campaign_button::Campaign;
+use crate::scenes::main_menu::exit_button;
 use crate::scenes::main_menu::options_button::{Options, pinpoint_animation_stage};
 use crate::theme::{Theme, new_text_internal};
 use crate::{
@@ -167,11 +167,12 @@ pub async fn main_menu(
         Campaign::render(interaction, &theme, &campaign);
 
         ////////////////////// exit
-        let interaction = exit::interact(delta_time, exit_rect, &input, theme, &mut exit_elapsed);
+        let interaction =
+            exit_button::interact(delta_time, exit_rect, &input, theme, &mut exit_elapsed);
         if interaction.is_clicked() || is_key_pressed(KeyCode::Escape) {
             return Ok(NextStage::Quit);
         }
-        exit::render(interaction, exit_rect, &theme, &mut exit_elapsed);
+        exit_button::render(interaction, exit_rect, &theme, &mut exit_elapsed);
 
         /////////////////////// handling other keyboard events
         if is_key_pressed(KeyCode::P) {

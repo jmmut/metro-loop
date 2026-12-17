@@ -1,4 +1,4 @@
-use crate::scenes::main_menu::campaign;
+use crate::scenes::main_menu::campaign_button;
 use crate::scenes::main_menu::main_menu::MAIN_MENU_CAMPAIGN_STYLE;
 use crate::theme::{Theme, new_text_internal, render_text};
 use crate::{BACKGROUND, TRANSPARENT};
@@ -45,7 +45,7 @@ impl Campaign {
         theme: &Theme,
         campaign: &mut Campaign,
     ) -> Interaction {
-        campaign::interact(
+        campaign_button::interact(
             campaign.rect,
             &input,
             theme,

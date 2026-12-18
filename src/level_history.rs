@@ -52,13 +52,13 @@ impl GameTrack {
             CurrentGame::Procedural => (self.levels_solved.len() as i32, 0),
         }
     }
-    pub async fn get_next_unsolved_ids(&mut self, theme: &Theme) -> Option<Coord> {
+    pub async fn get_next_unsolved_ids(&mut self, theme: &Theme) -> Coord {
         loop {
             let (section, level) = self.get_current_ids();
             if self.is_solved(section, level) {
                 self.next(theme).await;
             } else {
-                return Some(Coord::new_i(section, level));
+                return Coord::new_i(section, level);
             }
         }
     }

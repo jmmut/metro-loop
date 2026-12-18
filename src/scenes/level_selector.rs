@@ -1,18 +1,20 @@
 use crate::level_history::{GameTrack, Solved};
 use crate::logic::pixel_grid::{Coord, option_equals_cell};
 use crate::render::{
-    Animation, Animations, RenderRail, cell_top_left, cell_top_left_pos, draw_rail_grid,
-    grid_size_intersection_size, render_cells_pos_texture, render_rail,
+    Animation, Animations, RenderRail, cell_top_left, cell_top_left_pos, draw_lines,
+    draw_lines_thickness, draw_rail_grid, draw_triangles, grid_size_intersection_size,
+    render_cells_pos_texture, render_rail, top_left_rail_intersection_pos,
 };
+use crate::scenes::help::rect_from_to;
 use crate::scenes::main_menu::campaign_button::Campaign;
 use crate::scenes::main_menu::main_menu::{Transition, compute_campaign_layout, interp_rect, tick};
-use crate::scenes::play::{pixel_to_coord_pos, play, refresh_static_texture};
+use crate::scenes::play::{pixel_to_coord_pos, play, refresh_static_texture, render_title};
 use crate::theme::{Theme, new_layout, new_text, new_text_internal, render_tooltip};
 use crate::{
     AnyError, BACKGROUND, DISABLED_CELL, ENABLED_CELL, HOVERED_CELL, NextStage, RAIL, TEXT_STYLE,
-    UNREACHABLE_RAIL,
+    UNREACHABLE_RAIL, USER_FIX_MARKER,
 };
-use juquad::draw::draw_rect;
+use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
 use juquad::interpolation::smoother;
@@ -23,8 +25,7 @@ use macroquad::input::{KeyCode, is_key_pressed, is_mouse_button_pressed, mouse_p
 use macroquad::math::{IVec2, Rect, Vec2};
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
-    MouseButton, clear_background, draw_rectangle, next_frame, screen_height,
-    screen_width, vec2,
+    MouseButton, clear_background, draw_rectangle, next_frame, screen_height, screen_width, vec2,
 };
 
 pub async fn level_selector(
@@ -43,7 +44,7 @@ pub async fn level_selector(
     theme
         .layout
         .resize_grid_mut(dimensions.row() + 1, dimensions.column());
-    // let mut selected_level = game_track.get_next_unsolved_ids(theme).await;
+    let mut selected_level = game_track.get_next_unsolved_ids(theme).await;
     loop {
         let delta_time = tick(&mut previous_time);
         let new_screen = vec2(screen_width(), screen_height());
@@ -71,16 +72,18 @@ pub async fn level_selector(
             grid_rect.point(),
             theme,
         );
-        // selected_level = hovered_cell;
+        render_title(theme, grid_rect.point(), game_track, 1.0);
+        draw_cursor(selected_level, theme, grid_rect.point());
 
-        if is_mouse_button_pressed(MouseButton::Left)
-            && let Some(coord) = hovered_cell.clone()
-        {
+        if let Some(coord) = hovered_cell.clone() {
+            selected_level = coord;
             if game_track
                 .select(coord.row(), coord.column(), &theme.resources.levels, theme)
                 .await
             {
-                transition = Transition::FromCampaignToPlay(0.0);
+                if is_mouse_button_pressed(MouseButton::Left) {
+                    transition = Transition::FromCampaignToPlay(0.0);
+                }
             } else {
                 panic!("logic error: selected a non-existent level");
             }
@@ -111,6 +114,66 @@ pub async fn level_selector(
     }
 }
 
+fn draw_cursor(cursor: Coord, theme: &Theme, top_left: Vec2) {
+    let top_left_inters =
+        top_left_rail_intersection_pos(cursor.row(), cursor.column(), theme, top_left);
+    let bottom_right_inters =
+        top_left_rail_intersection_pos(cursor.row() + 1, cursor.column() + 1, theme, top_left);
+    let bottom_left_inters =
+        top_left_rail_intersection_pos(cursor.row() + 1, cursor.column(), theme, top_left);
+    let top_right_inters =
+        top_left_rail_intersection_pos(cursor.row(), cursor.column() + 1, theme, top_left);
+    // let cell_size = theme.cell_size();
+    // let rect = to_rect(top_left_inters, cell_size);
+    let rect = rect_from_to(top_left_inters, bottom_right_inters);
+    // draw_rect_lines(rect, 2.0, USER_FIX_MARKER);
+    for center_corner in [
+        bottom_right_inters - rect.center(),
+        top_left_inters - rect.center(),
+        bottom_left_inters - rect.center(),
+        top_right_inters - rect.center(),
+    ] {
+        let left = vec2(center_corner.y, -center_corner.x);
+        let left_back = (center_corner + left) * 0.5;
+        let right = -left;
+        let right_back = (center_corner + right) * 0.5;
+        let right_thickness_back = right_back.normalize() * (theme.cell_pad() * 0.5 + 1.0);
+        let left_thickness_back = left_back.normalize() * (theme.cell_pad() * 0.5 + 1.0);
+
+        // 1/tan((45+90)/2) : height diff between outer corner and inner corner so that the thickness is the same
+        let corner_cut = 1.5;
+        let sideways_thickness = corner_cut + 0.414;
+
+        let half_gap = 0.7;
+        let points_triangles = [
+            right_back + left_thickness_back * half_gap,
+            right_back + left_thickness_back * half_gap - right_thickness_back,
+            center_corner - left_thickness_back * corner_cut,
+            center_corner - right_thickness_back - left_thickness_back * sideways_thickness,
+            center_corner - right_thickness_back * corner_cut,
+            center_corner - right_thickness_back * sideways_thickness - left_thickness_back,
+            left_back + right_thickness_back * half_gap,
+            left_back + right_thickness_back * half_gap - left_thickness_back,
+        ];
+        let points_triangles = points_triangles.map(|p| rect.center() + p);
+        draw_triangles(&points_triangles, USER_FIX_MARKER);
+
+        let points = [
+            center_corner - left_thickness_back * corner_cut,
+            right_back + left_thickness_back * half_gap,
+            right_back + left_thickness_back * half_gap - right_thickness_back,
+            center_corner - right_thickness_back - left_thickness_back * sideways_thickness,
+            center_corner - right_thickness_back * sideways_thickness - left_thickness_back,
+            left_back + right_thickness_back * half_gap - left_thickness_back,
+            left_back + right_thickness_back * half_gap,
+            center_corner - right_thickness_back * corner_cut,
+            center_corner - left_thickness_back * corner_cut,
+        ];
+        let points = points.map(|p| rect.center() + p);
+        draw_lines_thickness(&points, 1.0, BACKGROUND);
+    }
+}
+
 pub fn get_levels_grid_dimension(theme: &Theme) -> Coord {
     let longest_section = theme
         .resources
@@ -135,32 +198,6 @@ pub fn new_rendered_tooltip_at(text: &str, triggering_rect: Rect, mouse_pos: Vec
     if triggering_rect.contains(mouse_pos) {
         let tooltip = new_tooltip(text, mouse_pos, theme);
         render_tooltip(&tooltip, &TEXT_STYLE);
-    }
-}
-
-fn render_rails_on_selected_level(coord: Coord, is_solved: bool, theme: &Theme) {
-    let i_row = coord.row();
-    let i_column = coord.column();
-    let points = [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)];
-    for i in 1..points.len() {
-        let level_solved = is_solved;
-        render_rail(
-            RenderRail {
-                reachable: level_solved,
-                start: IVec2::from(points[i - 1]),
-                end: IVec2::from(points[i]),
-                coord: IVec2::new(i_column, i_row),
-            },
-            theme,
-            &Animation::new_disabled(),
-        );
-        let color = if level_solved { RAIL } else { UNREACHABLE_RAIL };
-
-        let bottom_right = cell_top_left(i_row + points[i].1, i_column + points[i].0, theme);
-        let top_left = bottom_right - theme.cell_pad();
-        let intersection_rect =
-            Rect::new(top_left.x, top_left.y, theme.cell_pad(), theme.cell_pad());
-        draw_rect(intersection_rect, color);
     }
 }
 

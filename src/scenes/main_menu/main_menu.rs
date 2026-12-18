@@ -1,9 +1,11 @@
+use crate::level_history::GameTrack;
 use crate::render::draw_rail_grid;
 use crate::scenes::level_selector::{compute_levels_grid_layout, get_levels_grid_dimension};
 use crate::scenes::main_menu::campaign_button::Campaign;
 use crate::scenes::main_menu::exit_button;
 use crate::scenes::main_menu::options_button::{Options, pinpoint_animation_stage};
 use crate::scenes::options::{compute_options_panel, create_volume_slider, render_options};
+use crate::scenes::play::render_title;
 use crate::theme::{Theme, new_layout};
 use crate::{
     AnyError, BACKGROUND, FAILING, HOVERED_CELL, NextStage, STATIC_RAIL, STYLE, SUCCESS,
@@ -88,6 +90,7 @@ pub async fn main_menu(
     campaign: Option<Campaign>,
     mut transition: Transition,
     theme: &mut Theme,
+    game_track: &mut GameTrack,
 ) -> Result<NextStage, AnyError> {
     let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
     // let mut previous_screen = Vec2::default();
@@ -172,6 +175,7 @@ pub async fn main_menu(
 
         if let Some(levels_grid) = levels_grid {
             draw_rail_grid(dimensions, theme, levels_grid.point());
+            render_title(theme, levels_grid.point(), game_track, 1.0);
         }
 
         ////////////////////// exit

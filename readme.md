@@ -56,6 +56,7 @@ If that fails, you might need some system packages. If you're on linux, see how 
 - [/] level selection
   - [ ] get images
   - [ ] get japanese image
+  - [ ] store progress in all levels
 - [ ] help
 
 ### Minor

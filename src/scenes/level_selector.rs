@@ -1,32 +1,37 @@
 use crate::level_history::{GameTrack, Solved};
 use crate::logic::pixel_grid::{Coord, option_equals_cell};
 use crate::render::{
-    Animation, Animations, RenderRail, cell_top_left, cell_top_left_pos, draw_lines,
-    draw_lines_thickness, draw_rail_grid, draw_triangles, grid_size_intersection_size,
-    render_cells_pos_texture, render_rail, top_left_rail_intersection_pos,
+    Animations, cell_top_left_pos, draw_lines_thickness, draw_rail_grid, draw_triangles,
+    grid_size_intersection_size, render_cells_pos_texture, top_left_rail_intersection_pos,
 };
 use crate::scenes::help::rect_from_to;
 use crate::scenes::main_menu::campaign_button::Campaign;
 use crate::scenes::main_menu::main_menu::{Transition, compute_campaign_layout, interp_rect, tick};
-use crate::scenes::play::{pixel_to_coord_pos, play, refresh_static_texture, render_title};
-use crate::theme::{Theme, new_layout, new_text, new_text_internal, render_tooltip};
-use crate::{
-    AnyError, BACKGROUND, DISABLED_CELL, ENABLED_CELL, HOVERED_CELL, NextStage, RAIL, TEXT_STYLE,
-    UNREACHABLE_RAIL, USER_FIX_MARKER,
+use crate::scenes::play::{
+    new_text_pad, pixel_to_coord_pos, play, refresh_static_texture, render_title,
 };
-use juquad::draw::{draw_rect, draw_rect_lines, to_rect};
+use crate::theme::{Theme, new_layout, new_text, new_text_internal, render_text, render_tooltip};
+use crate::{
+    AnyError, BACKGROUND, BACKGROUND_TEXT_STYLE, DISABLED_CELL, ENABLED_CELL, HOVERED_CELL,
+    NextStage, SUCCESS, TEXT_STYLE, USER_FIX_MARKER,
+};
+use juquad::draw::{draw_rect, to_rect};
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
 use juquad::interpolation::smoother;
+use juquad::lazy::add_contour;
+use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::text::TextRect;
 use macroquad::input::{KeyCode, is_key_pressed, is_mouse_button_pressed, mouse_position};
-use macroquad::math::{IVec2, Rect, Vec2};
+use macroquad::math::{Rect, Vec2};
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
-    MouseButton, clear_background, draw_rectangle, next_frame, screen_height, screen_width, vec2,
+    MouseButton, TextParams, clear_background, draw_rectangle, draw_text_ex, next_frame,
+    screen_height, screen_width, vec2,
 };
+use std::f32::consts::PI;
 
 pub async fn level_selector(
     campaign: Option<Campaign>,
@@ -64,7 +69,14 @@ pub async fn level_selector(
         let hovered_cell = pixel_to_coord_pos(mouse_pos, dimensions, grid_rect.point(), &theme);
 
         clear_background(BACKGROUND);
-        draw_rail_grid(dimensions, theme, grid_rect.point());
+        draw_levels(
+            theme,
+            game_track,
+            dimensions,
+            grid_rect,
+            screen,
+            &transition,
+        );
         // draw_rect_lines(grid_rect, 2.0, macroquad::color::RED);
         render_solved(
             &game_track.levels_solved,
@@ -72,10 +84,11 @@ pub async fn level_selector(
             grid_rect.point(),
             theme,
         );
-        render_title(theme, grid_rect.point(), game_track, 1.0);
         draw_cursor(selected_level, theme, grid_rect.point());
 
-        if let Some(coord) = hovered_cell.clone() {
+        if let Some(coord) = hovered_cell.clone()
+            && let Transition::Campaign = transition
+        {
             selected_level = coord;
             if game_track
                 .select(coord.row(), coord.column(), &theme.resources.levels, theme)
@@ -112,6 +125,71 @@ pub async fn level_selector(
         }
         next_frame().await;
     }
+}
+
+pub fn draw_levels(
+    theme: &mut Theme,
+    game_track: &mut GameTrack,
+    dimensions: Coord,
+    grid_rect: Rect,
+    screen: Vec2,
+    transition: &Transition,
+) {
+    let top_left = levels_grid_top_left(&transition, screen).unwrap();
+    let screen_rect = to_rect(top_left, screen);
+    draw_back_panel(grid_rect, screen_rect, theme);
+
+    let grid_contents = rect_from_to(
+        top_left_rail_intersection_pos(0, 0, theme, grid_rect.point()),
+        top_left_rail_intersection_pos(
+            dimensions.row(),
+            dimensions.column(),
+            theme,
+            grid_rect.point(),
+        ),
+    );
+    draw_rect(grid_contents, BACKGROUND);
+
+    draw_rail_grid(dimensions, theme, grid_rect.point());
+    render_title(theme, grid_rect.point(), game_track, 1.0, false);
+
+    let text_dimensions = mq_measure_text(
+        &game_track.get_subtitle(),
+        Some(&theme.resources.text_font()),
+        (theme.font_size() * 1.0) as u16,
+        1.0,
+    );
+    let size_rotated = vec2(text_dimensions.height, text_dimensions.width);
+    let anchor = Anchor::center_right(grid_contents.x - 1.0 * theme.cell_pad(), screen.y * 0.5);
+    let rect = anchor.get_rect(size_rotated);
+    draw_text_ex(
+        &game_track.get_subtitle(),
+        rect.right(),
+        rect.bottom(),
+        TextParams {
+            font: Some(&theme.resources.text_font()),
+            font_size: (theme.font_size() * 1.0) as u16,
+            font_scale: 1.0,
+            font_scale_aspect: 1.0,
+            rotation: -PI * 0.5,
+            color: BACKGROUND,
+        },
+    );
+}
+
+fn draw_back_panel(grid_rect: Rect, screen_rect: Rect, theme: &Theme) {
+    let tight_grid_rect = add_contour(
+        grid_rect,
+        -vec2(theme.grid_pad_intersection(), theme.grid_pad_intersection()),
+    );
+    let panel = Rect::new(
+        screen_rect.x,
+        screen_rect.y,
+        tight_grid_rect.x + tight_grid_rect.w - theme.cell_pad(),
+        screen_rect.h,
+    );
+    draw_rect(panel, SUCCESS);
+    // draw_rect_lines(grid_rect, 2.0, macroquad::color::RED);
 }
 
 fn draw_cursor(cursor: Coord, theme: &Theme, top_left: Vec2) {
@@ -236,7 +314,7 @@ fn render_solved_at(
 }
 
 fn compute_layout(transition: &Transition, screen: Vec2, theme: &Theme) -> (Rect, f32, Rect) {
-    let p_campaign = compute_play_layout(screen, theme);
+    let (p_campaign, _play_campaign_font_coef) = compute_play_layout(screen, theme);
     let c_campaign = compute_campaign_layout(screen, theme);
     let smooth_func = smoother;
     let (campaign_rect, campaign_font_coef) = match transition {
@@ -245,7 +323,7 @@ fn compute_layout(transition: &Transition, screen: Vec2, theme: &Theme) -> (Rect
         }
         Transition::FromCampaignToPlay(t) => (
             interp_rect(p_campaign, c_campaign, smooth_func, 1.0 - *t),
-            1.0,
+            2.0,
         ),
         Transition::Campaign => (c_campaign, 2.0),
         _ => {
@@ -266,21 +344,7 @@ pub fn compute_levels_grid_layout(
     campaign_rect: Rect,
     theme: &Theme,
 ) -> Option<Rect> {
-    let smooth_func = smoother;
-    let fake_top_left = match transition {
-        Transition::FromCampaignToPlay(t) => Some(vec2(0.0, smooth_func(*t) * screen.y)),
-        Transition::FromPlayToCampaign(t) => Some(vec2(0.0, smooth_func(1.0 - *t) * screen.y)),
-        Transition::Campaign => Some(vec2(0.0, 0.0)),
-        Transition::FromMainMenuToCampaign(t) => Some(vec2(-screen.x * smooth_func(1.0 - *t), 0.0)),
-        Transition::FromCampaignToMainMenu(t) => Some(vec2(-screen.x * smooth_func(*t), 0.0)),
-        _ => None,
-        // _ => {
-        //     panic!(
-        //         "logic error: computing campaign layout on a transition '{:?}'",
-        //         transition
-        //     );
-        // }
-    };
+    let fake_top_left = levels_grid_top_left(transition, screen);
 
     if let Some(top_left) = fake_top_left {
         let grid_dimensions = get_levels_grid_dimension(theme);
@@ -298,10 +362,29 @@ pub fn compute_levels_grid_layout(
     }
 }
 
-pub fn compute_play_layout(screen: Vec2, theme: &Theme) -> Rect {
+fn levels_grid_top_left(transition: &Transition, screen: Vec2) -> Option<Vec2> {
+    let smooth_func = smoother;
+    let fake_top_left = match transition {
+        Transition::FromCampaignToPlay(t) => Some(vec2(0.0, smooth_func(*t) * screen.y)),
+        Transition::FromPlayToCampaign(t) => Some(vec2(0.0, smooth_func(1.0 - *t) * screen.y)),
+        Transition::Campaign => Some(vec2(0.0, 0.0)),
+        Transition::FromMainMenuToCampaign(t) => Some(vec2(-screen.x * smooth_func(1.0 - *t), 0.0)),
+        Transition::FromCampaignToMainMenu(t) => Some(vec2(-screen.x * smooth_func(*t), 0.0)),
+        _ => None,
+        // _ => {
+        //     panic!(
+        //         "logic error: computing campaign layout on a transition '{:?}'",
+        //         transition
+        //     );
+        // }
+    };
+    fake_top_left
+}
+
+pub fn compute_play_layout(screen: Vec2, theme: &Theme) -> (Rect, f32) {
     let text_rect = get_campaign_text_rect(screen, theme);
     let c_campaign_rect = text_rect.rect();
-    c_campaign_rect
+    (c_campaign_rect, 1.0)
 }
 
 pub fn get_campaign_text_rect(screen: Vec2, theme: &Theme) -> TextRect {

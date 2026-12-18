@@ -8,10 +8,12 @@ use crate::logic::grid::{
 use crate::logic::pixel_grid::{CellSpot, Coord, manhattan_distance};
 use crate::logic::rails::Rails;
 use crate::render::{
-    Animations, cell_top_left_coord, draw_line_thickness, draw_user_cell_constraint,
-    draw_user_rail_constraints, grid_size_intersection, render_cells_pos_texture,
-    render_constraints_params, render_grid, render_grid_pos, top_left_rail_intersection_pos,
+    Animations, cell_top_left_coord, draw_line_thickness, draw_triangles,
+    draw_user_cell_constraint, draw_user_rail_constraints, grid_size_intersection,
+    render_cells_pos_texture, render_constraints_params, render_grid, render_grid_pos,
+    top_left_rail_intersection_pos,
 };
+use crate::scenes::level_selector::compute_play_layout;
 use crate::scenes::main_menu::campaign_button::Campaign;
 use crate::scenes::main_menu::main_menu::Transition;
 use crate::scenes::play::panel::Panel;
@@ -122,6 +124,8 @@ pub async fn play(
                 transition,
             });
         }
+        let (campaign_rect, campaign_font_coef) = compute_play_layout(screen, theme);
+        Campaign::update_layout(campaign_rect, campaign_font_coef, &mut campaign);
 
         let (pos, hovered_cell) = handle_events(
             current_time,
@@ -408,33 +412,43 @@ pub fn refresh_static_texture(
         clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
     }
     panel.render_static(theme);
-    render_title(theme, top_left, state.game_track, 1.25);
+    render_title(theme, top_left, state.game_track, 1.25, true);
     render_grid_and_constraints(&theme, &state, animations, top_left);
     if render_target.is_some() {
         set_default_camera();
     }
 }
 
-pub fn render_title(theme: &Theme, top_left: Vec2, game_track: &GameTrack, font_scale: f32) {
+pub fn render_title(
+    theme: &Theme,
+    top_left: Vec2,
+    game_track: &GameTrack,
+    font_scale: f32,
+    subtitle: bool,
+) {
     let grid_top_left = top_left_rail_intersection_pos(0, 0, theme, top_left);
-    let tab_start = grid_top_left + vec2(theme.rail_width(), 0.0);
+    let tab_start = grid_top_left + vec2(theme.rail_width() * 2.0, 0.0);
     let anchor = Anchor::bottom_left_v(tab_start);
     let text_rect = new_text_pad(
         &game_track.get_title(),
         anchor,
         theme.font_size() * font_scale,
         Some(&theme.resources.title_font()),
-        vec2(0.5, 0.5),
+        vec2(0.0, 0.5),
         mq_measure_text,
     );
     render_text(&text_rect, &NEGATIVE_TEXT_STYLE);
     let rect = text_rect.rect();
-    let corner_size = rect.h * 0.2;
-    draw_triangle(
-        rect.point(),
-        rect.point() + vec2(0.0, corner_size),
-        rect.point() + vec2(corner_size, 0.0),
-        BACKGROUND,
+    let corner_size = theme.rail_width();
+
+    draw_triangles(
+        &[
+            rect.point(),
+            rect.point() + vec2(-corner_size, corner_size),
+            rect.point() + vec2(0.0, rect.h),
+            rect.point() + vec2(0.0, rect.h) - vec2(corner_size, 0.0),
+        ],
+        NEGATIVE_TEXT_STYLE.bg_color,
     );
     let right_corner = vec2(rect.right(), rect.bottom());
     let right_corner_end = right_corner + vec2(rect.h * 2.5 / 4.0, 0.0);
@@ -445,19 +459,21 @@ pub fn render_title(theme: &Theme, top_left: Vec2, game_track: &GameTrack, font_
         NEGATIVE_TEXT_STYLE.bg_color,
     );
 
-    // subtitle
-    // let grid = &state.game_track.get_current().initial_grid;
-    // let grid_bottom_right = top_left_rail_intersection(grid.rows(), grid.columns(), theme);
-    let anchor = Anchor::bottom_left_v(right_corner_end);
-    let text_rect = new_text_pad(
-        &game_track.get_subtitle(),
-        anchor,
-        theme.font_size() * 1.0,
-        Some(&theme.resources.text_font()),
-        vec2(0.5, 0.5),
-        mq_measure_text,
-    );
-    render_text(&text_rect, &BACKGROUND_TEXT_STYLE);
+    if subtitle {
+        // subtitle
+        // let grid = &state.game_track.get_current().initial_grid;
+        // let grid_bottom_right = top_left_rail_intersection(grid.rows(), grid.columns(), theme);
+        let anchor = Anchor::bottom_left_v(right_corner_end);
+        let text_rect = new_text_pad(
+            &game_track.get_subtitle(),
+            anchor,
+            theme.font_size() * 1.0,
+            Some(&theme.resources.text_font()),
+            vec2(0.5, 0.5),
+            mq_measure_text,
+        );
+        render_text(&text_rect, &BACKGROUND_TEXT_STYLE);
+    }
 }
 
 /// pad will be multiplied by the reference height, e.g. pad can be (1, 0.75)

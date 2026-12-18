@@ -343,6 +343,7 @@ pub fn render_grid_pos(
 pub fn draw_rail_grid(grid_size: Coord, theme: &Theme, top_left: PositionInPixels2d) {
     let rows = grid_size.row();
     let columns = grid_size.column();
+
     for i_row in 0..=rows {
         let left = top_left_rail_intersection_pos(i_row, 0, theme, top_left);
         let right = top_left_rail_intersection_pos(i_row, columns, theme, top_left);

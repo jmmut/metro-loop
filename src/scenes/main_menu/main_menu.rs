@@ -1,6 +1,9 @@
+use crate::render::draw_rail_grid;
+use crate::scenes::level_selector::{compute_levels_grid_layout, get_levels_grid_dimension};
 use crate::scenes::main_menu::campaign_button::Campaign;
 use crate::scenes::main_menu::exit_button;
 use crate::scenes::main_menu::options_button::{Options, pinpoint_animation_stage};
+use crate::scenes::options::{compute_options_panel, create_volume_slider, render_options};
 use crate::theme::{Theme, new_layout};
 use crate::{
     AnyError, BACKGROUND, FAILING, HOVERED_CELL, NextStage, STATIC_RAIL, STYLE, SUCCESS,
@@ -17,10 +20,6 @@ use macroquad::miniquad::date::now;
 use macroquad::prelude::{
     Color, Rect, Vec2, clear_background, next_frame, screen_height, screen_width, vec2,
 };
-use crate::render::draw_rail_grid;
-use crate::scenes::level_selector::{compute_levels_grid_layout, get_levels_grid_dimension};
-use crate::scenes::options::{compute_options_panel, create_volume_slider, render_options};
-use crate::slider::Slider;
 
 pub const MAIN_MENU_CAMPAIGN_STYLE: Style = get_main_menu_style(SUCCESS);
 pub const MAIN_MENU_OPTIONS_STYLE: Style = get_main_menu_style(USER_FIX_MARKER);
@@ -100,10 +99,10 @@ pub async fn main_menu(
     let dimensions = get_levels_grid_dimension(theme);
 
     loop {
-        let current_time = now();
-        let delta_time = current_time - previous_time;
+        let delta_time = tick(&mut previous_time);
         let screen = vec2(screen_width(), screen_height());
-        theme.layout = new_layout(screen.x, screen.y).resize_grid(dimensions.row() + 1, dimensions.column());
+        theme.layout =
+            new_layout(screen.x, screen.y).resize_grid(dimensions.row() + 1, dimensions.column());
 
         let (options_rect, campaign_rect, campaign_font_coef, exit_rect) =
             compute_layout(screen, &transition, theme);
@@ -174,7 +173,7 @@ pub async fn main_menu(
         if let Some(levels_grid) = levels_grid {
             draw_rail_grid(dimensions, theme, levels_grid.point());
         }
-        
+
         ////////////////////// exit
         let interaction =
             exit_button::interact(delta_time, exit_rect, &input, theme, &mut exit_elapsed);
@@ -206,9 +205,15 @@ pub async fn main_menu(
                 transition,
             });
         }
-        previous_time = current_time;
         next_frame().await;
     }
+}
+
+pub fn tick(previous_time: &mut f64) -> f64 {
+    let current_time = now();
+    let delta_time = current_time - *previous_time;
+    *previous_time = current_time;
+    delta_time
 }
 
 fn compute_layout(screen: Vec2, transition: &Transition, theme: &Theme) -> (Rect, Rect, f32, Rect) {

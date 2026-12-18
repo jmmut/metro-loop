@@ -1,12 +1,12 @@
 use crate::level_history::{GameTrack, Solved};
 use crate::logic::pixel_grid::{Coord, option_equals_cell};
 use crate::render::{
-    Animation, RenderRail, cell_top_left, cell_top_left_pos, draw_rail_grid,
-    grid_size_intersection_size, render_rail,
+    Animation, Animations, RenderRail, cell_top_left, cell_top_left_pos, draw_rail_grid,
+    grid_size_intersection_size, render_cells_pos_texture, render_rail,
 };
 use crate::scenes::main_menu::campaign_button::Campaign;
-use crate::scenes::main_menu::main_menu::{Transition, compute_campaign_layout, interp_rect};
-use crate::scenes::play::pixel_to_coord_pos;
+use crate::scenes::main_menu::main_menu::{Transition, compute_campaign_layout, interp_rect, tick};
+use crate::scenes::play::{pixel_to_coord_pos, play, refresh_static_texture};
 use crate::theme::{Theme, new_layout, new_text, new_text_internal, render_tooltip};
 use crate::{
     AnyError, BACKGROUND, DISABLED_CELL, ENABLED_CELL, HOVERED_CELL, NextStage, RAIL, TEXT_STYLE,
@@ -23,7 +23,8 @@ use macroquad::input::{KeyCode, is_key_pressed, is_mouse_button_pressed, mouse_p
 use macroquad::math::{IVec2, Rect, Vec2};
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
-    MouseButton, clear_background, draw_rectangle, next_frame, screen_height, screen_width, vec2,
+    MouseButton, clear_background, draw_rectangle, next_frame, screen_height,
+    screen_width, vec2,
 };
 
 pub async fn level_selector(
@@ -41,24 +42,19 @@ pub async fn level_selector(
     // let grid_sections = 8.max(theme.resources.levels.sections.len() + 1) as i32;
     theme
         .layout
-        .resize_grid_mut(dimensions.row()+1, dimensions.column());
-    let mut selected_level = game_track.get_next_unsolved_ids(theme).await;
+        .resize_grid_mut(dimensions.row() + 1, dimensions.column());
+    // let mut selected_level = game_track.get_next_unsolved_ids(theme).await;
     loop {
-        let current_time = now();
-        let delta_time = current_time - previous_time;
+        let delta_time = tick(&mut previous_time);
         let new_screen = vec2(screen_width(), screen_height());
         if new_screen != screen {
             screen = new_screen;
-            theme.layout =
-                new_layout(screen.x, screen.y).resize_grid(dimensions.row()+1, dimensions.column());
+            theme.layout = new_layout(screen.x, screen.y)
+                .resize_grid(dimensions.row() + 1, dimensions.column());
         }
-        Transition::update(delta_time, &mut transition);
-        if let Transition::Play = transition {
-            return Ok(NextStage::Play {
-                campaign: Some(campaign),
-                transition,
-            });
-        }
+        theme
+            .layout
+            .resize_grid_mut(dimensions.row() + 1, dimensions.column());
         let (campaign_rect, campaign_font_coef, grid_rect) =
             compute_layout(&transition, screen, theme);
         Campaign::update_layout(campaign_rect, campaign_font_coef, &mut campaign);
@@ -75,10 +71,10 @@ pub async fn level_selector(
             grid_rect.point(),
             theme,
         );
-        selected_level = hovered_cell;
+        // selected_level = hovered_cell;
 
         if is_mouse_button_pressed(MouseButton::Left)
-            && let Some(coord) = selected_level.clone()
+            && let Some(coord) = hovered_cell.clone()
         {
             if game_track
                 .select(coord.row(), coord.column(), &theme.resources.levels, theme)
@@ -89,6 +85,8 @@ pub async fn level_selector(
                 panic!("logic error: selected a non-existent level");
             }
         }
+
+        draw_play(screen, &transition, theme, game_track);
 
         // let anchor = Anchor::from_bottom(panel, Horizontal::Center, button_margin_v);
         let interaction = Campaign::interact(&input, theme, &mut campaign);
@@ -102,8 +100,13 @@ pub async fn level_selector(
                 transition: Transition::FromCampaignToMainMenu(0.0),
             }); // TODO
         }
-
-        previous_time = current_time;
+        Transition::update(delta_time, &mut transition);
+        if let Transition::Play = transition {
+            return Ok(NextStage::Play {
+                campaign: Some(campaign),
+                transition,
+            });
+        }
         next_frame().await;
     }
 }
@@ -220,9 +223,14 @@ fn compute_layout(transition: &Transition, screen: Vec2, theme: &Theme) -> (Rect
     (campaign_rect, campaign_font_coef, grid_rect.unwrap())
 }
 
-pub fn compute_levels_grid_layout(transition: &Transition, screen: Vec2, campaign_rect: Rect, theme: &Theme) -> Option<Rect> {
+pub fn compute_levels_grid_layout(
+    transition: &Transition,
+    screen: Vec2,
+    campaign_rect: Rect,
+    theme: &Theme,
+) -> Option<Rect> {
     let smooth_func = smoother;
-    let fake_screen = match transition {
+    let fake_top_left = match transition {
         Transition::FromCampaignToPlay(t) => Some(vec2(0.0, smooth_func(*t) * screen.y)),
         Transition::FromPlayToCampaign(t) => Some(vec2(0.0, smooth_func(1.0 - *t) * screen.y)),
         Transition::Campaign => Some(vec2(0.0, 0.0)),
@@ -237,10 +245,10 @@ pub fn compute_levels_grid_layout(transition: &Transition, screen: Vec2, campaig
         // }
     };
 
-    if let Some(fake_screen) = fake_screen {
+    if let Some(top_left) = fake_top_left {
         let grid_dimensions = get_levels_grid_dimension(theme);
         let available_width = screen.x - campaign_rect.w - 2.0 * theme.menu_button_margin();
-        let screen_rect = Rect::new(fake_screen.x, fake_screen.y, available_width, screen.y);
+        let screen_rect = Rect::new(top_left.x, top_left.y, available_width, screen.y);
         let big_margin = Vec2::splat(theme.grid_pad_intersection());
         let anchor = Anchor::from_top(screen_rect, Horizontal::Center, vec2(0.0, 0.0));
         let grid_size =
@@ -272,4 +280,48 @@ pub fn get_campaign_text_rect(screen: Vec2, theme: &Theme) -> TextRect {
         Some(&theme.resources.title_font),
     );
     campaign_text
+}
+
+pub fn draw_play(
+    screen: Vec2,
+    transition: &Transition,
+    theme: &mut Theme,
+    game_track: &mut GameTrack,
+) {
+    let smooth_func = smoother;
+    let fake_top_left = match transition {
+        Transition::FromCampaignToPlay(t) => Some(vec2(0.0, smooth_func(1.0 - *t) * -screen.y)),
+        Transition::FromPlayToCampaign(t) => Some(vec2(0.0, smooth_func(*t) * -screen.y)),
+        _ => None,
+        // _ => {
+        //     panic!(
+        //         "logic error: computing campaign layout on a transition '{:?}'",
+        //         transition
+        //     );
+        // }
+    };
+    if let Some(top_left) = fake_top_left {
+        // let top_left = SizeInPixels2d::new(0.0, 0.0);
+        let mut refresh_render = true;
+        let (state, panel) = play::setup(theme, game_track);
+        render_cells_pos_texture(
+            state.in_progress(),
+            &None,
+            state.cached_satisfaction.map_or(false, |s| s.success()),
+            theme,
+            None,
+            top_left,
+        );
+        refresh_static_texture(
+            screen,
+            top_left,
+            1.0,
+            theme,
+            &state,
+            &panel,
+            &Animations::new_disabled(),
+            &None,
+            &mut refresh_render,
+        );
+    }
 }

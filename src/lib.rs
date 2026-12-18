@@ -185,7 +185,9 @@ pub async fn fallible_main_sound() -> AnyResult<()> {
 
     let args = parse_args()?;
     let mut theme = scenes::loading_screen(args.sound_enabled).await?;
+
     let res = fallible_main(args, &mut theme).await;
+
     let sounds = &mut theme.resources.sounds;
     let mut volume = sounds.get_volume();
     for _ in 0..4 {

@@ -1,13 +1,13 @@
 use crate::render::{draw_line_thickness, render_cross_style, render_tick_style};
 use crate::scenes::help::{rect_from_to, virtual_rect};
-use crate::scenes::main_menu::main_menu::{Transition, compute_options_layout};
+use crate::scenes::main_menu::main_menu::{Transition, compute_options_layout, tick};
 use crate::scenes::main_menu::options_button::Options;
 use crate::slider::Slider;
 use crate::theme::{
-    Theme, labels_from_theme, new_button, new_layout, new_text_group_generic, render_button,
+    Theme, labels_from_theme, new_layout, new_text_group_generic,
     render_text,
 };
-use crate::{AnyError, BACKGROUND, NextStage, PANEL_BACKGROUND, STYLE, TEXT_STYLE};
+use crate::{AnyError, BACKGROUND, NextStage, STYLE, TEXT_STYLE};
 use juquad::draw::draw_rect;
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
@@ -33,8 +33,7 @@ pub async fn options(options: Option<Options>, theme: &mut Theme) -> Result<Next
     let mut options = options.unwrap_or_default();
     let mut previous_time = now();
     loop {
-        let current_time = now();
-        let delta_time = current_time - previous_time;
+        let delta_time = tick(&mut previous_time);
         let new_screen = vec2(screen_width(), screen_height());
         if new_screen != screen {
             screen = new_screen;
@@ -50,9 +49,7 @@ pub async fn options(options: Option<Options>, theme: &mut Theme) -> Result<Next
         render_options(panel, screen, &mut volume, &mut options, theme);
 
         let interaction = Options::interact(delta_time, &input, theme, &mut options);
-        if interaction.is_pressed()
-            || is_key_pressed(KeyCode::Escape)
-        {
+        if interaction.is_pressed() || is_key_pressed(KeyCode::Escape) {
             return Ok(NextStage::MainMenu {
                 options: Some(options),
                 campaign: None,
@@ -60,7 +57,6 @@ pub async fn options(options: Option<Options>, theme: &mut Theme) -> Result<Next
             });
         }
         Options::render(interaction, theme, &options);
-        previous_time = current_time;
         next_frame().await
     }
 }
@@ -73,7 +69,13 @@ pub fn compute_options_panel(theme: &Theme, screen: Vec2, options: &Options) -> 
     panel
 }
 
-pub fn render_options(panel: Rect, screen: Vec2, mut volume: &mut Slider, mut options: &mut Options, theme: &mut Theme) {
+pub fn render_options(
+    panel: Rect,
+    screen: Vec2,
+    mut volume: &mut Slider,
+    mut options: &mut Options,
+    theme: &mut Theme,
+) {
     let point = vec2(panel.center().x, panel.y + theme.button_margin());
 
     let current = theme.font_size();
@@ -99,11 +101,11 @@ pub fn render_options(panel: Rect, screen: Vec2, mut volume: &mut Slider, mut op
         },
     );
     let [
-    font_size_text,
-    rows_text,
-    columns_text,
-    bands_text,
-    volume_text,
+        font_size_text,
+        rows_text,
+        columns_text,
+        bands_text,
+        volume_text,
     ] = group.create([font_size_str, rows_str, columns_str, bands_str, volume_str]);
 
     change_font_ui(theme, &font_size_text);

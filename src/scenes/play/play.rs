@@ -9,8 +9,7 @@ use crate::logic::pixel_grid::{CellSpot, Coord, manhattan_distance};
 use crate::logic::rails::Rails;
 use crate::render::{
     Animations, cell_top_left_coord, draw_line_thickness, draw_user_cell_constraint,
-    draw_user_rail_constraints, grid_size_intersection, render_cells_pos_texture,
-    render_constraints, render_grid, top_left_rail_intersection,
+    draw_user_rail_constraints, grid_size_intersection, render_cells_pos_texture, render_constraints_params, render_grid, render_grid_pos, top_left_rail_intersection_pos,
 };
 use crate::scenes::main_menu::campaign_button::Campaign;
 use crate::scenes::main_menu::main_menu::Transition;
@@ -49,8 +48,8 @@ use macroquad::rand::rand;
 
 pub struct State<'a> {
     game_track: &'a mut GameTrack,
-    showing_solution: bool,
-    cached_satisfaction: Option<Satisfaction>,
+    pub showing_solution: bool,
+    pub cached_satisfaction: Option<Satisfaction>,
     success_sound_played: bool,
     ui: TooltipState,
 }
@@ -105,6 +104,7 @@ pub async fn play(
     let mut animations = Animations::new_disabled();
     let mut elapsed_in_shader = 0.0;
     let mut previous_time = now();
+    let top_left = vec2(0.0, 0.0);
 
     let mut right_click_pressed = None;
     loop {
@@ -152,9 +152,11 @@ pub async fn play(
             &mut elapsed_in_shader,
         );
 
+        clear_background(BACKGROUND);
         if refresh_render || !CACHE_TEXTURE {
             refresh_static_texture(
                 screen,
+                top_left,
                 render_target_scale,
                 theme,
                 &state,
@@ -164,7 +166,6 @@ pub async fn play(
                 &mut refresh_render,
             );
         }
-        clear_background(BACKGROUND);
         let cells = if state.showing_solution {
             state.solution()
         } else {
@@ -311,14 +312,19 @@ fn render_interactive_user_constraints(
     }
 }
 
-fn render_grid_and_constraints(theme: &Theme, state: &State, animations: &Animations) {
+fn render_grid_and_constraints(
+    theme: &Theme,
+    state: &State,
+    animations: &Animations,
+    top_left: Vec2,
+) {
     let grid = if state.showing_solution {
         state.solution()
     } else {
         state.in_progress()
     };
-    render_grid(grid, theme, animations);
-    render_constraints(&state.constraints(), grid, theme, animations);
+    render_grid_pos(grid, theme, animations, top_left);
+    render_constraints_params(&state.constraints(), grid, theme, animations, top_left);
 }
 
 fn handle_events(
@@ -378,8 +384,9 @@ fn update_panel_if_solved(theme: &Theme, state: &mut State, panel: &mut Panel) {
     state.cached_satisfaction = Some(satisfaction);
 }
 
-fn refresh_static_texture(
+pub fn refresh_static_texture(
     screen: Vec2,
+    top_left: Vec2,
     render_target_scale: f32,
     theme: &Theme,
     state: &State,
@@ -400,15 +407,15 @@ fn refresh_static_texture(
         clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
     }
     panel.render_static(theme);
-    render_title(theme, state);
-    render_grid_and_constraints(&theme, &state, animations);
+    render_title(theme, state, top_left);
+    render_grid_and_constraints(&theme, &state, animations, top_left);
     if render_target.is_some() {
         set_default_camera();
     }
 }
 
-fn render_title(theme: &Theme, state: &State) {
-    let grid_top_left = top_left_rail_intersection(0, 0, theme);
+fn render_title(theme: &Theme, state: &State, top_left: Vec2) {
+    let grid_top_left = top_left_rail_intersection_pos(0, 0, theme, top_left);
     let tab_start = grid_top_left + vec2(theme.rail_width(), 0.0);
     let anchor = Anchor::bottom_left_v(tab_start);
     let text_rect = new_text_pad(
@@ -768,7 +775,7 @@ async fn reset<'a>(theme: &mut Theme, state: State<'a>) -> (State<'a>, Panel) {
     setup(theme, game_track)
 }
 
-fn setup<'a>(theme: &mut Theme, game_track: &'a mut GameTrack) -> (State<'a>, Panel) {
+pub fn setup<'a>(theme: &mut Theme, game_track: &'a mut GameTrack) -> (State<'a>, Panel) {
     theme.layout.resize_grid_mut(
         game_track.in_progress.rows(),
         game_track.in_progress.columns(),

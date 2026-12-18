@@ -232,7 +232,7 @@ pub fn render_cells_pos_texture(
             if let Some(texture) = texture {
                 // println!("texture size: {}", texture.texture.size());
                 // println!("screen size: {}", vec2(screen_width(), screen_height()));
-                let grid_start = Vec2::splat(-theme.grid_pad() + theme.cell_pad());
+                let grid_start = Vec2::splat(-theme.grid_pad() - theme.cell_pad() * 0.5);
                 let source_pos = top_left_rail_intersection_pos(i_row, i_column, theme, grid_start);
                 let source = Some(to_rect(source_pos, theme.cell_size()));
                 let params = DrawTextureParams {
@@ -242,13 +242,13 @@ pub fn render_cells_pos_texture(
                     pivot: None,
                     ..DrawTextureParams::default()
                 };
-                let cell_pos = cell_top_left(i_row, i_column, theme);
+                let cell_pos = cell_top_left_pos(i_row, i_column, theme, top_left);
                 draw_texture_ex(&texture.texture, cell_pos.x, cell_pos.y, color, params)
             } else {
-                let cell_pos = cell_top_left(i_row, i_column, theme);
+                let cell_pos = cell_top_left_pos(i_row, i_column, theme, top_left);
                 draw_rectangle(
-                    top_left.x + cell_pos.x,
-                    top_left.y + cell_pos.y,
+                    cell_pos.x,
+                    cell_pos.y,
                     theme.cell_width(),
                     theme.cell_height(),
                     color,
@@ -997,7 +997,7 @@ pub fn top_left_rail_intersection(i_row: i32, i_column: i32, theme: &Theme) -> V
     top_left_rail_intersection_pos(i_row, i_column, theme, vec2(0.0, 0.0))
 }
 
-fn top_left_rail_intersection_pos(
+pub fn top_left_rail_intersection_pos(
     i_row: i32,
     i_column: i32,
     theme: &Theme,
@@ -1008,8 +1008,8 @@ fn top_left_rail_intersection_pos(
 
 pub fn cell_top_left_coord(coord: Coord, theme: &Theme) -> Vec2 {
     let pos: Vec2 = coord.into();
-    let dimensions = vec2(theme.cell_width(), theme.cell_height());
-    theme.grid_pad() + theme.cell_pad() + pos * (dimensions + theme.cell_pad())
+    let cell_size = vec2(theme.cell_width(), theme.cell_height());
+    theme.grid_pad() + theme.cell_pad() + pos * (cell_size + theme.cell_pad())
 }
 pub fn cell_top_left(i_row: i32, i_column: i32, theme: &Theme) -> Vec2 {
     cell_top_left_coord(Coord::new_i(i_row, i_column), theme)

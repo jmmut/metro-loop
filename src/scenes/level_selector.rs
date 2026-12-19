@@ -13,7 +13,7 @@ use crate::scenes::play::{
 use crate::theme::{Theme, new_layout, new_text, new_text_internal, render_text, render_tooltip};
 use crate::{
     AnyError, BACKGROUND, BACKGROUND_TEXT_STYLE, DISABLED_CELL, ENABLED_CELL, HOVERED_CELL,
-    NextStage, SUCCESS, TEXT_STYLE, USER_FIX_MARKER,
+    NextStage, SUCCESS, TEXT_STYLE, TRANSPARENT, USER_FIX_MARKER,
 };
 use juquad::draw::{draw_rect, to_rect};
 use juquad::input::input_macroquad::InputMacroquad;
@@ -21,9 +21,9 @@ use juquad::input::input_trait::InputTrait;
 use juquad::interpolation::smoother;
 use juquad::lazy::add_contour;
 use juquad::lazy::text::mq_measure_text;
-use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::text::TextRect;
+use juquad::widgets::{StateStyle, Widget};
 use macroquad::input::{KeyCode, is_key_pressed, is_mouse_button_pressed, mouse_position};
 use macroquad::math::{Rect, Vec2};
 use macroquad::miniquad::date::now;
@@ -150,31 +150,42 @@ pub fn draw_levels(
     );
     draw_rect(grid_contents, BACKGROUND);
 
-    draw_rail_grid(dimensions, theme, grid_rect.point());
-    render_title(theme, grid_rect.point(), game_track, 1.0, false);
-
-    let text_dimensions = mq_measure_text(
-        &game_track.get_subtitle(),
-        Some(&theme.resources.text_font()),
-        (theme.font_size() * 1.0) as u16,
+    render_title(
+        theme,
+        grid_rect.point(),
+        game_track,
         1.0,
-    );
-    let size_rotated = vec2(text_dimensions.height, text_dimensions.width);
-    let anchor = Anchor::center_right(grid_contents.x - 1.0 * theme.cell_pad(), screen.y * 0.5);
-    let rect = anchor.get_rect(size_rotated);
-    draw_text_ex(
-        &game_track.get_subtitle(),
-        rect.right(),
-        rect.bottom(),
-        TextParams {
-            font: Some(&theme.resources.text_font()),
-            font_size: (theme.font_size() * 1.0) as u16,
-            font_scale: 1.0,
-            font_scale_aspect: 1.0,
-            rotation: -PI * 0.5,
-            color: BACKGROUND,
+        true,
+        &StateStyle {
+            bg_color: TRANSPARENT,
+            text_color: BACKGROUND,
+            border_color: TRANSPARENT,
         },
     );
+    draw_rail_grid(dimensions, theme, grid_rect.point());
+
+    // let text_dimensions = mq_measure_text(
+    //     &game_track.get_subtitle(),
+    //     Some(&theme.resources.text_font()),
+    //     (theme.font_size() * 1.0) as u16,
+    //     1.0,
+    // );
+    // let size_rotated = vec2(text_dimensions.height, text_dimensions.width);
+    // let anchor = Anchor::center_right(grid_contents.x - 1.0 * theme.cell_pad(), screen.y * 0.5);
+    // let rect = anchor.get_rect(size_rotated);
+    // draw_text_ex(
+    //     &game_track.get_subtitle(),
+    //     rect.right(),
+    //     rect.bottom(),
+    //     TextParams {
+    //         font: Some(&theme.resources.text_font()),
+    //         font_size: (theme.font_size() * 1.0) as u16,
+    //         font_scale: 1.0,
+    //         font_scale_aspect: 1.0,
+    //         rotation: -PI * 0.5,
+    //         color: BACKGROUND,
+    //     },
+    // );
 }
 
 fn draw_back_panel(grid_rect: Rect, screen_rect: Rect, theme: &Theme) {
@@ -189,6 +200,15 @@ fn draw_back_panel(grid_rect: Rect, screen_rect: Rect, theme: &Theme) {
         screen_rect.h,
     );
     draw_rect(panel, SUCCESS);
+
+    let panel = Rect::new(
+        screen_rect.x,
+        screen_rect.y,
+        screen_rect.w,
+        tight_grid_rect.y,
+    );
+    draw_rect(panel, SUCCESS);
+
     // draw_rect_lines(grid_rect, 2.0, macroquad::color::RED);
 }
 

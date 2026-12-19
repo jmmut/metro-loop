@@ -29,9 +29,9 @@ use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
 use juquad::lazy::text::mq_measure_text;
 use juquad::lazy::{Interactable, Renderable, WidgetTrait, set_positions};
-use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Direction, Horizontal, Sense};
 use juquad::widgets::text::{MeasureText, TextRect};
+use juquad::widgets::{StateStyle, Widget};
 use juquad::{PositionInPixels2d, SizeInPixels2d};
 use macroquad::camera::{Camera2D, set_camera, set_default_camera};
 use macroquad::color::{Color, WHITE};
@@ -412,7 +412,14 @@ pub fn refresh_static_texture(
         clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
     }
     panel.render_static(theme);
-    render_title(theme, top_left, state.game_track, 1.25, true);
+    render_title(
+        theme,
+        top_left,
+        state.game_track,
+        1.25,
+        true,
+        &BACKGROUND_TEXT_STYLE,
+    );
     render_grid_and_constraints(&theme, &state, animations, top_left);
     if render_target.is_some() {
         set_default_camera();
@@ -425,6 +432,7 @@ pub fn render_title(
     game_track: &GameTrack,
     font_scale: f32,
     subtitle: bool,
+    subtitle_state_style: &StateStyle,
 ) {
     let grid_top_left = top_left_rail_intersection_pos(0, 0, theme, top_left);
     let tab_start = grid_top_left + vec2(theme.rail_width() * 2.0, 0.0);
@@ -472,7 +480,7 @@ pub fn render_title(
             vec2(0.5, 0.5),
             mq_measure_text,
         );
-        render_text(&text_rect, &BACKGROUND_TEXT_STYLE);
+        render_text(&text_rect, &subtitle_state_style);
     }
 }
 

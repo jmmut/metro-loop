@@ -445,7 +445,6 @@ pub fn render_title(
         vec2(0.0, 0.5),
         mq_measure_text,
     );
-    render_text(&text_rect, &NEGATIVE_TEXT_STYLE);
     let rect = text_rect.rect();
     let corner_size = theme.rail_width();
 
@@ -466,6 +465,7 @@ pub fn render_title(
         right_corner_end,
         NEGATIVE_TEXT_STYLE.bg_color,
     );
+    render_text(&text_rect, &NEGATIVE_TEXT_STYLE);
 
     if subtitle {
         // subtitle

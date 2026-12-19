@@ -199,6 +199,9 @@ impl Theme {
     pub fn small_margin(&self) -> f32 {
         self.rail_width()
     }
+    pub fn big_margin(&self) -> f32 {
+        self.grid_pad()
+    }
     pub fn menu_button_margin(&self) -> f32 {
         self.cell_pad()
     }

@@ -1,12 +1,15 @@
 use crate::level_history::{GameTrack, Solved};
 use crate::logic::pixel_grid::{Coord, option_equals_cell};
 use crate::render::{
-    Animations, cell_top_left_pos, draw_lines_thickness, draw_rail_grid, draw_triangles,
-    grid_size_intersection_size, render_cells_pos_texture, top_left_rail_intersection_pos,
+    Animations, cell_top_left_pos, draw_line_thickness, draw_lines_thickness, draw_rail_grid,
+    draw_triangles, grid_size_intersection_size, render_cells_pos_texture,
+    top_left_rail_intersection_pos,
 };
 use crate::scenes::help::rect_from_to;
 use crate::scenes::main_menu::campaign_button::Campaign;
-use crate::scenes::main_menu::main_menu::{Transition, compute_campaign_layout, interp_rect, tick};
+use crate::scenes::main_menu::main_menu::{
+    Transition, compute_campaign_layout, interp_rect, round_rect, tick,
+};
 use crate::scenes::play::{
     new_text_pad, pixel_to_coord_pos, play, refresh_static_texture, render_title,
 };
@@ -163,53 +166,88 @@ pub fn draw_levels(
         },
     );
     draw_rail_grid(dimensions, theme, grid_rect.point());
-
-    // let text_dimensions = mq_measure_text(
-    //     &game_track.get_subtitle(),
-    //     Some(&theme.resources.text_font()),
-    //     (theme.font_size() * 1.0) as u16,
-    //     1.0,
-    // );
-    // let size_rotated = vec2(text_dimensions.height, text_dimensions.width);
-    // let anchor = Anchor::center_right(grid_contents.x - 1.0 * theme.cell_pad(), screen.y * 0.5);
-    // let rect = anchor.get_rect(size_rotated);
-    // draw_text_ex(
-    //     &game_track.get_subtitle(),
-    //     rect.right(),
-    //     rect.bottom(),
-    //     TextParams {
-    //         font: Some(&theme.resources.text_font()),
-    //         font_size: (theme.font_size() * 1.0) as u16,
-    //         font_scale: 1.0,
-    //         font_scale_aspect: 1.0,
-    //         rotation: -PI * 0.5,
-    //         color: BACKGROUND,
-    //     },
-    // );
 }
 
 fn draw_back_panel(grid_rect: Rect, screen_rect: Rect, theme: &Theme) {
-    let tight_grid_rect = add_contour(
+    let tight_grid_rect = round_rect(add_contour(
         grid_rect,
         -vec2(theme.grid_pad_intersection(), theme.grid_pad_intersection()),
-    );
-    let panel = Rect::new(
+    ));
+    let panel_1 = Rect::new(
         screen_rect.x,
         screen_rect.y,
-        tight_grid_rect.x + tight_grid_rect.w - theme.cell_pad(),
+        tight_grid_rect.right() - theme.cell_pad() * 2.0,
         screen_rect.h,
     );
-    draw_rect(panel, SUCCESS);
+    draw_rect(panel_1, SUCCESS);
 
-    let panel = Rect::new(
+    let panel_2 = Rect::new(
         screen_rect.x,
         screen_rect.y,
         screen_rect.w,
-        tight_grid_rect.y,
+        tight_grid_rect.y + tight_grid_rect.h * 0.0 + theme.cell_pad(),
     );
-    draw_rect(panel, SUCCESS);
+    draw_rect(panel_2, SUCCESS);
 
-    // draw_rect_lines(grid_rect, 2.0, macroquad::color::RED);
+    let thickness = 2.0;
+    let points = &[
+        vec2(
+            tight_grid_rect.right(),
+            panel_2.bottom() + theme.menu_button_margin(),
+        ),
+        vec2(
+            tight_grid_rect.right() + theme.cell_pad(),
+            panel_2.bottom() + theme.menu_button_margin() + theme.cell_pad(),
+        ),
+        vec2(
+            tight_grid_rect.right() + theme.cell_pad(),
+            tight_grid_rect.bottom() + theme.small_margin(),
+        ),
+        vec2(
+            tight_grid_rect.right() + theme.small_margin(),
+            tight_grid_rect.bottom() + theme.cell_pad(),
+        ),
+        vec2(panel_1.right(), tight_grid_rect.bottom() + theme.cell_pad()),
+    ];
+    draw_lines_thickness(points, thickness, SUCCESS);
+    let start = points[1] + vec2(theme.small_margin() * 2.0, theme.cell_pad());
+    let end = start + vec2(theme.cell_pad(), -theme.cell_pad());
+    for i in 0..5 {
+        let down = vec2(0.0, theme.cell_pad());
+        draw_line_thickness(
+            start + down * i as f32,
+            end + down * i as f32,
+            thickness,
+            SUCCESS,
+        );
+    }
+
+    draw_lines_thickness(points, thickness, SUCCESS);
+    let end = vec2(
+        tight_grid_rect.center().x,
+        tight_grid_rect.bottom() + theme.cell_height() + theme.cell_pad(),
+    )
+    .round();
+    let prev_end = vec2(
+        end.x + end.y - tight_grid_rect.bottom() - theme.cell_pad(),
+        tight_grid_rect.bottom() + theme.cell_pad(),
+    )
+    .round();
+    let points = &[
+        vec2(panel_1.right(), tight_grid_rect.bottom() + theme.cell_pad()),
+        prev_end,
+    ];
+    draw_lines_thickness(points, thickness, BACKGROUND);
+    let slits_gap = (theme.small_margin() * 2.0).round();
+    let times = ((end.y - prev_end.y) / slits_gap).ceil() as i32;
+    for i in 0..times {
+        draw_line_thickness(
+            end - vec2(0.0, slits_gap) * i as f32,
+            prev_end - vec2(slits_gap, 0.0) * i as f32,
+            thickness,
+            BACKGROUND,
+        );
+    }
 }
 
 fn draw_cursor(cursor: Coord, theme: &Theme, top_left: Vec2) {
@@ -375,7 +413,7 @@ pub fn compute_levels_grid_layout(
         let grid_size =
             grid_size_intersection_size(theme, grid_dimensions.row(), grid_dimensions.column());
         let grid_size = grid_size + 2.0 * big_margin;
-        let grid_rect = anchor.get_rect(grid_size);
+        let grid_rect = round_rect(anchor.get_rect(grid_size));
         Some(grid_rect)
     } else {
         None

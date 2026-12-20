@@ -177,14 +177,14 @@ fn draw_back_panel(grid_rect: Rect, screen_rect: Rect, theme: &Theme) {
         screen_rect.x,
         screen_rect.y,
         tight_grid_rect.right() - theme.cell_pad() * 2.0,
-        screen_rect.h,
+        screen_rect.h * 2.0,
     );
     draw_rect(panel_1, SUCCESS);
 
     let panel_2 = Rect::new(
         screen_rect.x,
         screen_rect.y,
-        screen_rect.w,
+        screen_rect.w * 2.0,
         tight_grid_rect.y + tight_grid_rect.h * 0.0 + theme.cell_pad(),
     );
     draw_rect(panel_2, SUCCESS);
@@ -426,8 +426,8 @@ fn levels_grid_top_left(transition: &Transition, screen: Vec2) -> Option<Vec2> {
         Transition::FromCampaignToPlay(t) => Some(vec2(0.0, smooth_func(*t) * screen.y)),
         Transition::FromPlayToCampaign(t) => Some(vec2(0.0, smooth_func(1.0 - *t) * screen.y)),
         Transition::Campaign => Some(vec2(0.0, 0.0)),
-        Transition::FromMainMenuToCampaign(t) => Some(vec2(-screen.x * smooth_func(1.0 - *t), 0.0)),
-        Transition::FromCampaignToMainMenu(t) => Some(vec2(-screen.x * smooth_func(*t), 0.0)),
+        Transition::FromMainMenuToCampaign(t) => Some(vec2(-screen.x, -screen.y) * smooth_func(1.0 - *t)),
+        Transition::FromCampaignToMainMenu(t) => Some(vec2(-screen.x, -screen.y) * smooth_func(*t)),
         _ => None,
         // _ => {
         //     panic!(

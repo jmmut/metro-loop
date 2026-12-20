@@ -16,6 +16,7 @@ pub const DOT_SIZE_NAME: &str = "dot_size";
 
 const VERTEX: &'static str = include_str!("shaders/vertex.glsl");
 const VERT_POS: &'static str = include_str!("shaders/vert.pos.glsl");
+const FRAGMENT: &'static str = include_str!("shaders/fragment.glsl");
 const FRAG_BANDS: &'static str = include_str!("shaders/frag.bands.glsl");
 const FRAG_JULIA: &'static str = include_str!("shaders/frag.julia.glsl");
 const FRAG_DITHERING: &'static str = include_str!("shaders/frag.dithering.glsl");
@@ -112,6 +113,10 @@ pub fn init_outline_shader() -> AnyResult<Material> {
     };
     let material = load_shader("outline", VERT_POS, FRAG_OUTLINE, params)?;
     Ok(material)
+}
+
+pub fn init_noop_material() -> Material {
+    load_material(ShaderSource::Glsl {vertex: VERTEX, fragment: FRAGMENT}, MaterialParams::default()).unwrap()
 }
 
 pub fn load_shader(

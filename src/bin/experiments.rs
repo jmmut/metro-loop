@@ -1,3 +1,4 @@
+use juquad::widgets::Widget;
 use juquad::draw::draw_rect;
 use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::text::TextRect;
@@ -5,16 +6,16 @@ use macroquad::color::{BLACK, GRAY, RED, WHITE};
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::math::Rect;
 use macroquad::miniquad::date::now;
-use macroquad::prelude::{
-    Conf, Vec2, clear_background, gl_use_material, mouse_position, next_frame, screen_height,
-    screen_width, vec2,
-};
-use metro_loop::shaders::{init_dithering_shader, init_julia_shader, ASPECT_NAME, POSITION_NAME, DOT_SIZE_NAME};
+use macroquad::prelude::{clear_background, gl_use_material, load_ttf_font_from_bytes, mouse_position, next_frame, screen_height, screen_width, vec2, Conf, Vec2};
+use metro_loop::shaders::{init_dithering_shader, init_julia_shader, ASPECT_NAME, POSITION_NAME, DOT_SIZE_NAME, Materials, init_noop_material};
 use metro_loop::slider::Slider;
-use metro_loop::{
-    AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, STYLE,
-};
+use metro_loop::{AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, STYLE, TEXT_STYLE};
 use std::f32::consts::PI;
+use macroquad::material::{gl_use_default_material, load_material};
+use metro_loop::levels::Levels;
+use metro_loop::scenes::loading_screen::Resources;
+use metro_loop::sound::Sounds;
+use metro_loop::theme::{new_layout, new_text, Preferences, Theme, render_text};
 
 #[macroquad::main(window_conf)]
 async fn main() {
@@ -23,6 +24,7 @@ async fn main() {
     }
 }
 async fn fallible_main() -> AnyResult<()> {
+    let theme = basic_theme()?;
     let mut current = 1.0;
     let rect = Rect::new(screen_width() * 0.03, 20.0, screen_width() * 0.2, 15.0);
     let mut slider = Slider::new(0.0, 2.0, current, rect);
@@ -71,9 +73,13 @@ async fn fallible_main() -> AnyResult<()> {
         gl_use_material(&material);
         // material.set_uniform(POSITION_NAME, p + extra + animation);
         // material.set_uniform(ASPECT_NAME, rect.w / rect.h);
-        material.set_uniform(DOT_SIZE_NAME, 20.0 / rect.size());
 
-        draw_rect(rect, RED);
+        let text = new_text("LOOPESTRY", Anchor::top_right(screen.x * 0.95, screen.y * 0.05), 2.0, &theme);
+        material.set_uniform(DOT_SIZE_NAME, 20.0 / text.rect().size());
+        
+        text.render_default(&TEXT_STYLE);
+        gl_use_default_material();
+        // draw_rect(rect, RED);
 
         previous_now = now();
         next_frame().await;
@@ -89,6 +95,38 @@ fn window_conf() -> Conf {
         high_dpi: true,
         ..Default::default()
     }
+}
+
+fn basic_theme() -> AnyResult<Theme> {
+    let text_font_bytes = include_bytes!("../../assets/fonts/TitilliumWeb-SemiBold.ttf");
+    let title_font_bytes = include_bytes!("../../assets/fonts/lemon_milk/LEMONMILK-Bold.otf");
+    let text_font = load_ttf_font_from_bytes(text_font_bytes)?;
+    let title_font = load_ttf_font_from_bytes(title_font_bytes)?;
+    let (sw, sh) = (screen_width(), screen_height());
+    let layout = new_layout(sw, sh);
+    let preferences = Preferences::new();
+    let levels = Levels {sections: Vec::new() };
+    let sounds = Sounds::new_disabled();
+    
+    let noop_material = init_noop_material();
+    let shaders = Materials {
+        bands: noop_material.clone(),
+        julia: noop_material.clone(),
+        outline: noop_material,
+    };
+    let resources = Resources {
+        sounds,
+        text_font,
+        title_font,
+        levels,
+        shaders,
+    };
+    let theme = Theme {
+        resources,
+        layout,
+        preferences,
+    };
+    Ok(theme)
 }
 
 fn get_mouse_position(screen: Vec2) -> Vec2 {

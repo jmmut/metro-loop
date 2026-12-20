@@ -1,7 +1,7 @@
 use juquad::draw::draw_rect;
 use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::text::TextRect;
-use macroquad::color::{BLACK, GRAY, WHITE};
+use macroquad::color::{BLACK, GRAY, RED, WHITE};
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::math::Rect;
 use macroquad::miniquad::date::now;
@@ -9,7 +9,7 @@ use macroquad::prelude::{
     Conf, Vec2, clear_background, gl_use_material, mouse_position, next_frame, screen_height,
     screen_width, vec2,
 };
-use metro_loop::shaders::{ASPECT_NAME, POSITION_NAME, init_julia_shader};
+use metro_loop::shaders::{init_dithering_shader, init_julia_shader, ASPECT_NAME, POSITION_NAME, DOT_SIZE_NAME};
 use metro_loop::slider::Slider;
 use metro_loop::{
     AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, STYLE,
@@ -26,7 +26,7 @@ async fn fallible_main() -> AnyResult<()> {
     let mut current = 1.0;
     let rect = Rect::new(screen_width() * 0.03, 20.0, screen_width() * 0.2, 15.0);
     let mut slider = Slider::new(0.0, 2.0, current, rect);
-    let material = init_julia_shader()?;
+    let material = init_dithering_shader()?;
     let mut modify = false;
     let mut animate = false;
     let p = vec2(-0.08827681, 0.8681079);
@@ -64,38 +64,16 @@ async fn fallible_main() -> AnyResult<()> {
         let rect = Rect::new(
             screen.x * 0.25,
             screen.y * 0.05,
-            screen.x * 0.5,
+            screen.x * 0.7,
             screen.y * 0.9,
         );
-        // material.set_uniform(VALUE_NAME, slider.current);
-        // material.set_uniform(TIME_NAME, 0.1 * (now() %10000.0) as f32);
-        let position = get_mouse_position(screen);
-        if modify {
-            extra = position * 0.05;
-            // material.set_uniform(POSITION_NAME, 0.1 * position);
-        }
-        if animate {
-            animation_duration += now() - previous_now;
-            animation_duration = animation_duration % 10000.0;
-            let t = animation_duration;
-            let t = (t % 10000.0 * 0.01) as f32;
-            let revolutions = 2.0 * PI;
-            let t = t * revolutions;
-            animation = vec2((14.0 * t).sin(), (15.0 * t).sin()) * 0.01;
-            let anim_rect = Rect::new(
-                screen.x * 0.1 + animation.x * 1000.0,
-                screen.y * 0.5 + animation.y * 1000.0,
-                10.0,
-                10.0,
-            );
-            // let anim_rect = Rect::new(screen.x * 0.1, screen.y * 0.5, 10.0, 10.0);
-            draw_rect(anim_rect, WHITE);
-        }
+        
         gl_use_material(&material);
-        material.set_uniform(POSITION_NAME, p + extra + animation);
-        material.set_uniform(ASPECT_NAME, rect.w / rect.h);
+        // material.set_uniform(POSITION_NAME, p + extra + animation);
+        // material.set_uniform(ASPECT_NAME, rect.w / rect.h);
+        material.set_uniform(DOT_SIZE_NAME, 20.0 / rect.size());
 
-        draw_rect(rect, WHITE);
+        draw_rect(rect, RED);
 
         previous_now = now();
         next_frame().await;

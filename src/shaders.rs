@@ -12,11 +12,13 @@ pub const ASPECT_NAME: &str = "aspect_ratio";
 pub const TEXTURE_SIZE_NAME: &str = "texture_size";
 pub const TEXTURE_POS_NAME: &str = "texture_pos";
 pub const OUTLINE_COLOR_NAME: &str = "outline_color";
+pub const DOT_SIZE_NAME: &str = "dot_size";
 
 const VERTEX: &'static str = include_str!("shaders/vertex.glsl");
 const VERT_POS: &'static str = include_str!("shaders/vert.pos.glsl");
 const FRAG_BANDS: &'static str = include_str!("shaders/frag.bands.glsl");
 const FRAG_JULIA: &'static str = include_str!("shaders/frag.julia.glsl");
+const FRAG_DITHERING: &'static str = include_str!("shaders/frag.dithering.glsl");
 const FRAG_OUTLINE: &'static str = include_str!("shaders/frag.outline.glsl");
 
 #[derive(Clone)]
@@ -71,6 +73,26 @@ pub fn init_julia_shader() -> AnyResult<Material> {
         textures: vec![],
     };
     let material = load_shader("julia", VERTEX, FRAG_JULIA, params)?;
+    Ok(material)
+}
+
+pub fn init_dithering_shader() -> AnyResult<Material> {
+    let params = MaterialParams {
+        pipeline_params: PipelineParams {
+            // depth_test: Comparison::LessOrEqual,  // enable z buffer
+            // depth_write: true,
+
+            color_blend: alpha_blending(),   // enable alpha-blending
+            ..Default::default()
+        },
+        uniforms: vec![
+            // UniformDesc::new(POSITION_NAME, UniformType::Float2),
+            UniformDesc::new(ASPECT_NAME, UniformType::Float1),
+            UniformDesc::new(DOT_SIZE_NAME, UniformType::Float2),
+        ],
+        textures: vec![],
+    };
+    let material = load_shader("dithering", VERTEX, FRAG_DITHERING, params)?;
     Ok(material)
 }
 

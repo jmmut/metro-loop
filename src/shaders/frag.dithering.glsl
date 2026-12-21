@@ -26,7 +26,7 @@ void main() {
 //    dot_size.x /= aspect_ratio;
     coord *= 1.0;
     coord /= dot_size * 1.0;
-    float t = fract((uv.x *uv.x* 6591.3 + uv.y * 145.1 -  uv.y * uv.x * 833.2) + value);
+    float t = fract((uv.x *uv.x* 6591.3 + uv.y * 145.1 - uv.y*uv.y * 34319.8 +  uv.y * uv.x * 833.2) + value);
     
     float grey = (sampled.r + sampled.g + sampled.b) / 3.0;
     gl_FragColor = vec4(0.0, 0.0, 0.0, grey < t);

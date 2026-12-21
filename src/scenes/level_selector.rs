@@ -402,14 +402,14 @@ fn render_solved_at(
         let dest_size = rect.size();
         let texture = &theme.resources.textures.proserpina;
         let texture_size = texture.size();
-        let x_source_to_x_texture = grid_size.y / grid_size.x;
-        let crop_size = vec2(texture_size.x, texture_size.x * x_source_to_x_texture);
+        let x_texture_to_y_texture = grid_size.y / grid_size.x;
+        let crop_size = vec2(texture_size.x, texture_size.x * x_texture_to_y_texture);
         let grid_intersection_size =
             grid_size_intersection_size(theme, dimensions.row(), dimensions.column());
         let gaps_coef = grid_intersection_size / grid_size;
         let index_coef = vec2(i_column as f32, i_row as f32) / dimensions.into::<Vec2>();
         let source_pos = index_coef * gaps_coef * crop_size;
-        let source_size = theme.cell_size() * x_source_to_x_texture;
+        let source_size = theme.cell_size() * crop_size / grid_size;
         let source = to_rect(source_pos, source_size);
         let material = &theme.resources.shaders.dithering;
         gl_use_material(&material);

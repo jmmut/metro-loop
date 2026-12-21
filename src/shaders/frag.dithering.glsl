@@ -27,7 +27,7 @@ void main() {
     coord *= 1.0;
     coord /= dot_size * 1.0;
     float p = - uv.x + uv.y * 14.1 +uv.x *uv.x* 659.3  - uv.y*uv.y * 343.8 +  uv.y * uv.x * 833.2 
-        + uv.x * uv.x * uv.x*84911.1+ uv.x * uv.x * uv.y*13146.1;
+        + uv.x * uv.x * uv.x*84911.1+ uv.x * uv.x * uv.y*13146.1 - uv.x * uv.y * uv.y*93435.1;
     
 //    p = uv.x + uv.y;
 //    p = uv.x;

@@ -96,7 +96,7 @@ pub fn init_trama_shader() -> AnyResult<Material> {
         ],
         textures: vec![],
     };
-    let material = load_shader("trama", VERTEX, FRAG_DITHERING, params)?;
+    let material = load_shader("trama", VERTEX, FRAG_TRAMA, params)?;
     Ok(material)
 }
 
@@ -117,7 +117,7 @@ pub fn init_dithering_shader() -> AnyResult<Material> {
         ],
         textures: vec![],
     };
-    let material = load_shader("dithering", VERTEX, FRAG_TRAMA, params)?;
+    let material = load_shader("dithering", VERTEX,FRAG_DITHERING , params)?;
     Ok(material)
 }
 

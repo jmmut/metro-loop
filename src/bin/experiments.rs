@@ -41,7 +41,7 @@ async fn fallible_main() -> AnyResult<()> {
     let mut previous_now = now();
     let mut animation_duration = 0.0;
 
-    let (text_rect, aux_texture) = prepare_background_text(&theme);
+    // let (text_rect, aux_texture) = prepare_background_text(&theme);
     let proserpina = load_texture("assets/images/proserpina_cropped_small.png").await?;
 
     loop {
@@ -77,7 +77,7 @@ async fn fallible_main() -> AnyResult<()> {
         
         gl_use_material(&material);
         material.set_uniform(DOT_SIZE_NAME, 1.0 / proserpina.size());
-        material.set_uniform(VALUE_NAME, current);
+        material.set_uniform(VALUE_NAME, now().fract() as f32);
         draw_texture(&proserpina, panel.x, panel.y, WHITE);
         gl_use_default_material();
         
@@ -117,6 +117,7 @@ fn basic_theme() -> AnyResult<Theme> {
         bands: noop_material.clone(),
         julia: noop_material.clone(),
         outline: noop_material.clone(),
+        trama: noop_material.clone(),
         dithering: noop_material.clone(),
     };
     let resources = Resources {

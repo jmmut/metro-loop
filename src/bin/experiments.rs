@@ -98,7 +98,7 @@ async fn fallible_main() -> AnyResult<()> {
         gl_use_material(&material);
         let big_anchor = Anchor::top_right(screen.x, 0.0);
         let big_rect = big_anchor.get_rect(text_rect.rect().size() * 4.0);
-        material.set_uniform(DOT_SIZE_NAME, 2.0 / big_rect.size());
+        material.set_uniform(DOT_SIZE_NAME, 1.0 / big_rect.size());
         draw_texture_ex(
             &aux_texture.texture,
             big_rect.x,

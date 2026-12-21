@@ -30,12 +30,12 @@ use juquad::widgets::{StateStyle, Widget};
 use macroquad::input::{KeyCode, is_key_pressed, is_mouse_button_pressed, mouse_position};
 use macroquad::math::{Rect, Vec2};
 use macroquad::miniquad::date::now;
-use macroquad::prelude::{clear_background, draw_rectangle, draw_text_ex, next_frame, screen_height, screen_width, vec2, MouseButton, RenderTarget, TextParams, draw_texture_ex, DrawTextureParams, render_target};
+use macroquad::prelude::{clear_background, draw_rectangle, draw_text_ex, next_frame, screen_height, screen_width, vec2, MouseButton, RenderTarget, TextParams, draw_texture_ex, DrawTextureParams, render_target, draw_texture};
 use std::f32::consts::PI;
 use macroquad::camera::{set_camera, Camera2D, set_default_camera};
 use macroquad::color::{Color, WHITE};
 use macroquad::material::{gl_use_material, Material, gl_use_default_material};
-use crate::shaders::DOT_SIZE_NAME;
+use crate::shaders::{DOT_SIZE_NAME, VALUE_NAME};
 
 pub async fn level_selector(
     campaign: Option<Campaign>,
@@ -371,13 +371,19 @@ fn render_solved_at(
         if *level { ENABLED_CELL } else { DISABLED_CELL }
     };
     let cell_pos = cell_top_left_pos(i_row, i_column, theme, pos);
-    draw_rectangle(
+    let rect = Rect::new(
         cell_pos.x,
         cell_pos.y,
         theme.cell_width(),
         theme.cell_height(),
-        color,
     );
+    let material = &theme.resources.shaders.dithering;
+    // gl_use_material(&material);
+    // material.set_uniform(DOT_SIZE_NAME, 1.0 / proserpina.size());
+    // material.set_uniform(VALUE_NAME, now().fract() as f32);
+    // draw_texture(&proserpina, panel.x, panel.y, WHITE);
+    // gl_use_default_material();
+    draw_rect(rect, color);
 }
 
 fn compute_layout(transition: &Transition, screen: Vec2, theme: &Theme) -> (Rect, f32, Rect) {

@@ -14,9 +14,7 @@ use macroquad::Error;
 use macroquad::audio::{Sound, load_sound_from_bytes, stop_sound};
 use macroquad::color::DARKGRAY;
 use macroquad::math::Rect;
-use macroquad::prelude::{
-    Vec2, clear_background, load_ttf_font_from_bytes, next_frame, screen_height, screen_width,
-};
+use macroquad::prelude::{clear_background, load_ttf_font_from_bytes, next_frame, screen_height, screen_width, Texture2D, Vec2, load_texture};
 use macroquad::text::Font;
 use std::fmt::{Debug, Formatter};
 use std::future::Future;
@@ -27,7 +25,7 @@ pub struct Resources {
     pub text_font: Font,
     pub levels: Levels,
     pub shaders: Materials,
-    // textures
+    pub textures: Textures,
 }
 impl Resources {
     pub fn button_font(&self) -> &Font {
@@ -39,6 +37,9 @@ impl Resources {
     pub fn text_font(&self) -> &Font {
         &self.text_font
     }
+}
+pub struct Textures {
+    pub proserpina: Texture2D,
 }
 trait ResourceLoaderTrait {
     fn get_progress(&self) -> Progress;
@@ -62,12 +63,14 @@ impl<SoundLoader> TryFrom<Loading<SoundLoader>> for Resources {
                 text_font: Some(text_font),
                 levels: Some(levels),
                 shaders: Some(shaders),
+                textures: Some(textures),
             } => Ok(Resources {
                 sounds,
                 title_font,
                 text_font,
                 levels,
                 shaders,
+                textures,
             }),
             _ => Err(format!(
                 "logic error: tried to convert to Resources from an incomplete Loading: {:?}",
@@ -92,17 +95,19 @@ struct Loading<SoundLoader> {
     pub text_font: Option<Font>,
     pub levels: Option<Levels>,
     pub shaders: Option<Materials>,
+    pub textures: Option<Textures>,
 }
 impl<S> Debug for Loading<S> {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "sounds: {:?}, title font loaded? {}, text font loaded? {}, levels loaded? {}, shaders loaded? {} ",
+            "sounds: {:?}, title font loaded? {}, text font loaded? {}, levels loaded? {}, shaders loaded? {} , textures loaded? {} ",
             self.sounds,
             self.title_font.is_some(),
             self.text_font.is_some(),
             self.levels.is_some(),
-            self.shaders.is_some()
+            self.shaders.is_some(),
+            self.textures.is_some(),
         )
     }
 }
@@ -222,6 +227,7 @@ pub async fn loading_screen(sound_enabled: bool) -> Result<Theme, AnyError> {
         + 1 // text font
         + 1 // levels
         + 1 // shaders
+        + 1 // textures
         ;
     let mut loading = Loading {
         sounds: loading_sounds,
@@ -229,6 +235,7 @@ pub async fn loading_screen(sound_enabled: bool) -> Result<Theme, AnyError> {
         text_font: None,
         levels: None,
         shaders: None,
+        textures: None,
     };
     let mut progress = 0;
     loop {
@@ -273,6 +280,9 @@ pub async fn loading_screen(sound_enabled: bool) -> Result<Theme, AnyError> {
             progress += 1;
         } else if loading.shaders.is_none() {
             loading.shaders = Some(Materials::load()?);
+            progress += 1;
+        } else if loading.textures.is_none() {
+            loading.shaders = Some(Textures {proserpina: load_texture(")
             progress += 1;
         } else {
             let resources: Resources = loading.try_into()?;

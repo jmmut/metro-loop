@@ -4,7 +4,7 @@ use crate::render::{
     Animation, Animations, draw_blockade, draw_rail, draw_station, render_cells_pos,
     render_constraints_params, render_grid_pos,
 };
-use crate::scenes::loading_screen::Resources;
+use crate::scenes::loading_screen::{Resources, Textures};
 use crate::scenes::main_menu::main_menu::Transition;
 use crate::sound::Sounds;
 use crate::theme::{
@@ -22,7 +22,7 @@ use juquad::widgets::text::TextRect;
 use juquad::widgets::{StateStyle, Widget};
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::math::{Rect, Vec2};
-use macroquad::prelude::{clear_background, next_frame, screen_height, screen_width, vec2};
+use macroquad::prelude::{clear_background, next_frame, screen_height, screen_width, vec2, Texture2D};
 // const SIZE_COEF: f32 = 0.6;
 // const CELL_HEIGHT: f32 = crate::CELL_HEIGHT * SIZE_COEF;
 // const CELL_WIDTH: f32 = crate::CELL_WIDTH * SIZE_COEF;
@@ -50,6 +50,7 @@ pub async fn help(global_theme: &mut Theme) -> AnyResult<NextStage> {
                 sections: Vec::new(),
             },
             shaders: global_theme.resources.shaders.clone(),
+            textures: Textures {proserpina: Texture2D::from_rgba8(1, 1, &[0, 0, 0, 0])},
         },
         layout: global_theme.layout.clone(),
         preferences: global_theme.preferences,

@@ -26,7 +26,14 @@ void main() {
 //    dot_size.x /= aspect_ratio;
     coord *= 1.0;
     coord /= dot_size * 1.0;
-    float t = fract((uv.x *uv.x* 6591.3 + uv.y * 145.1 - uv.y*uv.y * 34319.8 +  uv.y * uv.x * 833.2) + value);
+    float p = - uv.x + uv.y * 14.1 +uv.x *uv.x* 659.3  - uv.y*uv.y * 343.8 +  uv.y * uv.x * 833.2 
+        + uv.x * uv.x * uv.x*84911.1+ uv.x * uv.x * uv.y*13146.1;
+    
+//    p = uv.x + uv.y;
+//    p = uv.x;
+//    float t = fract(sin(p * 3.1415) * 0.5 + 0.5 + value);
+    float t = fract(p + value);
+//    float t = sin(value * 2.0 * 3.1415) * 0.5 + 0.5;
     
     float grey = (sampled.r + sampled.g + sampled.b) / 3.0;
     gl_FragColor = vec4(0.0, 0.0, 0.0, grey < t);

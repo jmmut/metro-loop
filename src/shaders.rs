@@ -82,8 +82,7 @@ pub fn init_dithering_shader() -> AnyResult<Material> {
         pipeline_params: PipelineParams {
             // depth_test: Comparison::LessOrEqual,  // enable z buffer
             // depth_write: true,
-
-            color_blend: alpha_blending(),   // enable alpha-blending
+            color_blend: alpha_blending(), // enable alpha-blending
             ..Default::default()
         },
         uniforms: vec![
@@ -116,7 +115,14 @@ pub fn init_outline_shader() -> AnyResult<Material> {
 }
 
 pub fn init_noop_material() -> Material {
-    load_material(ShaderSource::Glsl {vertex: VERTEX, fragment: FRAGMENT}, MaterialParams::default()).unwrap()
+    load_material(
+        ShaderSource::Glsl {
+            vertex: VERTEX,
+            fragment: FRAGMENT,
+        },
+        MaterialParams::default(),
+    )
+    .unwrap()
 }
 
 pub fn load_shader(

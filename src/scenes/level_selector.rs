@@ -426,7 +426,9 @@ fn levels_grid_top_left(transition: &Transition, screen: Vec2) -> Option<Vec2> {
         Transition::FromCampaignToPlay(t) => Some(vec2(0.0, smooth_func(*t) * screen.y)),
         Transition::FromPlayToCampaign(t) => Some(vec2(0.0, smooth_func(1.0 - *t) * screen.y)),
         Transition::Campaign => Some(vec2(0.0, 0.0)),
-        Transition::FromMainMenuToCampaign(t) => Some(vec2(-screen.x, -screen.y) * smooth_func(1.0 - *t)),
+        Transition::FromMainMenuToCampaign(t) => {
+            Some(vec2(-screen.x, -screen.y) * smooth_func(1.0 - *t))
+        }
         Transition::FromCampaignToMainMenu(t) => Some(vec2(-screen.x, -screen.y) * smooth_func(*t)),
         _ => None,
         // _ => {

@@ -1,8 +1,11 @@
+use crate::levels::Levels;
 use crate::logic::grid::Grid;
-use crate::scenes::loading_screen::Resources;
+use crate::scenes::loading_screen::{Resources, TEXT_FONT, TITLE_FONT, Textures};
+use crate::shaders::{Materials, init_noop_material};
+use crate::sound::Sounds;
 use crate::{
-    CELL_HEIGHT, CELL_PAD, CELL_WIDTH, DISABLED_STYLE, GRID_PAD, NUM_COLUMNS, NUM_ROWS, RAIL_WIDTH,
-    STYLE,
+    AnyResult, CELL_HEIGHT, CELL_PAD, CELL_WIDTH, DISABLED_STYLE, GRID_PAD, NUM_COLUMNS, NUM_ROWS,
+    RAIL_WIDTH, STYLE,
 };
 use juquad::draw::{draw_rect, draw_rect_lines};
 use juquad::lazy::text::mq_measure_text;
@@ -12,8 +15,11 @@ use juquad::widgets::button::Button;
 use juquad::widgets::button_group::{ButtonGroup, Direction, LabelGroup};
 use juquad::widgets::text::TextRect;
 use juquad::widgets::{Interaction, StateStyle};
+use macroquad::color::BLACK;
 use macroquad::math::{Rect, Vec2, f32};
-use macroquad::prelude::{Font, vec2};
+use macroquad::prelude::{
+    Font, Image, Texture2D, load_ttf_font_from_bytes, screen_height, screen_width, vec2,
+};
 
 pub struct Theme {
     pub resources: Resources,
@@ -417,6 +423,46 @@ pub fn render_tooltip(text_rect: &TextRect, style: &StateStyle) {
     draw_rect(text_rect.rect(), style.bg_color);
     draw_rect_lines(text_rect.rect(), 2.0, style.border_color);
     text_rect.render_default(style)
+}
+
+pub fn basic_theme() -> AnyResult<Theme> {
+    let text_font_bytes = TITLE_FONT;
+    let title_font_bytes = TEXT_FONT;
+    let text_font = load_ttf_font_from_bytes(text_font_bytes)?;
+    let title_font = load_ttf_font_from_bytes(title_font_bytes)?;
+    let (sw, sh) = (screen_width(), screen_height());
+    let layout = new_layout(sw, sh);
+    let preferences = Preferences::new();
+    let levels = Levels {
+        sections: Vec::new(),
+    };
+    let sounds = Sounds::new_disabled();
+
+    let noop_material = init_noop_material();
+    let shaders = Materials {
+        bands: noop_material.clone(),
+        julia: noop_material.clone(),
+        outline: noop_material.clone(),
+        trama: noop_material.clone(),
+        dithering: noop_material.clone(),
+    };
+    let textures = Textures {
+        proserpina: Texture2D::from_image(&Image::gen_image_color(1, 1, BLACK)),
+    };
+    let resources = Resources {
+        sounds,
+        text_font,
+        title_font,
+        levels,
+        shaders,
+        textures,
+    };
+    let theme = Theme {
+        resources,
+        layout,
+        preferences,
+    };
+    Ok(theme)
 }
 
 #[cfg(test)]

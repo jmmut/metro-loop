@@ -8,18 +8,27 @@ use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::material::{gl_use_default_material, load_material};
 use macroquad::math::Rect;
 use macroquad::miniquad::date::now;
-use macroquad::prelude::{clear_background, draw_texture, draw_texture_ex, gl_use_material, load_ttf_font_from_bytes, mouse_position, next_frame, render_target, screen_height, screen_width, vec2, Conf, DrawTextureParams, RenderTarget, Vec2, Material, load_texture};
+use macroquad::prelude::{
+    Conf, DrawTextureParams, Image, Material, RenderTarget, Texture2D, Vec2, clear_background,
+    draw_texture, draw_texture_ex, gl_use_material, load_texture, load_ttf_font_from_bytes,
+    mouse_position, next_frame, render_target, screen_height, screen_width, vec2,
+};
 use metro_loop::levels::Levels;
-use metro_loop::scenes::loading_screen::Resources;
-use metro_loop::shaders::{init_dithering_shader, init_julia_shader, init_noop_material, Materials, ASPECT_NAME, DOT_SIZE_NAME, POSITION_NAME, VALUE_NAME};
+use metro_loop::scenes::level_selector::{draw_background_text, prepare_background_text};
+use metro_loop::scenes::loading_screen::{Resources, Textures};
+use metro_loop::shaders::{
+    ASPECT_NAME, DOT_SIZE_NAME, Materials, POSITION_NAME, VALUE_NAME, init_dithering_shader,
+    init_julia_shader, init_noop_material,
+};
 use metro_loop::slider::Slider;
 use metro_loop::sound::Sounds;
-use metro_loop::theme::{Preferences, Theme, new_layout, new_text, new_text_internal, render_text};
+use metro_loop::theme::{
+    Preferences, Theme, basic_theme, new_layout, new_text, new_text_internal, render_text,
+};
 use metro_loop::{
     AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, STYLE, TEXT_STYLE,
 };
 use std::f32::consts::PI;
-use metro_loop::scenes::level_selector::{draw_background_text, prepare_background_text};
 
 #[macroquad::main(window_conf)]
 async fn main() {
@@ -72,15 +81,20 @@ async fn fallible_main() -> AnyResult<()> {
         let anchor = Anchor::below(rect, Horizontal::Left, 10.0);
         TextRect::new(&format!("value: {}", current), anchor, 16.0).render_text(BLACK);
 
-        let panel = Rect::new(screen.x * 0.25, screen.y * 0.05, screen.x * 0.5, screen.y * 0.9);
+        let panel = Rect::new(
+            screen.x * 0.25,
+            screen.y * 0.05,
+            screen.x * 0.5,
+            screen.y * 0.9,
+        );
         // draw_background_text(&material, &text_rect, &aux_texture, panel);
-        
+
         gl_use_material(&material);
         material.set_uniform(DOT_SIZE_NAME, 1.0 / proserpina.size());
         material.set_uniform(VALUE_NAME, now().fract() as f32);
         draw_texture(&proserpina, panel.x, panel.y, WHITE);
         gl_use_default_material();
-        
+
         // draw_rect(rect, RED);
 
         previous_now = now();
@@ -97,42 +111,6 @@ fn window_conf() -> Conf {
         high_dpi: true,
         ..Default::default()
     }
-}
-
-fn basic_theme() -> AnyResult<Theme> {
-    let text_font_bytes = include_bytes!("../../assets/fonts/TitilliumWeb-SemiBold.ttf");
-    let title_font_bytes = include_bytes!("../../assets/fonts/lemon_milk/LEMONMILK-Bold.otf");
-    let text_font = load_ttf_font_from_bytes(text_font_bytes)?;
-    let title_font = load_ttf_font_from_bytes(title_font_bytes)?;
-    let (sw, sh) = (screen_width(), screen_height());
-    let layout = new_layout(sw, sh);
-    let preferences = Preferences::new();
-    let levels = Levels {
-        sections: Vec::new(),
-    };
-    let sounds = Sounds::new_disabled();
-
-    let noop_material = init_noop_material();
-    let shaders = Materials {
-        bands: noop_material.clone(),
-        julia: noop_material.clone(),
-        outline: noop_material.clone(),
-        trama: noop_material.clone(),
-        dithering: noop_material.clone(),
-    };
-    let resources = Resources {
-        sounds,
-        text_font,
-        title_font,
-        levels,
-        shaders,
-    };
-    let theme = Theme {
-        resources,
-        layout,
-        preferences,
-    };
-    Ok(theme)
 }
 
 fn get_mouse_position(screen: Vec2) -> Vec2 {

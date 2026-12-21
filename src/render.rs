@@ -1026,6 +1026,13 @@ pub fn grid_size_intersection_size(theme: &Theme, rows: i32, columns: i32) -> Ve
     (vec2(theme.cell_width(), theme.cell_height()) + theme.cell_pad())
         * vec2(columns as f32, rows as f32)
 }
+pub fn grid_size_cells(theme: &Theme, grid: &Grid) -> SizeInPixels2d {
+    grid_size_cells_size(theme, grid.rows(), grid.columns())
+}
+
+pub fn grid_size_cells_size(theme: &Theme, rows: i32, columns: i32) -> SizeInPixels2d {
+    grid_size_intersection_size(theme, rows, columns) - theme.cell_pad()
+}
 
 pub fn cell_center_coord(coord: Coord, theme: &Theme) -> Vec2 {
     let top_left = cell_top_left_coord(coord, theme);

@@ -13,7 +13,7 @@ use metro_loop::levels::{Levels, RawLevels, RawSection};
 use metro_loop::scenes::loading_screen::Resources;
 use metro_loop::shaders::Materials;
 use metro_loop::sound::Sounds;
-use metro_loop::theme::{Preferences, Theme, new_layout};
+use metro_loop::theme::{Preferences, Theme, basic_theme, new_layout};
 use metro_loop::{
     AnyError, BACKGROUND, DEFAULT_WINDOW_TITLE, DISABLED_CELL, color_average_weight,
     width_to_height_default,
@@ -25,28 +25,7 @@ const ANIMATION_PERIOD: f32 = 5.0;
 async fn main() -> Result<(), AnyError> {
     srand(4381433); // reproducible
 
-    let text_font_bytes = include_bytes!("../../assets/fonts/TitilliumWeb-SemiBold.ttf");
-    let title_font_bytes = include_bytes!("../../assets/fonts/lemon_milk/LEMONMILK-Bold.otf");
-    let text_font = load_ttf_font_from_bytes(text_font_bytes)?;
-    let title_font = load_ttf_font_from_bytes(title_font_bytes)?;
-    let (sw, sh) = (screen_width(), screen_height());
-    let layout = new_layout(sw, sh);
-    let preferences = Preferences::new();
-    let levels = Levels::build_from(RAW_TRAILER_LEVELS)?;
-    let sounds = Sounds::new_disabled();
-    let shaders = Materials::load()?;
-    let resources = Resources {
-        sounds,
-        text_font,
-        title_font,
-        levels,
-        shaders,
-    };
-    let mut theme = Theme {
-        resources,
-        layout,
-        preferences,
-    };
+    let mut theme = basic_theme()?;
     let _game_track = GameTrack::new(0, 0, &theme.resources.levels)?;
 
     let mut stage = 0;

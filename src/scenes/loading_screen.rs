@@ -14,7 +14,10 @@ use macroquad::Error;
 use macroquad::audio::{Sound, load_sound_from_bytes, stop_sound};
 use macroquad::color::DARKGRAY;
 use macroquad::math::Rect;
-use macroquad::prelude::{clear_background, load_ttf_font_from_bytes, next_frame, screen_height, screen_width, Texture2D, Vec2, load_texture};
+use macroquad::prelude::{
+    ImageFormat, Texture2D, Vec2, clear_background, load_texture, load_ttf_font_from_bytes,
+    next_frame, screen_height, screen_width,
+};
 use macroquad::text::Font;
 use std::fmt::{Debug, Formatter};
 use std::future::Future;
@@ -202,6 +205,9 @@ const INCORRECT: &[u8] = include_bytes!("../../assets/sound/incorrect.wav");
 const BACKGROUND_INTRO: &[u8] = include_bytes!("../../assets/sound/background_2_intro.ogg");
 const SATISFIED: &[u8] = include_bytes!("../../assets/sound/satisfied.wav");
 const BACKGROUND_SONG: &[u8] = include_bytes!("../../assets/sound/background_2.ogg");
+const PROSERPINA: &[u8] = include_bytes!("../../assets/images/proserpina_cropped_small.png");
+pub const TITLE_FONT: &[u8] = include_bytes!("../../assets/fonts/lemon_milk/LEMONMILK-Bold.otf");
+pub const TEXT_FONT: &[u8] = include_bytes!("../../assets/fonts/TitilliumWeb-SemiBold.ttf");
 
 pub async fn loading_screen(sound_enabled: bool) -> Result<Theme, AnyError> {
     let loading_sounds = if sound_enabled {
@@ -261,13 +267,11 @@ pub async fn loading_screen(sound_enabled: bool) -> Result<Theme, AnyError> {
                 stage_progress = sound_progress.loaded;
             }
         } else if loading.title_font.is_none() {
-            let font_bytes = include_bytes!("../../assets/fonts/lemon_milk/LEMONMILK-Bold.otf");
-            let font = load_ttf_font_from_bytes(font_bytes).unwrap();
+            let font = load_ttf_font_from_bytes(TITLE_FONT).unwrap();
             loading.title_font = Some(font);
             progress += 1;
         } else if loading.text_font.is_none() {
-            let font_bytes = include_bytes!("../../assets/fonts/TitilliumWeb-SemiBold.ttf");
-            let font = load_ttf_font_from_bytes(font_bytes).unwrap();
+            let font = load_ttf_font_from_bytes(TEXT_FONT).unwrap();
             loading.text_font = Some(font);
             progress += 1;
         // } else if loading.italic_font.is_none() {
@@ -282,7 +286,9 @@ pub async fn loading_screen(sound_enabled: bool) -> Result<Theme, AnyError> {
             loading.shaders = Some(Materials::load()?);
             progress += 1;
         } else if loading.textures.is_none() {
-            loading.shaders = Some(Textures {proserpina: load_texture(")
+            loading.textures = Some(Textures {
+                proserpina: Texture2D::from_file_with_format(PROSERPINA, Some(ImageFormat::Png)),
+            });
             progress += 1;
         } else {
             let resources: Resources = loading.try_into()?;

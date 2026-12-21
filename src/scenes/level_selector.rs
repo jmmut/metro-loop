@@ -2,8 +2,8 @@ use crate::level_history::{GameTrack, Solved};
 use crate::logic::pixel_grid::{Coord, option_equals_cell};
 use crate::render::{
     Animations, cell_top_left_pos, draw_line_thickness, draw_lines_thickness, draw_rail_grid,
-    draw_triangles, grid_size_intersection_size, render_cells_pos_texture,
-    top_left_rail_intersection_pos,
+    draw_triangles, grid_size_cells, grid_size_cells_size, grid_size_intersection,
+    grid_size_intersection_size, render_cells_pos_texture, top_left_rail_intersection_pos,
 };
 use crate::scenes::help::rect_from_to;
 use crate::scenes::main_menu::campaign_button::Campaign;
@@ -13,6 +13,7 @@ use crate::scenes::main_menu::main_menu::{
 use crate::scenes::play::{
     new_text_pad, pixel_to_coord_pos, play, refresh_static_texture, render_title,
 };
+use crate::shaders::{DOT_SIZE_NAME, VALUE_NAME};
 use crate::theme::{Theme, new_layout, new_text, new_text_internal, render_text, render_tooltip};
 use crate::{
     AnyError, BACKGROUND, BACKGROUND_TEXT_STYLE, DISABLED_CELL, ENABLED_CELL, HOVERED_CELL,
@@ -27,15 +28,18 @@ use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::text::TextRect;
 use juquad::widgets::{StateStyle, Widget};
+use macroquad::camera::{Camera2D, set_camera, set_default_camera};
+use macroquad::color::{Color, WHITE};
 use macroquad::input::{KeyCode, is_key_pressed, is_mouse_button_pressed, mouse_position};
+use macroquad::material::{Material, gl_use_default_material, gl_use_material};
 use macroquad::math::{Rect, Vec2};
 use macroquad::miniquad::date::now;
-use macroquad::prelude::{clear_background, draw_rectangle, draw_text_ex, next_frame, screen_height, screen_width, vec2, MouseButton, RenderTarget, TextParams, draw_texture_ex, DrawTextureParams, render_target, draw_texture};
+use macroquad::prelude::{
+    DrawTextureParams, MouseButton, RenderTarget, TextParams, clear_background, draw_rectangle,
+    draw_text_ex, draw_texture, draw_texture_ex, next_frame, render_target, screen_height,
+    screen_width, vec2,
+};
 use std::f32::consts::PI;
-use macroquad::camera::{set_camera, Camera2D, set_default_camera};
-use macroquad::color::{Color, WHITE};
-use macroquad::material::{gl_use_material, Material, gl_use_default_material};
-use crate::shaders::{DOT_SIZE_NAME, VALUE_NAME};
 
 pub async fn level_selector(
     campaign: Option<Campaign>,
@@ -86,6 +90,7 @@ pub async fn level_selector(
             &game_track.levels_solved,
             &hovered_cell,
             grid_rect.point(),
+            dimensions,
             theme,
         );
         draw_cursor(selected_level, theme, grid_rect.point());
@@ -191,10 +196,14 @@ fn draw_back_panel(grid_rect: Rect, screen_rect: Rect, theme: &Theme) {
     draw_rect(panel_2, SUCCESS);
 
     draw_line_pattern(&theme, &tight_grid_rect, &panel_1, &panel_2);
-    
-    
+
     let (bg_text, aux_texture) = prepare_background_text(&theme);
-    draw_background_text(&theme.resources.shaders.trama, &bg_text, &aux_texture, panel_1);
+    draw_background_text(
+        &theme.resources.shaders.trama,
+        &bg_text,
+        &aux_texture,
+        panel_1,
+    );
 }
 
 fn draw_line_pattern(theme: &&Theme, tight_grid_rect: &Rect, panel_1: &Rect, panel_2: &Rect) {
@@ -236,12 +245,12 @@ fn draw_line_pattern(theme: &&Theme, tight_grid_rect: &Rect, panel_1: &Rect, pan
         tight_grid_rect.center().x,
         tight_grid_rect.bottom() + theme.cell_height() + theme.cell_pad(),
     )
-        .round();
+    .round();
     let prev_end = vec2(
         end.x + end.y - tight_grid_rect.bottom() - theme.cell_pad(),
         tight_grid_rect.bottom() + theme.cell_pad(),
     )
-        .round();
+    .round();
     let points = &[
         vec2(panel_1.right(), tight_grid_rect.bottom() + theme.cell_pad()),
         prev_end,
@@ -346,13 +355,28 @@ pub fn new_rendered_tooltip_at(text: &str, triggering_rect: Rect, mouse_pos: Vec
     }
 }
 
-pub fn render_solved(solved: &Solved, hovered_cell: &Option<Coord>, pos: Vec2, theme: &Theme) {
+pub fn render_solved(
+    solved: &Solved,
+    hovered_cell: &Option<Coord>,
+    pos: Vec2,
+    dimensions: Coord,
+    theme: &Theme,
+) {
     for (i_row, section) in solved.iter().enumerate() {
         for (i_column, level) in section.iter().enumerate() {
-            render_solved_at(hovered_cell, pos, theme, i_row, i_column, level);
+            // render_solved_at(hovered_cell, pos, theme, i_row, i_column, level, dimensions);
+            render_solved_at(hovered_cell, pos, theme, i_row, i_column, &true, dimensions);
         }
     }
-    render_solved_at(hovered_cell, pos, theme, solved.len(), 0, &false);
+    render_solved_at(
+        hovered_cell,
+        pos,
+        theme,
+        solved.len(),
+        0,
+        &false,
+        dimensions,
+    );
 }
 
 fn render_solved_at(
@@ -361,29 +385,54 @@ fn render_solved_at(
     theme: &Theme,
     i_row: usize,
     i_column: usize,
-    level: &bool,
+    solved: &bool,
+    dimensions: Coord,
 ) {
     let i_row = i_row as i32;
     let i_column = i_column as i32;
     let color = if option_equals_cell(hovered_cell, Coord::new_i(i_row, i_column)) {
         HOVERED_CELL
     } else {
-        if *level { ENABLED_CELL } else { DISABLED_CELL }
+        if *solved { ENABLED_CELL } else { DISABLED_CELL }
     };
     let cell_pos = cell_top_left_pos(i_row, i_column, theme, pos);
-    let rect = Rect::new(
-        cell_pos.x,
-        cell_pos.y,
-        theme.cell_width(),
-        theme.cell_height(),
-    );
-    let material = &theme.resources.shaders.dithering;
-    // gl_use_material(&material);
-    // material.set_uniform(DOT_SIZE_NAME, 1.0 / proserpina.size());
-    // material.set_uniform(VALUE_NAME, now().fract() as f32);
-    // draw_texture(&proserpina, panel.x, panel.y, WHITE);
-    // gl_use_default_material();
-    draw_rect(rect, color);
+    let rect = to_rect(cell_pos, theme.cell_size());
+    if *solved {
+        let grid_size = grid_size_cells_size(theme, dimensions.row(), dimensions.column());
+        let dest_size = rect.size();
+        let texture = &theme.resources.textures.proserpina;
+        let texture_size = texture.size();
+        let x_source_to_x_texture = grid_size.y / grid_size.x;
+        let crop_size = vec2(texture_size.x, texture_size.x * x_source_to_x_texture);
+        let grid_intersection_size =
+            grid_size_intersection_size(theme, dimensions.row(), dimensions.column());
+        let gaps_coef = grid_intersection_size / grid_size;
+        let index_coef = vec2(i_column as f32, i_row as f32) / dimensions.into::<Vec2>();
+        let source_pos = index_coef * gaps_coef * crop_size;
+        let source_size = theme.cell_size() * x_source_to_x_texture;
+        let source = to_rect(source_pos, source_size);
+        let material = &theme.resources.shaders.dithering;
+        gl_use_material(&material);
+        material.set_uniform(
+            DOT_SIZE_NAME,
+            1.0 / theme.resources.textures.proserpina.size(),
+        );
+        material.set_uniform(VALUE_NAME, now().fract() as f32);
+        draw_texture_ex(
+            &texture,
+            rect.x,
+            rect.y,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(dest_size),
+                source: Some(source),
+                ..Default::default()
+            },
+        );
+        gl_use_default_material();
+    } else {
+        draw_rect(rect, color);
+    }
 }
 
 fn compute_layout(transition: &Transition, screen: Vec2, theme: &Theme) -> (Rect, f32, Rect) {
@@ -521,11 +570,16 @@ pub fn draw_play(
     }
 }
 
-pub fn draw_background_text(material: &Material, text_rect: &TextRect, aux_texture: &RenderTarget, panel: Rect) {
+pub fn draw_background_text(
+    material: &Material,
+    text_rect: &TextRect,
+    aux_texture: &RenderTarget,
+    panel: Rect,
+) {
     let big_anchor = Anchor::center(panel.center().x * 0.8, panel.center().y);
     let factor = panel.w * 2.0 / text_rect.rect().h;
     let horiz_size = text_rect.rect().size() * factor;
-    let vert_size = vec2(horiz_size.y,horiz_size.x);
+    let vert_size = vec2(horiz_size.y, horiz_size.x);
     let big_rect = big_anchor.get_rect(vert_size);
     let big_rect_h = big_anchor.get_rect(horiz_size);
     // draw_rect(add_contour(big_rect, -vec2(2.0, 2.0)), macroquad::color::RED);

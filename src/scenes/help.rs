@@ -22,7 +22,9 @@ use juquad::widgets::text::TextRect;
 use juquad::widgets::{StateStyle, Widget};
 use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::math::{Rect, Vec2};
-use macroquad::prelude::{clear_background, next_frame, screen_height, screen_width, vec2, Texture2D};
+use macroquad::prelude::{
+    Texture2D, clear_background, next_frame, screen_height, screen_width, vec2,
+};
 // const SIZE_COEF: f32 = 0.6;
 // const CELL_HEIGHT: f32 = crate::CELL_HEIGHT * SIZE_COEF;
 // const CELL_WIDTH: f32 = crate::CELL_WIDTH * SIZE_COEF;
@@ -50,7 +52,9 @@ pub async fn help(global_theme: &mut Theme) -> AnyResult<NextStage> {
                 sections: Vec::new(),
             },
             shaders: global_theme.resources.shaders.clone(),
-            textures: Textures {proserpina: Texture2D::from_rgba8(1, 1, &[0, 0, 0, 0])},
+            textures: Textures {
+                proserpina: Texture2D::from_rgba8(1, 1, &[0, 0, 0, 0]),
+            },
         },
         layout: global_theme.layout.clone(),
         preferences: global_theme.preferences,

@@ -1,4 +1,4 @@
-use juquad::draw::draw_rect;
+use juquad::draw::{draw_rect, to_rect};
 use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::text::TextRect;
@@ -8,17 +8,10 @@ use macroquad::input::{KeyCode, is_key_pressed};
 use macroquad::material::{gl_use_default_material, load_material};
 use macroquad::math::Rect;
 use macroquad::miniquad::date::now;
-use macroquad::prelude::{
-    Conf, DrawTextureParams, Vec2, clear_background, draw_texture, draw_texture_ex,
-    gl_use_material, load_ttf_font_from_bytes, mouse_position, next_frame, render_target,
-    screen_height, screen_width, vec2,
-};
+use macroquad::prelude::{clear_background, draw_texture, draw_texture_ex, gl_use_material, load_ttf_font_from_bytes, mouse_position, next_frame, render_target, screen_height, screen_width, vec2, Conf, DrawTextureParams, RenderTarget, Vec2, Material, load_texture};
 use metro_loop::levels::Levels;
 use metro_loop::scenes::loading_screen::Resources;
-use metro_loop::shaders::{
-    ASPECT_NAME, DOT_SIZE_NAME, Materials, POSITION_NAME, init_dithering_shader, init_julia_shader,
-    init_noop_material,
-};
+use metro_loop::shaders::{init_dithering_shader, init_julia_shader, init_noop_material, Materials, ASPECT_NAME, DOT_SIZE_NAME, POSITION_NAME, VALUE_NAME};
 use metro_loop::slider::Slider;
 use metro_loop::sound::Sounds;
 use metro_loop::theme::{Preferences, Theme, new_layout, new_text, new_text_internal, render_text};
@@ -26,6 +19,7 @@ use metro_loop::{
     AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, STYLE, TEXT_STYLE,
 };
 use std::f32::consts::PI;
+use metro_loop::scenes::level_selector::{draw_background_text, prepare_background_text};
 
 #[macroquad::main(window_conf)]
 async fn main() {
@@ -35,7 +29,7 @@ async fn main() {
 }
 async fn fallible_main() -> AnyResult<()> {
     let theme = basic_theme()?;
-    let mut current = 1.0;
+    let mut current = 0.5;
     let rect = Rect::new(screen_width() * 0.03, 20.0, screen_width() * 0.2, 15.0);
     let mut slider = Slider::new(0.0, 2.0, current, rect);
     let material = init_dithering_shader()?;
@@ -47,25 +41,8 @@ async fn fallible_main() -> AnyResult<()> {
     let mut previous_now = now();
     let mut animation_duration = 0.0;
 
-    let anchor = Anchor::top_left(0.0, 0.0);
-    let text_rect = new_text_internal(
-        "LOOPESTRY",
-        anchor,
-        2.0,
-        &theme.layout,
-        Some(theme.resources.title_font()),
-    );
-    let mut aux_texture = render_target(text_rect.rect().w as u32, text_rect.rect().h as u32);
-
-    set_camera(&Camera2D {
-        target: text_rect.rect().size() * Vec2::splat(0.5),
-        zoom: 2.0 / text_rect.rect().size(),
-        render_target: Some(aux_texture.clone()),
-        ..Default::default()
-    });
-    clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
-    text_rect.render_default(&TEXT_STYLE);
-    set_default_camera();
+    let (text_rect, aux_texture) = prepare_background_text(&theme);
+    let proserpina = load_texture("assets/images/proserpina_cropped_small.png").await?;
 
     loop {
         if is_key_pressed(KeyCode::Escape) {
@@ -95,22 +72,15 @@ async fn fallible_main() -> AnyResult<()> {
         let anchor = Anchor::below(rect, Horizontal::Left, 10.0);
         TextRect::new(&format!("value: {}", current), anchor, 16.0).render_text(BLACK);
 
+        let panel = Rect::new(screen.x * 0.25, screen.y * 0.05, screen.x * 0.5, screen.y * 0.9);
+        // draw_background_text(&material, &text_rect, &aux_texture, panel);
+        
         gl_use_material(&material);
-        let big_anchor = Anchor::top_right(screen.x, 0.0);
-        let big_rect = big_anchor.get_rect(text_rect.rect().size() * 4.0);
-        material.set_uniform(DOT_SIZE_NAME, 1.0 / big_rect.size());
-        draw_texture_ex(
-            &aux_texture.texture,
-            big_rect.x,
-            big_rect.y,
-            WHITE,
-            DrawTextureParams {
-                dest_size: Some(big_rect.size()),
-                source: Some(text_rect.rect()),
-                ..Default::default()
-            },
-        );
+        material.set_uniform(DOT_SIZE_NAME, 1.0 / proserpina.size());
+        material.set_uniform(VALUE_NAME, current);
+        draw_texture(&proserpina, panel.x, panel.y, WHITE);
         gl_use_default_material();
+        
         // draw_rect(rect, RED);
 
         previous_now = now();
@@ -146,7 +116,8 @@ fn basic_theme() -> AnyResult<Theme> {
     let shaders = Materials {
         bands: noop_material.clone(),
         julia: noop_material.clone(),
-        outline: noop_material,
+        outline: noop_material.clone(),
+        dithering: noop_material.clone(),
     };
     let resources = Resources {
         sounds,

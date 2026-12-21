@@ -20,6 +20,7 @@ const FRAGMENT: &'static str = include_str!("shaders/fragment.glsl");
 const FRAG_BANDS: &'static str = include_str!("shaders/frag.bands.glsl");
 const FRAG_JULIA: &'static str = include_str!("shaders/frag.julia.glsl");
 const FRAG_DITHERING: &'static str = include_str!("shaders/frag.dithering.glsl");
+const FRAG_TRAMA: &'static str = include_str!("shaders/frag.trama.glsl");
 const FRAG_OUTLINE: &'static str = include_str!("shaders/frag.outline.glsl");
 
 #[derive(Clone)]
@@ -27,6 +28,8 @@ pub struct Materials {
     pub bands: Material,
     pub julia: Material,
     pub outline: Material,
+    pub trama: Material,
+    pub dithering: Material,
 }
 
 impl Materials {
@@ -35,6 +38,8 @@ impl Materials {
             julia: init_julia_shader()?,
             bands: init_bands_shader()?,
             outline: init_outline_shader()?,
+            trama: init_trama_shader()?,
+            dithering: init_dithering_shader()?,
         })
     }
 }
@@ -77,6 +82,25 @@ pub fn init_julia_shader() -> AnyResult<Material> {
     Ok(material)
 }
 
+pub fn init_trama_shader() -> AnyResult<Material> {
+    let params = MaterialParams {
+        pipeline_params: PipelineParams {
+            // depth_test: Comparison::LessOrEqual,  // enable z buffer
+            // depth_write: true,
+            color_blend: alpha_blending(), // enable alpha-blending
+            ..Default::default()
+        },
+        uniforms: vec![
+            UniformDesc::new(ASPECT_NAME, UniformType::Float1),
+            UniformDesc::new(DOT_SIZE_NAME, UniformType::Float2),
+        ],
+        textures: vec![],
+    };
+    let material = load_shader("trama", VERTEX, FRAG_DITHERING, params)?;
+    Ok(material)
+}
+
+
 pub fn init_dithering_shader() -> AnyResult<Material> {
     let params = MaterialParams {
         pipeline_params: PipelineParams {
@@ -89,10 +113,11 @@ pub fn init_dithering_shader() -> AnyResult<Material> {
             // UniformDesc::new(POSITION_NAME, UniformType::Float2),
             UniformDesc::new(ASPECT_NAME, UniformType::Float1),
             UniformDesc::new(DOT_SIZE_NAME, UniformType::Float2),
+            UniformDesc::new(VALUE_NAME, UniformType::Float1),
         ],
         textures: vec![],
     };
-    let material = load_shader("dithering", VERTEX, FRAG_DITHERING, params)?;
+    let material = load_shader("dithering", VERTEX, FRAG_TRAMA, params)?;
     Ok(material)
 }
 

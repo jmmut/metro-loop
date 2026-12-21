@@ -30,11 +30,12 @@ use juquad::widgets::{StateStyle, Widget};
 use macroquad::input::{KeyCode, is_key_pressed, is_mouse_button_pressed, mouse_position};
 use macroquad::math::{Rect, Vec2};
 use macroquad::miniquad::date::now;
-use macroquad::prelude::{
-    MouseButton, TextParams, clear_background, draw_rectangle, draw_text_ex, next_frame,
-    screen_height, screen_width, vec2,
-};
+use macroquad::prelude::{clear_background, draw_rectangle, draw_text_ex, next_frame, screen_height, screen_width, vec2, MouseButton, RenderTarget, TextParams, draw_texture_ex, DrawTextureParams, render_target};
 use std::f32::consts::PI;
+use macroquad::camera::{set_camera, Camera2D, set_default_camera};
+use macroquad::color::{Color, WHITE};
+use macroquad::material::{gl_use_material, Material, gl_use_default_material};
+use crate::shaders::DOT_SIZE_NAME;
 
 pub async fn level_selector(
     campaign: Option<Campaign>,
@@ -189,6 +190,14 @@ fn draw_back_panel(grid_rect: Rect, screen_rect: Rect, theme: &Theme) {
     );
     draw_rect(panel_2, SUCCESS);
 
+    draw_line_pattern(&theme, &tight_grid_rect, &panel_1, &panel_2);
+    
+    
+    let (bg_text, aux_texture) = prepare_background_text(&theme);
+    draw_background_text(&theme.resources.shaders.trama, &bg_text, &aux_texture, panel_1);
+}
+
+fn draw_line_pattern(theme: &&Theme, tight_grid_rect: &Rect, panel_1: &Rect, panel_2: &Rect) {
     let thickness = 2.0;
     let points = &[
         vec2(
@@ -227,12 +236,12 @@ fn draw_back_panel(grid_rect: Rect, screen_rect: Rect, theme: &Theme) {
         tight_grid_rect.center().x,
         tight_grid_rect.bottom() + theme.cell_height() + theme.cell_pad(),
     )
-    .round();
+        .round();
     let prev_end = vec2(
         end.x + end.y - tight_grid_rect.bottom() - theme.cell_pad(),
         tight_grid_rect.bottom() + theme.cell_pad(),
     )
-    .round();
+        .round();
     let points = &[
         vec2(panel_1.right(), tight_grid_rect.bottom() + theme.cell_pad()),
         prev_end,
@@ -504,4 +513,52 @@ pub fn draw_play(
             &mut refresh_render,
         );
     }
+}
+
+pub fn draw_background_text(material: &Material, text_rect: &TextRect, aux_texture: &RenderTarget, panel: Rect) {
+    let big_anchor = Anchor::center(panel.center().x * 0.8, panel.center().y);
+    let factor = panel.w * 2.0 / text_rect.rect().h;
+    let horiz_size = text_rect.rect().size() * factor;
+    let vert_size = vec2(horiz_size.y,horiz_size.x);
+    let big_rect = big_anchor.get_rect(vert_size);
+    let big_rect_h = big_anchor.get_rect(horiz_size);
+    // draw_rect(add_contour(big_rect, -vec2(2.0, 2.0)), macroquad::color::RED);
+    gl_use_material(&material);
+    material.set_uniform(DOT_SIZE_NAME, 1.0 / big_rect_h.size());
+    draw_texture_ex(
+        &aux_texture.texture,
+        big_rect_h.x,
+        big_rect_h.y,
+        WHITE,
+        DrawTextureParams {
+            dest_size: Some(big_rect_h.size()),
+            source: Some(text_rect.rect()),
+            rotation: -PI * 0.5,
+            ..Default::default()
+        },
+    );
+    gl_use_default_material();
+}
+
+pub fn prepare_background_text(theme: &Theme) -> (TextRect, RenderTarget) {
+    let anchor = Anchor::top_left(0.0, 0.0);
+    let text_rect = new_text_internal(
+        "LOOPESTRY",
+        anchor,
+        2.0,
+        &theme.layout,
+        Some(theme.resources.title_font()),
+    );
+    let mut aux_texture = render_target(text_rect.rect().w as u32, text_rect.rect().h as u32);
+
+    set_camera(&Camera2D {
+        target: text_rect.rect().size() * Vec2::splat(0.5),
+        zoom: 2.0 / text_rect.rect().size(),
+        render_target: Some(aux_texture.clone()),
+        ..Default::default()
+    });
+    clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
+    text_rect.render_default(&TEXT_STYLE);
+    set_default_camera();
+    (text_rect, aux_texture)
 }

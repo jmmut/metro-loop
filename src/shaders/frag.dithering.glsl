@@ -36,6 +36,7 @@ void main() {
 //    float t = sin(value * 2.0 * 3.1415) * 0.5 + 0.5;
     
     float grey = (sampled.r + sampled.g + sampled.b) / 3.0;
-    gl_FragColor = vec4(1.0, 1.0, 1.0, grey > t);
+    grey = floor(grey * 10.0) / 10.0;
+    gl_FragColor = vec4(1.0, 1.0, 1.0, grey);
 //    gl_FragColor = vec4(t, 0.0, 0.0, 1.0);
 }

@@ -249,7 +249,7 @@ pub const RAW_LEVELS: RawLevels = RawLevels {
 "#,
                 ),
                 (
-                    "Am I too annoying?",
+                    "Only two blocks away",
                     r#".-.-.-.-.-.-.
 ----<--------
 .=xvO-*-*-x-.

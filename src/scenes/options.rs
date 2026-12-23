@@ -23,11 +23,10 @@ const PLUS_MINUS_THICKNESS: f32 = 0.6;
 const PLUS_MINUS_PAD: f32 = 0.3;
 const PLUS_MINUS_PAD_END: f32 = 1.0 - PLUS_MINUS_PAD;
 
-pub async fn options(options: Option<Options>, theme: &mut Theme) -> Result<NextStage, AnyError> {
+pub async fn options(mut options: &mut Options, theme: &mut Theme) -> Result<NextStage, AnyError> {
     let input: Box<dyn InputTrait> = Box::new(InputMacroquad);
     let mut screen = vec2(screen_width(), screen_height());
     let mut volume = create_volume_slider(theme, vec2(0.0, 0.0));
-    let mut options = options.unwrap_or_default();
     let mut previous_time = now();
     loop {
         let delta_time = tick(&mut previous_time);
@@ -48,7 +47,6 @@ pub async fn options(options: Option<Options>, theme: &mut Theme) -> Result<Next
         let interaction = Options::interact(delta_time, &input, theme, &mut options);
         if interaction.is_pressed() || is_key_pressed(KeyCode::Escape) {
             return Ok(NextStage::MainMenu {
-                options: Some(options),
                 campaign: None,
                 transition: Transition::FromOptionsToMainMenu(0.0),
             });

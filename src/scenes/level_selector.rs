@@ -120,7 +120,6 @@ pub async fn level_selector(
         /*|| new_imm_button("MENU", anchor, theme).1.is_clicked()*/
         {
             return Ok(NextStage::MainMenu {
-                options: None,
                 campaign: Some(campaign),
                 transition: Transition::FromCampaignToMainMenu(0.0),
             }); // TODO

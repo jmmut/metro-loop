@@ -201,13 +201,13 @@ pub async fn fallible_main_sound() -> AnyResult<()> {
 async fn fallible_main(args: Args, theme: &mut Theme) -> AnyResult<()> {
     let mut game_track = GameTrack::new(args.section, args.level, &theme.resources.levels)?;
     let mut next_stage = NextStage::new_main_menu();
+    let mut options = Options::new();
     loop {
         next_stage = match next_stage {
             NextStage::MainMenu {
-                options,
                 campaign,
                 transition,
-            } => scenes::main_menu(options, campaign, transition, theme, &mut game_track).await?,
+            } => scenes::main_menu(&mut options, campaign, transition, theme, &mut game_track).await?,
             NextStage::LevelSelector {
                 campaign,
                 transition,
@@ -217,7 +217,7 @@ async fn fallible_main(args: Args, theme: &mut Theme) -> AnyResult<()> {
                 transition,
             } => scenes::play(campaign, transition, theme, &mut game_track).await?,
             NextStage::Help => scenes::help(theme).await?,
-            NextStage::Options { options } => scenes::options(options, theme).await?,
+            NextStage::Options => scenes::options(&mut options, theme).await?,
             NextStage::Quit => return Ok(()),
         };
         next_frame().await // necessary to stop using events from the previous scene
@@ -226,7 +226,6 @@ async fn fallible_main(args: Args, theme: &mut Theme) -> AnyResult<()> {
 
 pub enum NextStage {
     MainMenu {
-        options: Option<Options>,
         campaign: Option<Campaign>,
         transition: Transition,
     },
@@ -239,15 +238,12 @@ pub enum NextStage {
         transition: Transition,
     },
     Help,
-    Options {
-        options: Option<Options>,
-    },
+    Options,
     Quit,
 }
 impl NextStage {
     pub fn new_main_menu() -> Self {
         Self::MainMenu {
-            options: None,
             campaign: None,
             transition: Transition::MainMenu,
         }

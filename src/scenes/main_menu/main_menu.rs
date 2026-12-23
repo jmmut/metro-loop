@@ -86,7 +86,7 @@ impl Transition {
 }
 
 pub async fn main_menu(
-    options: Option<Options>,
+    mut options: &mut Options,
     campaign: Option<Campaign>,
     mut transition: Transition,
     theme: &mut Theme,
@@ -96,7 +96,6 @@ pub async fn main_menu(
     // let mut previous_screen = Vec2::default();
     let mut previous_time = now();
 
-    let mut options = options.unwrap_or_default();
     let mut campaign = campaign.unwrap_or_default();
     let mut exit_elapsed = 0.0;
     let dimensions = get_levels_grid_dimension(theme);
@@ -206,9 +205,7 @@ pub async fn main_menu(
         }
         Transition::update(delta_time, &mut transition);
         if let Transition::Options = transition {
-            return Ok(NextStage::Options {
-                options: Some(options),
-            });
+            return Ok(NextStage::Options);
         } else if let Transition::Campaign = transition {
             return Ok(NextStage::LevelSelector {
                 campaign: Some(campaign),

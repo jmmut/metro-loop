@@ -396,9 +396,16 @@ fn render_solved_at(
         if *solved { ENABLED_CELL } else { DISABLED_CELL }
     };
     let cell_pos = cell_top_left_pos(i_row, i_column, theme, pos);
-    let rect = to_rect(cell_pos, theme.cell_size());
+    let mut rect = to_rect(cell_pos, theme.cell_size());
+    let paint_gaps = true;
+    if paint_gaps {
+        rect = add_contour(rect, Vec2::splat(theme.rail_gap()));
+    }
     if *solved {
-        let grid_size = grid_size_cells_size(theme, dimensions.row(), dimensions.column());
+        let mut grid_size = grid_size_cells_size(theme, dimensions.row(), dimensions.column());
+        if paint_gaps {
+            grid_size += 2.0 * theme.rail_gap();
+        }
         let dest_size = rect.size();
         let texture = &theme.resources.textures.proserpina;
         let texture_size = texture.size();
@@ -409,7 +416,11 @@ fn render_solved_at(
         let gaps_coef = grid_intersection_size / grid_size;
         let index_coef = vec2(i_column as f32, i_row as f32) / dimensions.into::<Vec2>();
         let source_pos = index_coef * gaps_coef * crop_size;
-        let source_size = theme.cell_size() * crop_size / grid_size;
+        let mut cell_size = theme.cell_size();
+        if paint_gaps {
+            cell_size += 2.0 * theme.rail_gap();
+        }
+        let source_size = cell_size * crop_size / grid_size;
         let source = to_rect(source_pos, source_size);
         let material = &theme.resources.shaders.dithering;
         gl_use_material(&material);

@@ -46,6 +46,7 @@ If that fails, you might need some system packages. If you're on linux, see how 
 ### Acid reskin
 
 - [x] main menu
+  - [ ] don't restart the julia rendering
 - [/] play
   - [/] grid
     - [/] active blocks bands

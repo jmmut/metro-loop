@@ -118,10 +118,17 @@ impl Options {
         let interaction = interact(options.rect, input);
         options.animate = interaction.is_hovered() || interaction.is_down();
         if let Some(texture) = &mut options.julia_texture {
+            let mouse_pos = input.mouse_position();
+            let mouse_coef = if options.rect.contains(mouse_pos) {
+                (mouse_pos - options.rect.point()) / options.rect.size()
+            } else {
+                options.rect.center()
+            };
             update_animation_state(
                 options.animate,
                 delta_time,
                 &options.julia_positions,
+                mouse_coef,
                 &mut options.animation,
                 &mut options.animation_duration,
             );
@@ -179,6 +186,7 @@ fn update_animation_state(
     animate: bool,
     delta_time: f64,
     julia_positions: &Vec<Vec2>,
+    mouse_coef: Vec2,
     animation: &mut Vec2,
     animation_duration: &mut f64,
 ) {
@@ -190,7 +198,8 @@ fn update_animation_state(
 
     // println!("start {}, end {}, f {}", start, end, f);
     let interp = Interpolation::new(julia_positions[start], julia_positions[end]);
-    let new_animation = interp.at(smoother(f));
+    let mut new_animation = interp.at(smoother(f));
+    new_animation += (mouse_coef - 0.5) * 0.001;
     *animation = new_animation;
 }
 

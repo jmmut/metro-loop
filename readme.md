@@ -58,6 +58,7 @@ If that fails, you might need some system packages. If you're on linux, see how 
   - [ ] get images
   - [ ] get japanese image
   - [ ] store progress in all levels
+- [ ] options (blocked by ebi?)
 - [ ] help
 
 ### Minor

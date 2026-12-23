@@ -592,7 +592,10 @@ pub fn draw_background_text(
     let factor = panel.w * 1.5 / text_rect.rect().h;
     let horiz_size = text_rect.rect().size() * factor;
     let vert_size = vec2(horiz_size.y, horiz_size.x);
-    let big_anchor = Anchor::center(panel.center().x * 0.6, panel.center().y + (t - 0.6) * vert_size.y * 1.1);
+    let big_anchor = Anchor::center(
+        panel.center().x * 0.6,
+        panel.center().y + (t - 0.6) * vert_size.y * 1.1,
+    );
     let big_rect = big_anchor.get_rect(vert_size);
     let big_rect_h = big_anchor.get_rect(horiz_size);
     // draw_rect(add_contour(big_rect, -vec2(2.0, 2.0)), macroquad::color::RED);

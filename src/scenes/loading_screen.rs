@@ -201,13 +201,13 @@ impl<SoundLoader> TryFrom<LoadingSounds<SoundLoader>> for Sounds {
     }
 }
 
-const INCORRECT: &[u8] = include_bytes!("../../assets/sound/incorrect.wav");
-const BACKGROUND_INTRO: &[u8] = include_bytes!("../../assets/sound/background_2_intro.ogg");
-const SATISFIED: &[u8] = include_bytes!("../../assets/sound/satisfied.wav");
-const BACKGROUND_SONG: &[u8] = include_bytes!("../../assets/sound/background_2.ogg");
-const PROSERPINA: &[u8] = include_bytes!("../../assets/images/proserpina_cropped_small.png");
-pub const TITLE_FONT: &[u8] = include_bytes!("../../assets/fonts/lemon_milk/LEMONMILK-Bold.otf");
-pub const TEXT_FONT: &[u8] = include_bytes!("../../assets/fonts/TitilliumWeb-SemiBold.ttf");
+static INCORRECT: &[u8] = include_bytes!("../../assets/sound/incorrect.wav");
+static BACKGROUND_INTRO: &[u8] = include_bytes!("../../assets/sound/background_2_intro.ogg");
+static SATISFIED: &[u8] = include_bytes!("../../assets/sound/satisfied.wav");
+static BACKGROUND_SONG: &[u8] = include_bytes!("../../assets/sound/background_2.ogg");
+static PROSERPINA: &[u8] = include_bytes!("../../assets/images/proserpina_cropped_small.png");
+pub static TITLE_FONT: &[u8] = include_bytes!("../../assets/fonts/lemon_milk/LEMONMILK-Bold.otf");
+pub static TEXT_FONT: &[u8] = include_bytes!("../../assets/fonts/TitilliumWeb-SemiBold.ttf");
 
 pub async fn loading_screen(sound_enabled: bool) -> Result<Theme, AnyError> {
     let loading_sounds = if sound_enabled {

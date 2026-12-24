@@ -363,8 +363,8 @@ pub fn render_solved(
 ) {
     for (i_row, section) in solved.iter().enumerate() {
         for (i_column, level) in section.iter().enumerate() {
-            // render_solved_at(hovered_cell, pos, theme, i_row, i_column, level, dimensions);
-            render_solved_at(hovered_cell, pos, theme, i_row, i_column, &true, dimensions);
+            render_solved_at(hovered_cell, pos, theme, i_row, i_column, level, dimensions);
+            // render_solved_at(hovered_cell, pos, theme, i_row, i_column, &true, dimensions);
         }
     }
     render_solved_at(

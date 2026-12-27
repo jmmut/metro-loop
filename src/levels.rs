@@ -1,7 +1,7 @@
 use crate::logic::constraints::{Constraints, RailCoord};
 use crate::logic::grid::{Grid, get, get_cell};
 use crate::logic::pixel_grid::Coord;
-use crate::{AnyError, generate_nested_vec};
+use crate::{generate_nested_vec, AnyError, AnyResult};
 use juquad::widgets::anchor::{Horizontal, Vertical};
 use macroquad::math::{IVec2, ivec2};
 use std::fmt::{Display, Formatter};
@@ -650,7 +650,7 @@ impl Level {
         let root = if let Some(root) = root {
             root
         } else {
-            first_active_cell(&mut cells)
+            first_active_cell(&mut cells)?
         };
         for row in &mut cells {
             row.resize(max_columns, false);
@@ -692,15 +692,15 @@ impl Level {
         })
     }
 }
-fn first_active_cell(cells: &mut Vec<Vec<bool>>) -> IVec2 {
+fn first_active_cell(cells: &mut Vec<Vec<bool>>) -> AnyResult<IVec2> {
     for i_row in 0..cells.len() {
         for i_column in 0..cells[i_row].len() {
             if cells[i_row][i_column] {
-                return Coord::new_i(i_row as i32, i_column as i32).into();
+                return Ok(Coord::new_i(i_row as i32, i_column as i32).into::<IVec2>());
             }
         }
     }
-    panic!("all levels need at least 1 active block");
+    Err("all levels need at least 1 active block".into())
 }
 impl Display for Level {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {

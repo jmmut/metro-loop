@@ -2,29 +2,26 @@ use crate::level_history::{GameTrack, Solved};
 use crate::logic::pixel_grid::{Coord, option_equals_cell};
 use crate::render::{
     Animations, cell_top_left_pos, draw_line_thickness, draw_lines_thickness, draw_rail_grid,
-    draw_triangles, grid_size_cells, grid_size_cells_size, grid_size_intersection,
-    grid_size_intersection_size, render_cells_pos_texture, top_left_rail_intersection_pos,
+    draw_triangles, grid_size_cells_size, grid_size_intersection_size, render_cells_pos_texture,
+    top_left_rail_intersection_pos,
 };
 use crate::scenes::help::rect_from_to;
 use crate::scenes::main_menu::campaign_button::Campaign;
 use crate::scenes::main_menu::main_menu::{
     Transition, compute_campaign_layout, interp_rect, round_rect, tick,
 };
-use crate::scenes::play::{
-    new_text_pad, pixel_to_coord_pos, play, refresh_static_texture, render_title,
-};
+use crate::scenes::play::{pixel_to_coord_pos, play, refresh_static_texture, render_title};
 use crate::shaders::{DOT_SIZE_NAME, VALUE_NAME};
-use crate::theme::{Theme, new_layout, new_text, new_text_internal, render_text, render_tooltip};
+use crate::theme::{Theme, new_layout, new_text, new_text_internal, render_tooltip};
 use crate::{
-    AnyError, BACKGROUND, BACKGROUND_TEXT_STYLE, DISABLED_CELL, ENABLED_CELL, HOVERED_CELL,
-    NextStage, SUCCESS, TEXT_STYLE, TRANSPARENT, USER_FIX_MARKER,
+    AnyError, BACKGROUND, DISABLED_CELL, ENABLED_CELL, HOVERED_CELL, NextStage, SUCCESS,
+    TEXT_STYLE, TRANSPARENT, USER_FIX_MARKER,
 };
 use juquad::draw::{draw_rect, to_rect};
 use juquad::input::input_macroquad::InputMacroquad;
 use juquad::input::input_trait::InputTrait;
 use juquad::interpolation::smoother;
 use juquad::lazy::add_contour;
-use juquad::lazy::text::mq_measure_text;
 use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::text::TextRect;
 use juquad::widgets::{StateStyle, Widget};
@@ -35,9 +32,8 @@ use macroquad::material::{Material, gl_use_default_material, gl_use_material};
 use macroquad::math::{Rect, Vec2};
 use macroquad::miniquad::date::now;
 use macroquad::prelude::{
-    DrawTextureParams, MouseButton, RenderTarget, TextParams, clear_background, draw_rectangle,
-    draw_text_ex, draw_texture, draw_texture_ex, next_frame, render_target, screen_height,
-    screen_width, vec2,
+    DrawTextureParams, MouseButton, RenderTarget, clear_background, draw_texture_ex, next_frame,
+    render_target, screen_height, screen_width, vec2,
 };
 use std::f32::consts::PI;
 
@@ -595,7 +591,7 @@ pub fn draw_background_text(
         panel.center().x * 0.6,
         panel.center().y + (t - 0.6) * vert_size.y * 1.1,
     );
-    let big_rect = big_anchor.get_rect(vert_size);
+    // let big_rect = big_anchor.get_rect(vert_size);
     let big_rect_h = big_anchor.get_rect(horiz_size);
     // draw_rect(add_contour(big_rect, -vec2(2.0, 2.0)), macroquad::color::RED);
     gl_use_material(&material);
@@ -624,7 +620,7 @@ pub fn prepare_background_text(theme: &Theme) -> (TextRect, RenderTarget) {
         &theme.layout,
         Some(theme.resources.title_font()),
     );
-    let mut aux_texture = render_target(text_rect.rect().w as u32, text_rect.rect().h as u32);
+    let aux_texture = render_target(text_rect.rect().w as u32, text_rect.rect().h as u32);
 
     set_camera(&Camera2D {
         target: text_rect.rect().size() * Vec2::splat(0.5),

@@ -374,7 +374,7 @@ fn handle_events(
 }
 
 fn update_panel_if_solved(theme: &Theme, state: &mut State, panel: &mut Panel) {
-    let satisfaction = compute_satisfaction(&state.game_track.in_progress, state.constraints());
+    let satisfaction = compute_satisfaction(state.game_track.in_progress(), state.constraints());
     if satisfaction.success() {
         state.game_track.solved();
         panel.allow_next();
@@ -541,9 +541,9 @@ fn handle_cells_clicked(
                 if *get_coord(&state.in_progress().user_fixed_cells, coord) {
                     state.ui.tooltip_showing = Some((Tooltip::UserFixedCell, now));
                 } else {
-                    let cell = get_cell_coord_mut(&mut state.game_track.in_progress, coord);
+                    let cell = get_cell_coord_mut(state.game_track.in_progress_mut(), coord);
                     *cell = !*cell;
-                    state.game_track.in_progress.recalculate_rails();
+                    state.game_track.in_progress_mut().recalculate_rails();
                     *refresh_render = true;
                 }
             }
@@ -796,19 +796,19 @@ impl Tooltip {
 
 async fn reset<'a>(theme: &mut Theme, state: State<'a>) -> (State<'a>, Panel) {
     let State { game_track, .. } = state;
-    game_track.in_progress = game_track.get_current().initial_grid.clone();
+    game_track.reset();
     setup(theme, game_track)
 }
 
 pub fn setup<'a>(theme: &mut Theme, game_track: &'a mut GameTrack) -> (State<'a>, Panel) {
     theme.layout.resize_grid_mut(
-        game_track.in_progress.rows(),
-        game_track.in_progress.columns(),
+        game_track.in_progress().rows(),
+        game_track.in_progress().columns(),
     );
     let show_solution = DEFAULT_SHOW_SOLUTION;
     let success_sound_played = false;
     let satisfaction = compute_satisfaction(
-        &game_track.in_progress,
+        &game_track.in_progress(),
         &game_track.get_current().constraints,
     );
     let state = State {
@@ -821,7 +821,7 @@ pub fn setup<'a>(theme: &mut Theme, game_track: &'a mut GameTrack) -> (State<'a>
         },
     };
     let panel = Panel::new(
-        theme.button_panel_rect(&state.game_track.in_progress),
+        theme.button_panel_rect(&state.game_track.in_progress()),
         satisfaction,
         theme,
         &state.game_track,
@@ -999,10 +999,10 @@ impl State<'_> {
         &self.game_track.get_current().solution
     }
     pub fn in_progress(&self) -> &Grid {
-        &self.game_track.in_progress
+        &self.game_track.in_progress()
     }
     pub fn in_progress_mut(&mut self) -> &mut Grid {
-        &mut self.game_track.in_progress
+        self.game_track.in_progress_mut()
     }
     pub fn constraints(&self) -> &Constraints {
         &self.game_track.get_current().constraints

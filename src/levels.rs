@@ -1,7 +1,7 @@
 use crate::logic::constraints::{Constraints, RailCoord};
 use crate::logic::grid::{Grid, get, get_cell};
 use crate::logic::pixel_grid::Coord;
-use crate::{generate_nested_vec, AnyError, AnyResult};
+use crate::{AnyError, AnyResult, generate_nested_vec};
 use juquad::widgets::anchor::{Horizontal, Vertical};
 use macroquad::math::{IVec2, ivec2};
 use std::fmt::{Display, Formatter};

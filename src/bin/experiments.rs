@@ -1,34 +1,17 @@
-use juquad::draw::{draw_rect, to_rect};
-use juquad::widgets::Widget;
 use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::text::TextRect;
-use macroquad::camera::{Camera2D, set_camera, set_default_camera};
-use macroquad::color::{BLACK, Color, GRAY, RED, WHITE};
+use macroquad::color::{BLACK, GRAY, WHITE};
 use macroquad::input::{KeyCode, is_key_pressed};
-use macroquad::material::{gl_use_default_material, load_material};
+use macroquad::material::{gl_use_default_material, Material};
 use macroquad::math::Rect;
 use macroquad::miniquad::date::now;
-use macroquad::prelude::{
-    Conf, DrawTextureParams, Image, Material, RenderTarget, Texture2D, Vec2, clear_background,
-    draw_texture, draw_texture_ex, gl_use_material, load_texture, load_ttf_font_from_bytes,
-    mouse_position, next_frame, render_target, screen_height, screen_width, vec2,
-};
-use metro_loop::levels::Levels;
-use metro_loop::scenes::level_selector::{draw_background_text, prepare_background_text};
-use metro_loop::scenes::loading_screen::{Resources, Textures};
-use metro_loop::shaders::{
-    ASPECT_NAME, DOT_SIZE_NAME, Materials, POSITION_NAME, VALUE_NAME, init_dithering_shader,
-    init_julia_shader, init_noop_material,
-};
+use macroquad::prelude::{clear_background, draw_texture, gl_use_material, load_texture, mouse_position, next_frame, screen_height, screen_width, vec2, Conf, Texture2D, Vec2};
+use metro_loop::shaders::{DOT_SIZE_NAME, VALUE_NAME, init_dithering_shader};
 use metro_loop::slider::Slider;
-use metro_loop::sound::Sounds;
-use metro_loop::theme::{
-    Preferences, Theme, basic_theme, new_layout, new_text, new_text_internal, render_text,
-};
+use metro_loop::theme::basic_theme;
 use metro_loop::{
-    AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, STYLE, TEXT_STYLE,
+    AnyResult, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, STYLE,
 };
-use std::f32::consts::PI;
 
 #[macroquad::main(window_conf)]
 async fn main() {
@@ -37,7 +20,7 @@ async fn main() {
     }
 }
 async fn fallible_main() -> AnyResult<()> {
-    let theme = basic_theme()?;
+    let _theme = basic_theme()?;
     let mut current = 0.5;
     let rect = Rect::new(screen_width() * 0.03, 20.0, screen_width() * 0.2, 15.0);
     let mut slider = Slider::new(0.0, 2.0, current, rect);
@@ -46,9 +29,9 @@ async fn fallible_main() -> AnyResult<()> {
     let mut animate = false;
     let p = vec2(-0.08827681, 0.8681079);
     let mut extra = Vec2::default();
-    let mut animation = Vec2::default();
-    let mut previous_now = now();
-    let mut animation_duration = 0.0;
+    let mut _animation = Vec2::default();
+    let mut _previous_now = now();
+    let mut _animation_duration = 0.0;
 
     // let (text_rect, aux_texture) = prepare_background_text(&theme);
     let proserpina = load_texture("assets/images/proserpina_cropped_small.png").await?;
@@ -62,8 +45,8 @@ async fn fallible_main() -> AnyResult<()> {
         }
         if is_key_pressed(KeyCode::R) {
             extra = Vec2::default();
-            animation_duration = 0.0;
-            animation = Vec2::default();
+            _animation_duration = 0.0;
+            _animation = Vec2::default();
         }
         if is_key_pressed(KeyCode::Space) {
             modify = !modify;
@@ -89,15 +72,11 @@ async fn fallible_main() -> AnyResult<()> {
         );
         // draw_background_text(&material, &text_rect, &aux_texture, panel);
 
-        gl_use_material(&material);
-        material.set_uniform(DOT_SIZE_NAME, 1.0 / proserpina.size());
-        material.set_uniform(VALUE_NAME, now().fract() as f32);
-        draw_texture(&proserpina, panel.x, panel.y, WHITE);
-        gl_use_default_material();
+        draw_dithering(&material, &proserpina, panel);
 
         // draw_rect(rect, RED);
 
-        previous_now = now();
+        _previous_now = now();
         next_frame().await;
     }
     Ok(())
@@ -113,6 +92,15 @@ fn window_conf() -> Conf {
     }
 }
 
+fn draw_dithering(material: &Material, proserpina: &Texture2D, panel: Rect) {
+    gl_use_material(&material);
+    material.set_uniform(DOT_SIZE_NAME, 1.0 / proserpina.size());
+    material.set_uniform(VALUE_NAME, now().fract() as f32);
+    draw_texture(&proserpina, panel.x, panel.y, WHITE);
+    gl_use_default_material();
+}
+
+#[allow(unused)]
 fn get_mouse_position(screen: Vec2) -> Vec2 {
     let position_in_pixels = Vec2::from(mouse_position());
     let position_minus_1_to_1 = position_in_pixels / screen * 2.0 - 1.0;

@@ -15,7 +15,7 @@ use macroquad::audio::{Sound, load_sound_from_bytes, stop_sound};
 use macroquad::color::DARKGRAY;
 use macroquad::math::Rect;
 use macroquad::prelude::{
-    ImageFormat, Texture2D, Vec2, clear_background, load_texture, load_ttf_font_from_bytes,
+    ImageFormat, Texture2D, Vec2, clear_background, load_ttf_font_from_bytes,
     next_frame, screen_height, screen_width,
 };
 use macroquad::text::Font;

@@ -22,7 +22,7 @@ pub struct Grid {
     pub user_fixed_cells: Vec<Vec<Cell>>,
     pub rails: Rails<Horizontal, Vertical>,
     pub reachable_rails: Rails<bool, bool>,
-    pub fixed_rails: Rails<FixedRail, FixedRail>,
+    pub fixed_rails: Rails<FixedRail, FixedRail>, // this is user fixed rails. system rail constraints are in Level
     pub intersections: Intersections,
     pub root: IVec2,
     pub total_rails: i32,

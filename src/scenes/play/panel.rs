@@ -92,7 +92,7 @@ impl Panel {
     pub fn new_from(other: &Panel, theme: &Theme, state: &State, game_track: &GameTrack) -> Self {
         Panel::new(
             theme.button_panel_rect(state.in_progress()),
-            compute_satisfaction(&game_track.in_progress, state.constraints()),
+            compute_satisfaction(&game_track.in_progress(), state.constraints()),
             theme,
             game_track,
             other.next_allowed,

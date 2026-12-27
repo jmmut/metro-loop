@@ -18,7 +18,7 @@ pub type Solved = Vec<Vec<bool>>;
 pub struct GameTrack {
     pub levels_solved: Solved,
     pub current: CurrentGame,
-    pub in_progress: Grid,
+    in_progress: Grid,
     cached_level: Level,
 }
 
@@ -184,6 +184,15 @@ impl GameTrack {
         } else {
             false
         }
+    }
+    pub fn reset(&mut self) {
+        self.in_progress = self.get_current().initial_grid.clone();
+    }
+    pub fn in_progress(&self) -> &Grid {
+        &self.in_progress
+    }
+    pub fn in_progress_mut(&mut self) -> &mut Grid {
+        &mut self.in_progress
     }
     pub fn get_title(&self) -> String {
         self.current.to_string()

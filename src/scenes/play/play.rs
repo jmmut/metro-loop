@@ -376,7 +376,7 @@ fn handle_events(
 fn update_panel_if_solved(theme: &Theme, state: &mut State, panel: &mut Panel) {
     let satisfaction = compute_satisfaction(state.game_track.in_progress(), state.constraints());
     if satisfaction.success() {
-        state.game_track.solved();
+        state.game_track.solve_current();
         panel.allow_next();
     }
     if satisfaction.success() {

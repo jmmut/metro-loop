@@ -2,10 +2,13 @@ use juquad::widgets::anchor::{Anchor, Horizontal};
 use juquad::widgets::text::TextRect;
 use macroquad::color::{BLACK, GRAY, WHITE};
 use macroquad::input::{KeyCode, is_key_pressed};
-use macroquad::material::{gl_use_default_material, Material};
+use macroquad::material::{Material, gl_use_default_material};
 use macroquad::math::Rect;
 use macroquad::miniquad::date::now;
-use macroquad::prelude::{clear_background, draw_texture, gl_use_material, load_texture, mouse_position, next_frame, screen_height, screen_width, vec2, Conf, Texture2D, Vec2};
+use macroquad::prelude::{
+    Conf, Texture2D, Vec2, clear_background, draw_texture, gl_use_material, load_texture,
+    mouse_position, next_frame, screen_height, screen_width, vec2,
+};
 use metro_loop::shaders::{DOT_SIZE_NAME, VALUE_NAME, init_dithering_shader};
 use metro_loop::slider::Slider;
 use metro_loop::theme::basic_theme;

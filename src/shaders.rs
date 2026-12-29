@@ -15,6 +15,7 @@ pub const OUTLINE_COLOR_NAME: &str = "outline_color";
 pub const DOT_SIZE_NAME: &str = "dot_size";
 
 const VERTEX: &'static str = include_str!("shaders/vertex.glsl");
+const VERTEX_300: &'static str = include_str!("shaders/vertex_300.glsl");
 const VERT_POS: &'static str = include_str!("shaders/vert.pos.glsl");
 const FRAGMENT: &'static str = include_str!("shaders/fragment.glsl");
 const FRAG_BANDS: &'static str = include_str!("shaders/frag.bands.glsl");
@@ -134,7 +135,7 @@ pub fn init_outline_shader() -> AnyResult<Material> {
         ],
         textures: vec![],
     };
-    let material = load_shader("outline", VERT_POS, FRAG_OUTLINE, params)?;
+    let material = load_shader("outline", VERTEX_300, FRAG_OUTLINE, params)?;
     Ok(material)
 }
 

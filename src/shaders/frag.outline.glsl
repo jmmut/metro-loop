@@ -1,13 +1,14 @@
-#version 130
+#version 300 es
 precision lowp float;
 
-varying vec4 color;
-varying vec2 uv;
-varying vec3 pos;
+in vec4 color;
+in vec2 uv;
 
 uniform sampler2D Texture;
 uniform vec4 outline_color;
 //uniform float value;
+
+out vec4 color_out;
 
 // apparently text is rendered only in the alpha channel, and both the letters and the background
 // are white. This was unnecessarily hard to reverse engineer!
@@ -16,21 +17,21 @@ void main() {
     vec4 text_color = color;
     vec2 screen = vec2(textureSize(Texture, 0));
     
-    vec4 sampled = texture2D(Texture, uv);
+    vec4 sampled = texture(Texture, uv);
     
-    vec4 sampled_left = texture2D(Texture, uv - vec2(1.0/screen.x, 0.0));
-    vec4 sampled_left_2 = texture2D(Texture, uv - vec2(2.0/screen.x, 0.0));
-    vec4 sampled_right = texture2D(Texture, uv + vec2(1.0/screen.x, 0.0));
-    vec4 sampled_right_2 = texture2D(Texture, uv + vec2(2.0/screen.x, 0.0));
-    vec4 sampled_up = texture2D(Texture, uv - vec2(0.0, 1.0/screen.y));
-    vec4 sampled_up_2 = texture2D(Texture, uv - vec2(0.0, 2.0/screen.y));
-    vec4 sampled_down = texture2D(Texture, uv + vec2(0.0, 1.0/screen.y));
-    vec4 sampled_down_2 = texture2D(Texture, uv + vec2(0.0, 2.0/screen.y));
+    vec4 sampled_left = texture(Texture, uv - vec2(1.0/screen.x, 0.0));
+    vec4 sampled_left_2 = texture(Texture, uv - vec2(2.0/screen.x, 0.0));
+    vec4 sampled_right = texture(Texture, uv + vec2(1.0/screen.x, 0.0));
+    vec4 sampled_right_2 = texture(Texture, uv + vec2(2.0/screen.x, 0.0));
+    vec4 sampled_up = texture(Texture, uv - vec2(0.0, 1.0/screen.y));
+    vec4 sampled_up_2 = texture(Texture, uv - vec2(0.0, 2.0/screen.y));
+    vec4 sampled_down = texture(Texture, uv + vec2(0.0, 1.0/screen.y));
+    vec4 sampled_down_2 = texture(Texture, uv + vec2(0.0, 2.0/screen.y));
     
-    vec4 sampled_up_left = texture2D(Texture, uv - 1.0/screen);
-    vec4 sampled_up_right = texture2D(Texture, uv + vec2(1.0/screen.x, -1.0/screen.y));
-    vec4 sampled_down_left = texture2D(Texture, uv + vec2(-1.0/screen.x, 1.0/screen.y));
-    vec4 sampled_down_right = texture2D(Texture, uv + 1.0/screen);
+    vec4 sampled_up_left = texture(Texture, uv - 1.0/screen);
+    vec4 sampled_up_right = texture(Texture, uv + vec2(1.0/screen.x, -1.0/screen.y));
+    vec4 sampled_down_left = texture(Texture, uv + vec2(-1.0/screen.x, 1.0/screen.y));
+    vec4 sampled_down_right = texture(Texture, uv + 1.0/screen);
 
     float double_length = 1.0; // active
 //    float double_length = 0.0;
@@ -63,9 +64,9 @@ void main() {
     float multiplier = min(cut, 1.0 - cut);
     float line = 1.0 - abs(outer_alpha - cut) * (1.0 / multiplier);
     if (outer_alpha> cut) {
-        gl_FragColor =  mix(color, outline_color, line);
+        color_out =  mix(color, outline_color, line);
     } else {
-        gl_FragColor = vec4(outline_color.rgb, line);
+        color_out = vec4(outline_color.rgb, line);
     }
 }
 

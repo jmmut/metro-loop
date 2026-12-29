@@ -1,3 +1,4 @@
+use macroquad::miniquad::conf::{Platform, WebGLVersion};
 use macroquad::prelude::Conf;
 use metro_loop::{
     DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH, fallible_main_sound,
@@ -16,6 +17,10 @@ fn window_conf() -> Conf {
         window_width: DEFAULT_WINDOW_WIDTH,
         window_height: DEFAULT_WINDOW_HEIGHT,
         high_dpi: true,
+        platform: Platform {
+            webgl_version: WebGLVersion::WebGL2,
+            ..Default::default()
+        },
         ..Default::default()
     }
 }

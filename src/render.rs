@@ -1149,17 +1149,36 @@ pub fn draw_triangles(vertices: &[Vec2], color: Color) {
         draw_triangle(vertices[prev_prev], vertices[prev], vertices[i], color);
     }
 }
+
+/// When creating a render target with sample_count > 0, each GPU supports a maximum value.
+/// https://registry.khronos.org/OpenGL-Refpages/gl4/html/glRenderbufferStorageMultisample.xhtml:
+/// > samples specifies the number of samples to be used for the renderbuffer object's image,
+/// > and must be less than or equal to the value of GL_MAX_SAMPLES.
+/// > If internalformat is a signed or unsigned integer format
+/// > then samples must be less than or equal to the value of GL_MAX_INTEGER_SAMPLES.
+///
+/// I think macroquad will use RGBAu8 by default, so the real max will come from GL_MAX_INTEGER_SAMPLES,
+/// but in webgl this doesn't exist, only GL_MAX_SAMPLES. See https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/Constants.
 pub fn get_safe_sample_count(desired_sample_count: i32) -> i32 {
     let mut max_samples: GLint = 0;
     let mut max_integer_samples: GLint = 0;
     const GL_MAX_INTEGER_SAMPLES: u32 = 0x9110;
     const GL_MAX_SAMPLES: u32 = 0x8D57;
-    unsafe { glGetIntegerv(GL_MAX_INTEGER_SAMPLES, &mut max_integer_samples) }
+
+    #[cfg(not(target_arch = "wasm32"))] // max integer samples is not defined in webgl.
+    unsafe {
+        glGetIntegerv(GL_MAX_INTEGER_SAMPLES, &mut max_integer_samples)
+    }
     // dbg!(max_integer_samples);
+
     unsafe { glGetIntegerv(GL_MAX_SAMPLES, &mut max_samples) }
+
     // dbg!(max_samples);
     let sample_count = desired_sample_count
         .min(max_integer_samples)
         .min(max_samples);
+    // macroquad::logging::debug!("sample count: chosen={}, desired={}, max int samples = {}, max samples = {}",
+    //     sample_count, desired_sample_count, max_integer_samples, max_samples);
+
     sample_count
 }

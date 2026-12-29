@@ -6,7 +6,7 @@ use metro_loop::{
 #[macroquad::main(window_conf)]
 async fn main() {
     if let Err(e) = fallible_main_sound().await {
-        println!("Error: {}", e)
+        macroquad::logging::error!("Error: {}", e);
     }
 }
 

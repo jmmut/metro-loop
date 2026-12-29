@@ -92,8 +92,8 @@ impl Sounds {
     }
 
     pub fn play_correct(&self) {
-        if let Some(available) = &self.available {
-            self.play_config(&available.sound_correct)
+        if let Some(_available) = &self.available {
+            // self.play_config(&_available.sound_correct)
         }
     }
     pub fn play_background(&self) {

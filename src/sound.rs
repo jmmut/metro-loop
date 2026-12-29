@@ -107,6 +107,7 @@ impl Sounds {
         }
     }
 
+    #[allow(unused)]
     fn play_config(&self, sound_config: &SoundConfig) {
         Self::play(&sound_config.sound, self.volume * sound_config.volume_coef)
     }

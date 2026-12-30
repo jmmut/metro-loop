@@ -1,3 +1,5 @@
 /target
 /.idea/
-/untracked
+untracked/
+assets/fonts/lemon_milk/lemon_milk.zip
+assets/fonts/titillium_web/Titillium_Web.zip
